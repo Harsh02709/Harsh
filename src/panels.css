@@ -10,23 +10,8 @@ dialog::backdrop{background:#02050cb3;backdrop-filter:blur(12px)}
 .panel-content,.list{overflow:auto;padding-bottom:30px;scrollbar-width:thin;overscroll-behavior:contain}
 .panel-content{padding-top:12px}
 .panel-content p,.catalog p{font-size:1rem;line-height:1.63;letter-spacing:-.012em;margin:12px 0;color:#c3cbd7}
-.projects article{border-bottom:1px solid #ffffff1c}
-.projects article:last-child{border:0}
-.project-heading{padding:16px 0;width:100%;text-align:left;justify-content:flex-start;gap:18px}
-.project-heading strong{display:block;font-size:1.2rem;letter-spacing:-.03em}
-.project-heading small{display:block;font-size:.81rem;color:#b9c0cb;margin-bottom:4px;letter-spacing:0}
-.project-heading svg,.contact a svg:last-child{margin-left:auto}
-.expanded .project-heading svg{transform:rotate(90deg)}
-.thumb{flex:0 0 68px;aspect-ratio:1;border-radius:15px;background:#1d243b center/cover}
-.thumb.orbit{background-image:url('/horizon.webp');background-position:78%}
-.thumb.game{background-image:url('/eclipse.webp');background-position:80%}
-.thumb.moth{background-image:url('/moth.webp')}
-.thumb.memory{background:repeating-radial-gradient(ellipse at 70% 35%,#76f6dd 0 1px,transparent 2px 6px),linear-gradient(33deg,#062930,#306b74)}
-.thumb.book{background:radial-gradient(circle at 50% 50%,#090911 31%,#e5dbef 34%,#59489a 38%,#101421 66%)}
-.thumb.terrain{background:repeating-radial-gradient(ellipse at 20% 130%,#feaa72 0 1px,transparent 2px 6px),#6c4033}
-.project-body{padding-bottom:20px}
-.project-body p:first-child{margin-top:0;color:white}
-.tags,.project-actions{display:flex;flex-wrap:wrap;gap:7px}
+.contact a svg:last-child{margin-left:auto}
+.tags{display:flex;flex-wrap:wrap;gap:7px}
 .tags{margin:15px 0}
 .tags span{display:inline-flex;border-radius:40px;background:#ffffff0d;padding:7px 12px;font-size:.82rem;color:#dce4f1}
 .inline{color:#ff9c76;font-size:.96rem;margin-right:20px}
@@ -142,10 +127,6 @@ dialog::backdrop{background:#02050cb3;backdrop-filter:blur(12px)}
  .land-title h1{font-size:11vw}
  .landscape{object-position:76%}
  .moth-small{top:calc(var(--row) * var(--gap) - 16px);width:27%;right:-27%}
- .project-heading{gap:12px}
- .thumb{flex-basis:54px}
- .project-heading small{font-size:.76rem}
- .project-heading strong{font-size:1.05rem}
  .tabs{justify-content:space-between;gap:6px}
  .tabs button{font-size:.86rem}
  .contact .row a{font-size:.92rem;gap:7px}

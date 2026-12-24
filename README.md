@@ -2,6 +2,12 @@
 
 A portfolio you can read immediately or explore through a small space traveller. The home page opens projects, contact details and a downloadable sample résumé. Select Moth or **Explore space** to launch into free flight near Earth.
 
+## Browse the portfolio
+
+Select **View projects** or scroll to **Selected work**. The **Minor** tab and `#lab` open Terrain lab, Moth and Globe renderer. On a phone, tap a row for its details, use the arrows to switch projects and choose **All projects** to return to the list.
+
+Use the arrows at the bottom of the home scene to cycle through five skies. Tap the black hole in **Event horizon** to pulse the disc. Switch to **Star globe** and tap the globe to rearrange its stars into a spiral galaxy. Both use Realistic for landings. Earthrise and Eclipse have their own landing art.
+
 ## Run locally
 
 Use Node.js 22.12 or newer and npm.
@@ -24,7 +30,7 @@ Run `npm run verify` for the tests and production build. Serve the contents of `
 | Landing artwork | [art/landforms.cpp](art/landforms.cpp) renders the default landscapes. [src/Landscape.jsx](src/Landscape.jsx) also retains the original Earthrise and Eclipse scenes. |
 | Habitat notes and wildlife | [src/ecology.js](src/ecology.js) and [src/Wildlife.jsx](src/Wildlife.jsx) |
 | Portal and atmospheric particles | [src/Journey.jsx](src/Journey.jsx), [engine/transit.h](engine/transit.h), [src/optics.js](src/optics.js) and [src/Transit.jsx](src/Transit.jsx) |
-| Typography and layout | [src/style.css](src/style.css), [src/panels.css](src/panels.css), [src/cinema.css](src/cinema.css) and [src/journey.css](src/journey.css) |
+| Typography and layout | [src/style.css](src/style.css), [src/panels.css](src/panels.css), [src/cinema.css](src/cinema.css) [src/journey.css](src/journey.css) and [src/studio.css](src/studio.css) |
 
 The sample PDF is included. Its optional generator uses ReportLab and Lato. Running `python art/resume.py` overwrites the PDF, so skip that step once you supply the final résumé.
 
@@ -44,6 +50,7 @@ Compiled assets are checked in. Regular site edits need only Node.js.
 - `npm run engine` compiles [engine/sky.cpp](engine/sky.cpp) with Clang and wasm-ld. An optional `YOWASP` environment variable can point to the installed YoWASP Clang JavaScript bundle.
 - The optional image tools below use `@napi-rs/canvas`. Install it with `npm install --no-save --package-lock=false @napi-rs/canvas@0.1.100`.
 - With g++ and OpenMP installed, run `node tools/vista.mjs` for the title and sky, `node tools/landforms.mjs` for the 12 landing views with depth, and `node tools/landforms.mjs storms` for the two gas maps. The tools read the checked-in source maps and require no network access.
+- Run `node tools/vista.mjs horizon` to render the black hole from [art/horizon.cpp](art/horizon.cpp) with g++ and OpenMP. Run `node tools/covers.mjs` to regenerate the four original project covers from the local assets.
 - After changing the list of worlds, their textures or their silhouettes, regenerate the miniature atlas with `node tools/atlas.mjs`. Commit the new `public/maps/atlas.webp` alongside the changes. The site uses the checked-in atlas at runtime.
 - `npm run model` runs Blender in the background. It exports the character, two facial expressions, walking poses, a flight pose and a seated version. The generator uses Blender 4.x APIs. Use `node tools/glide.mjs` to render the twelve-frame fallback flight sequence from the existing GLB.
 

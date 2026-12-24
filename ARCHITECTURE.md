@@ -4,6 +4,12 @@
 
 React owns the entrance, orbit, free-flight and landing scenes. A native dialog hosts the portfolio and the searchable map. Project content is independent of the renderer. The hash URL points to a shareable destination or section. A shared timer list cancels journeys when a visitor opens a project mid-animation.
 
+## Homepage and projects
+
+`Exhibit.jsx` draws the interactive sky and the scrollable project gallery. `radiance.js` projects a seeded point cloud between a sphere and a three-armed spiral. The black hole pairs a C++ render with an animated foreground disc. The canvas pauses offscreen and renders single frames for visitors who prefer reduced motion.
+
+`Projects.jsx` shares the same cover component between the gallery and dialog. Art IDs belong in `data-cover` attributes. Using them as classes would apply full-scene rules such as `.moth` to a thumbnail. The list and story share one selection. At widths up to 760 pixels the story replaces the list and the back button restores focus to the active row.
+
 ## Rendering paths
 
 The entry image loads first. The 3D library, glTF loader and space controls load in separate chunks. Moth is a jointed Blender model with expression keys on both eyebrows and the mouth. WebGL 2 animates the model. The alternate path uses transparent renders from the same model, crossfades expressions, and cycles a twelve-pose flight atlas.

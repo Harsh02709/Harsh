@@ -192,8 +192,6 @@ header .cv{background:#080d1480;border-color:#fff5}
 .engineering summary{cursor:pointer;font-weight:650;line-height:46px;font-size:.94rem}
 .engineering h3{margin-top:18px;font-size:1rem}
 .engineering .inline{margin-bottom:12px}
-.project-view img{display:block;width:100%;aspect-ratio:2.35;object-fit:cover;border-radius:14px}
-.thumb.orbit{background-image:url('/cinema/vista.webp')}
 .flight-guide{flex-direction:row;flex-wrap:nowrap}
 .flight .flight-guide{white-space:nowrap}
 .flight-guide .desktop-only{flex-shrink:0}
