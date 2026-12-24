@@ -12,8 +12,8 @@ export function bodies(world){
     case 'twins': {
       const side=id===16?1:r()<.5?-1:1
       const slope=.28+r()*.26
-      return [spec(-.325*side,.106,.398,slope*side,.928,2.12),
-        spec(.408*side,-.154,.319,-side*(.41+r()*.49),.912,2.21,0,.49)]
+      return [spec(-.318*side,.106,.452,slope*side,.928,1.94),
+        spec(.377*side,-.133,.374,-side*(.41+r()*.49),.912,2.13,0,.49)]
     }
     case 'contact':return [spec(-.348,.10,.656,tilt,.86,0,.078),spec(.448,-.141,.493,-tilt,.904,0,.082,.26)]
     case 'oblate':return [spec(0,0,1.04,tilt+.26,.59+.22*r())]

@@ -1,24 +1,2 @@
-.tunnel,.air,.transit{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.portal{overflow:hidden}
-.air{z-index:-1}
-.transit{pointer-events:auto;z-index:9;display:grid;place-items:center;isolation:isolate;background:#03050a;animation:fold var(--duration) both}
-.transit:before{position:absolute;content:"";inset:0;background:center / cover url('/maps/milky-way.webp');opacity:.5;z-index:-1}
-.transit span{max-width:min(40vw,34vh);text-align:center;font-weight:600;font-size:clamp(.85rem,min(2.8vw,3.1vh),2.35rem);line-height:1.5;text-transform:uppercase;letter-spacing:.23em;text-indent:.23em;text-shadow:0 0 15px #cfdef859;animation:reveal var(--duration) both}
-.illustrated .tunnel{filter:hue-rotate(-36deg)}
-@keyframes fold{from{opacity:0}13%,88%{opacity:1}to{opacity:0;background:#010206}}
-@keyframes reveal{0%,13%{opacity:0;transform:scale(.84)}30%,69%{opacity:1}87%,100%{opacity:0;transform:scale(1.16)}}
+.air{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
 .jump-flight svg{color:#ffbd93}
-.flight-actions .ghost{min-height:46px;padding-inline:18px;font-size:.95rem}
-@media(max-width:700px){
-  .flight-actions{gap:8px}
-  .flight-actions .ghost{min-height:44px;padding-inline:13px;font-size:.87rem;gap:7px}
-  .transit span{font-size:clamp(.76rem,3.5vw,1.125rem);letter-spacing:.18em}
-}
-@media(max-width:365px){
-  .flight-actions .ghost{padding-inline:10px}
-  .flight-actions .ghost:first-child svg{display:none}
-}
-@media(max-height:480px) and (orientation:landscape){
-  .flight-actions{top:23%;gap:7px}
-  .flight-actions .ghost{padding-inline:12px;min-height:44px}
-}

@@ -1,9 +1,9 @@
 const tracks={}
-const volumes={orbit:.64,wind:.74,step:.32,portal:.27}
+const volumes={orbit:.64,wind:.74,step:.32,portal:.18,jump:.54,entry:.63}
 let enabled=false
 function play(name) {
   if(!enabled||document.hidden)return
-  const a=tracks[name]??(tracks[name]=new Audio('./'+name+'.mp3'))
+  const a=tracks[name]??(tracks[name]=new Audio((['jump','entry'].includes(name)?'./cinema/':'./')+name+'.mp3'))
   a.volume=volumes[name]
   a.loop=['orbit','wind'].includes(name)
   if(!a.loop)a.currentTime=0
@@ -25,3 +25,7 @@ document.addEventListener('visibilitychange',()=>{
   else if(enabled)toggle(true)
 })
 export const cue=play
+
+export function endPassage(){
+  for(const name of ['jump','entry','portal'])tracks[name]?.pause()
+}

@@ -2,7 +2,7 @@
 export const person = {
   name: 'Harsh Khatri',
   focus: 'Software Developer',
-  intro: 'I build software with C++ and JavaScript. My work spans backend development and interactive 3D.',
+  intro: 'I build backend systems and interactive 3D worlds with C++ and JavaScript.',
   location: 'Jabalpur, India',
   email: 'harshhh027@gmail.com',
   linkedin: 'https://www.linkedin.com/in/harshkhatri27',
@@ -18,7 +18,7 @@ export const sections={projects:'Major projects',lab:'Minor projects',about:'Abo
 export const projects=[
   {name:'Orbit',category:'Web application',art:'orbit',tech:['C++','WebAssembly','React','Three.js'],
    summary:'The space explorer you’re in. A small C++ module creates terrain for hundreds of worlds inside your browser.',
-   detail:'Each planet has a numerical seed. The renderer uses that seed to rebuild the surface when you return. A separate 2D landscape appears on landing, and the project pages work even if 3D graphics are unavailable.',
+   detail:'Each planet has a numerical seed, so a return visit brings you back to the same landscape. I rendered terrain and depth maps in C++ to give each landing a moving camera. The portfolio also works without WebGL.',
    link:'https://github.com/Harsh02709/Harsh/tree/feature/orbital-portfolio',action:'GitHub repository'},
   {name:'Intergalacto-1',category:'Released on Steam',art:'game',tech:['Unreal Engine','Gameplay','3D art'],
    summary:'I developed and published a survival horror game set in a mysterious town and the underground worlds beneath it.',

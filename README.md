@@ -1,6 +1,6 @@
 # Orbit
 
-A portfolio you can read immediately or explore through a small space traveller. The home page opens projects, contact details and a downloadable sample résumé. Selecting the traveller takes you to Earth.
+A portfolio you can read immediately or explore through a small space traveller. The home page opens projects, contact details and a downloadable sample résumé. Select Moth or **Explore space** to launch into free flight near Earth.
 
 ## Run locally
 
@@ -21,9 +21,10 @@ Run `npm run verify` for the tests and production build. Serve the contents of `
 | Contact details, bio, skills and projects | [src/data.js](src/data.js) and the About text in [src/Portfolio.jsx](src/Portfolio.jsx). The fallback for visitors with JavaScript disabled is in [index.html](index.html). |
 | Character, clothes or expressions | [art/traveller.py](art/traveller.py) builds the GLB and all fallback poses. [src/puppet.js](src/puppet.js) controls the live model. |
 | Multiverse, landing families and names | [src/worlds.js](src/worlds.js) and [src/geometry.js](src/geometry.js). Keep existing numeric IDs stable so bookmarks survive. |
-| Landing artwork | [public/landings](public/landings), [public/basalt.webp](public/basalt.webp) and [src/Landscape.jsx](src/Landscape.jsx). Earth has a separate Himalayan view. |
-| Portal and atmospheric particles | [src/Transit.jsx](src/Transit.jsx), [src/optics.js](src/optics.js) and [src/transit.css](src/transit.css) |
-| Typography and layout | [src/style.css](src/style.css) and [src/panels.css](src/panels.css) |
+| Landing artwork | [art/landforms.cpp](art/landforms.cpp) renders the default landscapes. [src/Landscape.jsx](src/Landscape.jsx) also retains the original Earthrise and Eclipse scenes. |
+| Habitat notes and wildlife | [src/ecology.js](src/ecology.js) and [src/Wildlife.jsx](src/Wildlife.jsx) |
+| Portal and atmospheric particles | [src/Journey.jsx](src/Journey.jsx), [engine/transit.h](engine/transit.h), [src/optics.js](src/optics.js) and [src/Transit.jsx](src/Transit.jsx) |
+| Typography and layout | [src/style.css](src/style.css), [src/panels.css](src/panels.css), [src/cinema.css](src/cinema.css) and [src/journey.css](src/journey.css) |
 
 The sample PDF is included. Its optional generator uses ReportLab and Lato. Running `python art/resume.py` overwrites the PDF, so skip that step once you supply the final résumé.
 
@@ -31,9 +32,9 @@ The sample PDF is included. Its optional generator uses ReportLab and Lato. Runn
 
 - Drag a planet to turn it. Use the wheel, a pinch, or the zoom buttons. The left and right arrow keys change worlds.
 - Open **Star map**. The multiverse contains 256 fictional destinations. **Real systems** contains eight Solar System planets and eight known exoplanets. Use **Random world** to jump through a wormhole to a different fictional destination. Choosing a specific map entry takes you straight there.
-- Try Gemini Drift for crossed rings, The Hollow for a contact binary and Vesper Tide for a flattened ice giant. The names are editable.
-- In free flight, drag to look around and use the joystick or W, A, S, D. Arrow keys turn the camera. Space and C change altitude. Left Shift accelerates. Tap a planet or approach it head-on to enter orbit. **Wormhole** takes you directly to another orbit. Escape cancels the jump before arrival. The system reduced-motion setting skips the tunnel and floating particles.
-- Land to open the 2D menu. Escape closes a panel or leaves the scene. The orbital symbol returns home. Sound starts muted. Settings, last destination and discoveries are saved only in the current browser.
+- Try Gemini Drift for crossed rings, The Hollow for a contact binary and Vesper Tide for a flattened ice giant. Open **Living worlds** and land on Serein to watch glasswings above the forest. Six fictional destinations have wildlife and field notes.
+- In free flight, drag to look around and use the joystick or W, A, S, D. Arrow keys turn the camera. Space and C change altitude. Hold Shift while moving or press and hold **Boost** to accelerate. Tap a planet or approach it head-on to enter orbit. **Wormhole** brings you into free flight near a random fictional world. **Skip** completes the jump immediately. Escape cancels it before arrival. The system reduced-motion setting skips the tunnel and floating particles.
+- Land to open the portfolio menu. Use **Visual style** to choose Realistic, Earthrise or Eclipse. Escape closes a panel or leaves the scene. The orbital symbol returns home. Sound starts muted. Settings, last destination and discoveries are saved only in the current browser.
 - Append `#projects`, `#lab`, `#about`, `#contact` or `#world/16` to a deployed URL to open a section or destination directly.
 
 ## Build the optional assets
@@ -41,12 +42,14 @@ The sample PDF is included. Its optional generator uses ReportLab and Lato. Runn
 Compiled assets are checked in. Regular site edits need only Node.js.
 
 - `npm run engine` compiles [engine/sky.cpp](engine/sky.cpp) with Clang and wasm-ld. An optional `YOWASP` environment variable can point to the installed YoWASP Clang JavaScript bundle.
-- After changing the list of worlds, their textures or their silhouettes, regenerate the miniature atlas with `npm install --no-save --package-lock=false @napi-rs/canvas@0.1.100` and `node tools/atlas.mjs`. Commit the new `public/maps/atlas.webp` alongside the changes. The site uses the checked-in atlas at runtime.
-- `npm run model` runs Blender in the background. It exports the character, two facial expressions, walking poses, a flight pose and a seated version. The generator uses Blender 4.x APIs.
+- The optional image tools below use `@napi-rs/canvas`. Install it with `npm install --no-save --package-lock=false @napi-rs/canvas@0.1.100`.
+- With g++ and OpenMP installed, run `node tools/vista.mjs` for the title and sky, `node tools/landforms.mjs` for the 12 landing views with depth, and `node tools/landforms.mjs storms` for the two gas maps. The tools read the checked-in source maps and require no network access.
+- After changing the list of worlds, their textures or their silhouettes, regenerate the miniature atlas with `node tools/atlas.mjs`. Commit the new `public/maps/atlas.webp` alongside the changes. The site uses the checked-in atlas at runtime.
+- `npm run model` runs Blender in the background. It exports the character, two facial expressions, walking poses, a flight pose and a seated version. The generator uses Blender 4.x APIs. Use `node tools/glide.mjs` to render the twelve-frame fallback flight sequence from the existing GLB.
 
 ## Scope and credits
 
-This is an artistic journey. The 256 worlds use deterministic procedural variation across eight shape families and nine landing environments. Flying generates more sectors populated from that catalogue. Orbital scales, twin rings and exoplanet appearances are imaginative. Landings on gas giants are cloud-level scenes.
+This is an artistic journey. The 256 worlds use deterministic procedural variation across eight shape families and nine landing families, with 12 rendered views in Realistic mode. Flying generates more sectors populated from that catalogue. Orbital scales, twin rings and exoplanet appearances are imaginative. Landings on gas giants are cloud-level scenes.
 
 The sky uses [NASA Deep Star Maps 2020](https://science.nasa.gov/svs/deep-star-maps-2020/). Planet surfaces use [Solar System Scope](https://www.solarsystemscope.com/textures/) maps adapted under CC BY 4.0. See [the full credits and licences](public/NOTICE.txt). The foreground illustrations and sound assets were made for this project.
 

@@ -16,6 +16,11 @@ https://creativecommons.org/licenses/by/4.0/
 The original textures were converted to WebP, with resizing for smaller
 devices, custom lighting, cloud blending, fictional composites, recolouring, globe projection and flight thumbnails.
 
+The C++ sky and title renders layer procedural dust and lighting over the
+credited star map. The fictional jet and cirrus maps deform Jupiter's clouds.
+The terrain renders also sample lunar rock, the star map and planetary rings.
+The fictional planets and habitats are artistic interpretations.
+
 The entrance art, landing panoramas, character, atmospheric shading and
 generated worlds are illustrations. The star map is for navigation.
 Orbital positions, distances, planet sizes, colours and landings are artistic.

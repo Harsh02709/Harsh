@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {companion} from './data'
 
-export function Moth({action='idle',onClick,label,hidden=false}){
+export function Moth({action='idle',onClick,label,hidden=false,steering}){
   const ref=useRef(),live=useRef(action),[ready,setReady]=useState(false)
   const [curious,setCurious]=useState(false),[beat,setBeat]=useState(false)
   // Pause briefly on a smile, even on devices that have no hover.
@@ -17,7 +17,7 @@ export function Moth({action='idle',onClick,label,hidden=false}){
     return ()=>{alive=false;clearTimeout(timer)}
   },[action])
   const smile=curious||beat||action!=='idle'
-  live.current={mode:action,smile}
+  live.current={mode:action,smile,steering}
   useEffect(()=>{
     let quit=false,kill
     const canvas=ref.current
@@ -35,7 +35,8 @@ export function Moth({action='idle',onClick,label,hidden=false}){
   return <Tag className={'moth '+action} onClick={onClick} onPointerEnter={()=>setCurious(true)} onPointerLeave={()=>setCurious(false)}
     onFocus={()=>setCurious(true)} onBlur={()=>setCurious(false)} aria-label={label} aria-hidden={!onClick} hidden={hidden}>
     {!ready&&action==='idle'&&<img alt="" draggable="false" className="expression" src={companion.wistful} style={{opacity:smile?0:1}}/>}
-    {!ready&&<><img style={{opacity:action==='idle'&&!smile?0:1}} alt="" draggable="false" src={action==='fly'?companion.fly:action==='walk'?companion.walk:action==='jump'?companion.stride:companion.poster}/>
+    {!ready&&action==='fly'&&<span className="glide"/>}
+    {!ready&&action!=='fly'&&<><img style={{opacity:action==='idle'&&!smile?0:1}} alt="" draggable="false" src={action==='walk'?companion.walk:action==='jump'?companion.stride:companion.poster}/>
       {action==='walk'&&<img className="alternate" alt="" draggable="false" src={companion.stride}/>}</>}
     <canvas ref={ref} style={{opacity:ready?1:0}}/>
   </Tag>

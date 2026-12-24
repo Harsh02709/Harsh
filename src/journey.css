@@ -1,0 +1,30 @@
+.transit,.tunnel{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+.transit{z-index:20;isolation:isolate;animation:pass var(--duration) both}
+.transit:not(.land){background:#010307}
+.tunnel{pointer-events:none}
+.illustrated .tunnel{filter:hue-rotate(-25deg)}
+.travelling{position:absolute;width:clamp(140px,27vmin,325px);aspect-ratio:1;top:50%;left:50%;transform-origin:center;animation:chase var(--duration) both}
+.travelling .moth{filter:drop-shadow(0 0 10px #acdfff70)}
+.passage{position:absolute;left:8%;bottom:9%;font-size:clamp(1.8rem,4vw,4.5rem);font-weight:650;letter-spacing:-.05em;text-shadow:0 2px 15px #000;animation:readout var(--duration) both}
+.passage span{display:block;font:600 .72rem Manrope;letter-spacing:.21em;text-transform:uppercase;margin-bottom:6px}
+.skip{position:absolute;bottom:9%;right:5%;padding-inline:17px;background:#03081988;border:1px solid #ffffff4f;border-radius:44px;font-size:.86rem}
+.skip:hover{background:#151a2d}
+.land .travelling{animation-name:freefall}
+@keyframes pass{0%,100%{opacity:0}13%,80%{opacity:1}}
+@keyframes chase{
+  0%{transform:translate(34vw,36vh) scale(3) rotate(64deg)}
+  23%{transform:translate(-72%,14vh) scale(1.38) rotate(-17deg)}
+  46%{transform:translate(-91%,1vh) rotate(-28deg)}
+  61%{transform:translate(-20%,-9vh) scale(.8) rotate(22deg)}
+  80%{transform:translate(-56%,-47%) scale(.16) rotate(-16deg)}
+  100%{transform:translate(-50%,-50%) scale(0)}
+}
+@keyframes freefall{
+  0%,12%{opacity:0;transform:translate(-82%,-80vh) rotate(205deg)}
+  30%{opacity:1;transform:translate(-53%,-48%) rotate(193deg) scale(1.23)}
+  57%{transform:translate(-64%,-46%) rotate(166deg) scale(.74)}
+  76%{opacity:1;transform:translate(4vw,-8%) rotate(46deg) scale(.66)}
+  93%,100%{opacity:0;transform:translate(10vw,15vh) rotate(0) scale(.16)}
+}
+@keyframes readout{0%,16%{opacity:0;transform:translateY(12px)}27%,60%{opacity:1;transform:none}74%,100%{opacity:0}}
+@media(max-width:650px){.passage{max-width:60%;left:6%;font-size:1.55rem}.passage span{font-size:.61rem;letter-spacing:.12em}.skip{bottom:7%}}

@@ -1,8 +1,9 @@
 import React,{useState,useRef,useEffect} from 'react'
-import {Eclipse,Shuffle,Orbit,Plus,Minus,ChevronLeft,ChevronRight,Search,Check,Globe2,Navigation,Footprints,X,RotateCcw} from 'lucide-react'
+import {Eclipse,Leaf,ChevronsUp,Shuffle,Orbit,Plus,Minus,ChevronLeft,ChevronRight,Search,Check,Globe2,Navigation,Footprints,X,RotateCcw} from 'lucide-react'
 import {worlds,wrap,clamp,fiction,firstFiction} from './worlds'
 import {sphere} from './planet'
 import {position,atlasURL} from './atlas.js'
+import {habitats,fieldNote} from './ecology.js'
 import {flight} from './flight'
 import {walkerPath,bodies} from './geometry'
 import {Moth} from './Moth'
@@ -22,22 +23,25 @@ function Dial({select,id}){
  </div>
 }
 export function Catalog({world,jump,select,close,visited}){
- const [query,set]=useState(''),[real,toggle]=useState(false)
- const pool=real?worlds.slice(0,firstFiction):fiction
- const data=(query?worlds:pool).filter(w=>(w.name+' '+w.zone+' '+w.label+' '+w.landing+' '+w.form+' '+w.biome).toLowerCase().includes(query.trim().toLowerCase()))
+ const [query,set]=useState(''),[tab,toggle]=useState('all')
+ const real=tab==='real',life=tab==='life'
+ const pool=life?habitats.map(i=>worlds[i]):real?worlds.slice(0,firstFiction):fiction
+ const data=(query?worlds:pool).filter(w=>(w.name+' '+w.zone+' '+w.label+' '+w.landing+' '+w.form+' '+w.biome+' '+(fieldNote(w.id)?.[0]||'')).toLowerCase().includes(query.trim().toLowerCase()))
  const total=visited.filter(id=>id>=firstFiction).length
  return <div className="catalog">
    <div className="row"><h2>Star map</h2><button aria-label="Close map" className="round" onClick={close}><X/></button></div>
    <label className="search"><Search size={18}/><input value={query} onChange={e=>set(e.target.value)} placeholder={'Search '+worlds.length+' worlds'} aria-label="Search destinations"/></label>
    {!query&&<div className="tabs atlas-tabs">
-      <button aria-pressed={!real} onClick={()=>toggle(false)}>Multiverse · 256</button>
-      <button aria-pressed={real} onClick={()=>toggle(true)}>Real systems</button>
+      <button aria-pressed={tab==='all'} onClick={()=>toggle('all')}>Multiverse</button>
+      <button aria-pressed={life} onClick={()=>toggle('life')}><Leaf size={15}/>Living worlds</button>
+      <button aria-pressed={real} onClick={()=>toggle('real')}>Real systems</button>
     </div>}
-   <div className="list" key={real+'-'+query}>
-     {!query&&!real&&<div className="explore-new">
+   <div className="list" key={tab+'-'+query}>
+     {!query&&!real&&!life&&<div className="explore-new">
        <span>{total} / 256 visited</span>
        <button className="inline" onClick={jump}><Shuffle size={16}/>Random world</button>
      </div>}
+     {life&&!query&&<p>Six fictional habitats. Land on a world to read its field notes.</p>}
      {!query&&real&&<><Dial select={select} id={world.id}/><div className="hint">Illustrated orbits · Not to scale</div></>}
      {data.length===0&&<p>No worlds found. Try “Earth” or “ice”.</p>}
      {data.map((item,i)=><React.Fragment key={item.name}>
@@ -45,7 +49,7 @@ export function Catalog({world,jump,select,close,visited}){
        <button className={'result '+(world.id===item.id?'active':'')} onClick={()=>select(item.id)}>
          <i className="atlas-icon" style={position(item.id,worlds.length)}/>{item.name}
          {visited.includes(item.id)&&<Check size={16} aria-label="Visited"/>}
-         <span>{item.label}</span>
+         <span>{life&&!query?fieldNote(item.id)[0]:item.label}</span>
        </button>
      </React.Fragment>)}
    </div>
@@ -80,6 +84,7 @@ export function Globe({world,jump,busy,art,go,land,landing,showMap}){
      <h1>{world.name}</h1>
      <button aria-label="Next planet" className="round" onClick={()=>go('space',wrap(world.id+1))}><ChevronRight/></button>
     </div>
+    {fieldNote(world.id)&&<span className="biosignal"><Leaf size={16}/>Life detected · {fieldNote(world.id)[0]}</span>}
     <div className="group">
       <button className="primary" onClick={land}><Footprints/>Land here</button>
       <button className="ghost" onClick={()=>go('fly',world.id)}><Navigation/>Free flight</button>
@@ -95,23 +100,42 @@ export function Globe({world,jump,busy,art,go,land,landing,showMap}){
  </main>
 }
 export function Flight({world,jump,busy,go,showMap,art}){
- const canvas=useRef(),stick=useRef()
+ const canvas=useRef(),stick=useRef(),layer=useRef(),pilot=useRef(),steering=useRef({})
  const [info,setInfo]=useState([world.id,0]),[reset,resetView]=useState(0)
- useEffect(()=>flight(canvas.current,stick.current,id=>go('space',id),(id,d)=>setInfo(prev=>prev[0]===id&&prev[1]===d?prev:[id,d]),world.id,art),[world.id,reset,art])
+ useEffect(()=>{
+   steering.current={pilot:pilot.current,bank:0,pitch:0,boost:false}
+   return flight(canvas.current,stick.current,id=>go('space',id),
+     (id,d)=>setInfo(prev=>prev[0]===id&&prev[1]===d?prev:[id,d]),world.id,art,layer.current,steering)
+ },[world.id,reset,art])
+ const boost=on=>{steering.current.boost=on}
  return <main inert={busy} className="scene flight">
    <canvas className="flight-field" ref={canvas} aria-label="Free flight. Drag the sky to turn. Use WASD or the joystick to move. Tap any planet to approach it."/>
-   <div className="pilot"><Moth action="fly"/></div>
+   <canvas className="near-field" ref={layer} aria-hidden="true"/>
+   <div ref={pilot} className="pilot"><div className="wake"/><Moth action="fly" steering={steering}/></div>
    <span className="reticle"/>
    <div className="flight-actions">
      <button className="ghost" onClick={showMap}><Orbit/>Star map</button>
      <button className="ghost jump-flight" onClick={jump}><Eclipse/>Wormhole</button>
-     <button className="round" aria-label="Reset flight" onClick={()=>resetView(reset+1)}><RotateCcw/></button>
+     <button className="round" aria-label="Reset flight" title="Reset flight" onClick={()=>resetView(reset+1)}><RotateCcw/></button>
    </div>
-   <div className="flight-guide"><span className="desktop-only">WASD to move · </span>Drag to turn · Tap a planet</div>
-   <div className="stick" ref={stick} aria-hidden="true"><span/></div>
+   <div className="flight-guide"><span className="desktop-only">WASD to fly · Shift to boost · </span>Drag to turn · Tap a planet</div>
+   <div className="throttle">
+     <div className="stick" ref={stick} aria-hidden="true"><span/></div>
+     <button className="boost" aria-label="Hold to boost forward" title="Hold to boost forward"
+       onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);boost(true)}}
+       onLostPointerCapture={()=>boost(false)} onPointerCancel={()=>boost(false)}
+       onKeyDown={e=>{if(e.key===' '||e.key==='Enter')boost(true)}} onKeyUp={()=>boost(false)} onBlur={()=>boost(false)}>
+       <ChevronsUp size={19}/><span>{info[1]>150?info[1]+' km/s':'Boost'}</span>
+     </button>
+   </div>
    <div className="target">
      <span className="overline">In sight</span>
-     <button className="primary" onClick={()=>go('space',info[0])}><Globe2/>{worlds[info[0]].name}</button>
+     <button className="primary" onClick={()=>go('space',info[0])}><Globe2/>Orbit {worlds[info[0]].name}</button>
    </div>
  </main>
+}
+
+// Keep one lazy boundary so flight to orbit doesn't flash a loading screen.
+export function Explorer({flying,...props}){
+  return flying?<Flight {...props}/>:<Globe {...props}/>
 }

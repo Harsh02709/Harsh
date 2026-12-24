@@ -1,50 +1,112 @@
-import {stamp} from './planet.js'
 import {cell,tileSize,atlasURL} from './atlas.js'
-import {worlds,rng,engine,clamp} from './worlds.js'
+import {worlds,rng,engine,clamp,fiction,firstFiction} from './worlds.js'
+import {flightAssets} from './flightAssets.js'
 const tau=2*Math.PI
-export function flight(canvas,stick,navigate,flyHUD,start,art){
-  const ctx=canvas.getContext('2d',{alpha:false}),keys=new Set()
-  const rand=rng(7209), dots=Array.from({length:1300},()=>[rand()*1200-600,rand()*1200-600,rand()*1200-600,rand()])
-  let w,h,pixel,focus,old=0,raf,yaw=0,pitch=0,forward=0,side=0,frame=0
-  let drag,found=[],target=start,joystick=[0,0],ux=0,uy=0,uz=0
-  const sky=new Image()
-  sky.src='./maps/milky-way.webp'
-  const atlas=new Image()
-  atlas.src=atlasURL
-  const images=new Map(),loading=new Set()
-  let ended=false
-  // Limit work to the nearest new texture per frame, and bound the cache as
-  // travellers cross sectors. Assets already in use become most recent.
-  function load(id){
-    if(images.has(id)||loading.has(id)||loading.size>=3)return
-    loading.add(id)
-    stamp(worlds[id],art).then(tile=>{
-      if(ended)return
-      if(images.size>=12)images.delete(images.keys().next().value)
-      images.set(id,tile)
-    }).finally(()=>loading.delete(id))
+const sectorSize=680
+
+// An initial conjunction gives the pilot an immediately recognisable landmark.
+// Beyond it, jittered sectors are stable in all directions, including behind you.
+export function neighbourhood(X,Y,Z,start,compact=false){
+  const seed=worlds[start].seed
+  const random=rng(seed^0xc32f)
+  const show=[16,20,42,21,32,49,5,18].filter(id=>id!==start)
+  const companion=start===2?16:show[Math.floor(random()*show.length)]
+  const paired=['ringed','twins','polar'].includes(worlds[start].form)
+  const cluster=[
+    [compact?26:43,compact?54:34,354,paired?111:89,start],
+    [compact?-139:-190,compact?-55:(start===2?-17:random()*125-62),432,compact?92:97,companion],
+    [382,-103,490,62,start===20?32:20],
+    [-315,202,660,38,start===5?42:5]
+  ]
+  for(let i=X-3;i<=X+3;i++)for(let j=Y-3;j<=Y+3;j++)for(let k=Z-3;k<=Z+3;k++){
+    if(!i&&!j&&(k===0||k===1))continue
+    const key=engine?.sector(i,j,k)??((i*73856093^j*19349663^k*83492791)>>>0)
+    const r=rng(key)
+    if(r()<.60)continue
+    const id=firstFiction+((key>>>0)%fiction.length)
+    if(id===start||id===companion)continue
+    const axis=n=>(n+r()*.49-.245)*sectorSize
+    const x=axis(i),y=axis(j),z=axis(k)
+    // Protect the opening sightline, regardless of which sector the pilot returns from.
+    if(z>0&&z<2090&&Math.abs(x)<z*1.04&&Math.abs(y)<z*1.32)continue
+    cluster.push([x,y,z,68+69*r(),id])
   }
-  load(start)
+  return cluster
+}
+
+export function projectedRadius(radius,depth,focus){
+  return focus*radius/Math.max(depth,radius*1.24)
+}
+function sunlight(){
+  const sun=document.createElement('canvas')
+  sun.width=sun.height=768
+  const g=sun.getContext('2d')
+  g.translate(384,384)
+  function glow(height,stops){
+    g.save();g.scale(1,height)
+    const grad=g.createRadialGradient(0,0,0,0,0,384)
+    for(const [offset,color] of stops)grad.addColorStop(offset,color)
+    g.fillStyle=grad;g.fillRect(-384,-384,768,768);g.restore()
+  }
+  glow(1,[[0,'#fff'],[.027,'#fff9d9'],[.071,'#ffcf8de6'],[.18,'#ff974365'],[.57,'#ff6b2521'],[1,'#ff591100']])
+  glow(.012,[[0,'#fff'],[.14,'#fff4dca1'],[1,'#ffaf4100']])
+  return sun
+}
+export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
+  const ctx=canvas.getContext('2d',{alpha:false}),keys=new Set()
+  const rand=rng(worlds[start].seed),sun=sunlight()
+  const dots=Array.from({length:650},()=>[rand()*900-450,rand()*900-450,rand()*900-450,rand()])
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  let w,h,pixel,focus,old=0,raf,yaw=0,pitch=0,forward=0,side=0,frame=0,time=0
+  let drag,found=[],target=start,joystick=[0,0],ux=0,uy=0,uz=0,bank=0,turn=0,manual=false
+  let lastSector='',cluster=[],ended=false,view,assets
+  const sky=new Image(),atlas=new Image()
+  sky.src='./cinema/cosmos.webp'
+  atlas.src=atlasURL
+  const ready=v=>{
+    if(ended){v?.dispose();return}
+    view=v;assets=flightAssets(art,view,w<700)
+    resize();assets.load(start)
+  }
   function resize(){
     const box=canvas.getBoundingClientRect()
-    w=box.width;h=box.height;pixel=Math.min(devicePixelRatio,1.65)
+    w=box.width;h=box.height;pixel=Math.min(devicePixelRatio,1.6,2200/Math.max(w,h))
+    if(!w||!h)return
     canvas.width=w*pixel;canvas.height=h*pixel;ctx.setTransform(pixel,0,0,pixel,0,0)
-    focus=Math.min(w,h)*.87
+    focus=Math.min(w*1.08,h*.99)
+    lastSector=''
+    view?.resize(w,h,pixel,focus)
   }
-  const offset=(x,s)=>((x+s*.5)%s+s)%s-s*.5
-  const save=(code,down)=>{if(down)keys.add(code);else keys.delete(code)}
-  const keydown=e=>{if(!document.querySelector('dialog[open], .transit')&&!e.target.matches('input,textarea,select'))save(e.code,true)}
-  const keyup=e=>save(e.code,false)
-  const blur=()=>{keys.clear();joystick=[0,0];drag=null}
-  canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,d:0};canvas.setPointerCapture(e.pointerId)}
+  resize()
+  if(layer.getContext('webgl2',{alpha:true,antialias:true})){
+    import('./system.js').then(m=>{if(!ended)ready(m.flightView(layer,art))}).catch(()=>ready(null))
+  }else ready(null)
+  const offset=x=>((x+450)%900+900)%900-450
+  const keydown=e=>{
+    if(document.querySelector('dialog[open],.transit')||e.target.matches('input,textarea,select'))return
+    if(!/^(Key[WASDC]|Arrow(Up|Right|Down|Left)|Space|Shift(Left|Right))$/.test(e.code))return
+    if(e.code==='Space'&&e.target.closest('button,a'))return
+    e.preventDefault()
+    manual=true;keys.add(e.code)
+  }
+  const keyup=e=>keys.delete(e.code)
+  const blur=()=>{
+    steering.current.boost=false;keys.clear();joystick=[0,0];drag=null
+    stick.firstChild.style.transform='none'
+  }
+  canvas.onpointerdown=e=>{
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,d:0};canvas.setPointerCapture(e.pointerId)
+  }
   canvas.onpointermove=e=>{
-    if(!drag)return
-    let dx=e.clientX-drag.x,dy=e.clientY-drag.y
-    yaw-=dx*.005; pitch=clamp(pitch+dy*.005,-1.48,1.48)
-    drag={x:e.clientX,y:e.clientY,d:drag.d+Math.hypot(dx,dy)}
+    if(!drag||drag.id!==e.pointerId)return
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+    yaw-=dx*.004;pitch=clamp(pitch+dy*.004,-1.48,1.48)
+    turn=clamp(turn-dx*.026,-1,1)
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,d:drag.d+Math.hypot(dx,dy)}
   }
   canvas.onpointerup=e=>{
-    if(drag&&drag.d<8){
+    if(drag?.id!==e.pointerId)return
+    if(drag.d<8){
       const bounds=canvas.getBoundingClientRect()
       const hit=found.find(p=>Math.hypot(p.x-e.clientX+bounds.left,p.y-e.clientY+bounds.top)<Math.max(23,p.r+6))
       if(hit)navigate(hit.id)
@@ -56,113 +118,147 @@ export function flight(canvas,stick,navigate,flyHUD,start,art){
     const b=stick.getBoundingClientRect()
     const x=(e.clientX-b.left)/b.width*2-1,y=1-(e.clientY-b.top)/b.height*2
     const len=Math.max(1,Math.hypot(x,y))
-    joystick=[x/len,y/len]
-    stick.firstChild.style.transform='translate('+joystick[0]*32+'px,'+-joystick[1]*32+'px)'
+    joystick=[x/len,y/len];manual=true
+    stick.firstChild.style.transform='translate('+joystick[0]*b.width*.29+'px,'+-joystick[1]*b.width*.29+'px)'
   }
   stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);stickTo(e)}
   stick.onpointermove=e=>{if(stick.hasPointerCapture(e.pointerId))stickTo(e)}
   stick.onlostpointercapture=()=>{joystick=[0,0];stick.firstChild.style.transform='none'}
   const input=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
   const approach=(v,input,dt)=>engine?.approach(v,input,dt)??(v+input*dt*9)/(1+dt*9)
-  let lastSector='',cluster=[]
   function draw(ms){
     raf=requestAnimationFrame(draw)
-    if(ms-old<22)return
-    const dt=Math.min(.065,(ms-old)*.001);old=ms
-    if(document.hidden||w<1||h<1||document.querySelector('dialog[open], .transit')){blur();return}
-    forward=approach(forward,clamp(input('KeyW','KeyS')+joystick[1],-1,1),dt)
+    if(ms-old<15)return
+    const dt=Math.min(.05,(ms-old)*.001);old=ms
+    if(document.hidden||w<1||h<1||document.querySelector('dialog[open]')){blur();return}
+    // Keep drawing under the fading wormhole. Resizing clears both canvases,
+    // and the worker can return the first detailed body during that fade.
+    const paused=!!document.querySelector('.transit')
+    if(paused)blur()
+    else time+=dt
+    forward=approach(forward,clamp(input('KeyW','KeyS')+joystick[1]+Number(steering.current.boost),-1,1),dt)
     side=approach(side,clamp(input('KeyD','KeyA')+joystick[0],-1,1),dt)
-    yaw+=dt*1.5*input('ArrowRight','ArrowLeft')
-    pitch=clamp(pitch+dt*1.5*input('ArrowUp','ArrowDown'),-1.48,1.48)
-    let cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch)
-    const speed=(keys.has('ShiftLeft')?275:88)*dt
-    ux+=speed*(forward*sy*cp+side*cy)
-    uy+=speed*(forward*sp+input('Space','KeyC'))
-    uz+=speed*(forward*cy*cp-side*sy)
+    const rotate=input('ArrowRight','ArrowLeft')
+    yaw+=dt*1.36*rotate
+    pitch=clamp(pitch+dt*1.36*input('ArrowUp','ArrowDown'),-1.48,1.48)
+    const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch)
+    const boost=keys.has('ShiftLeft')||keys.has('ShiftRight')||steering.current.boost
+    const speed=boost?460:132
+    const drift=paused||manual||reduced.matches?0:50*Math.exp(-time*.92)
+    const vz=forward*speed+drift,vx=side*speed,vy=input('Space','KeyC')*speed
+    if(!paused){
+      ux+=dt*(vz*sy*cp+vx*cy)
+      uy+=dt*(vz*sp+vy)
+      uz+=dt*(vz*cy*cp-vx*sy)
+    }
+    const velocity=Math.hypot(vz,vx,vy)
+    turn*=Math.exp(-6*dt)
+    bank=approach(bank,clamp(.72*side+.77*rotate+turn,-1,1),dt)
+    const guide=steering.current
+    guide.bank=bank;guide.pitch=pitch
+    if(!reduced.matches){
+      guide.pilot.style.setProperty('--bank',bank.toFixed(3))
+      guide.pilot.style.setProperty('--thrust',Math.min(1,velocity/220).toFixed(3))
+    }
     const project=(x,y,z)=>{
       const d=sy*x+cy*z,D=d*cp+y*sp
       if(D<1)return null
       return [w*.5+focus*(cy*x-sy*z)/D,h*.5-focus*(cp*y-sp*d)/D,D]
     }
-    ctx.fillStyle=art?'#0c0714':'#03060e';ctx.fillRect(0,0,w,h)
+    ctx.fillStyle=art?'#10071a':'#02040d';ctx.fillRect(0,0,w,h)
     if(sky.naturalWidth){
-      const tile=Math.max(w*1.75,h*3)
-      const left=-((.641+yaw/tau)%1+1)%1*tile+w*.5
-      const top=h*.5-tile*.25+pitch*tile*.077
-      ctx.globalAlpha=art?.56:.92
-      for(let j=-1;j<=1;j++)ctx.drawImage(sky,left+j*tile,top,tile,tile*.5)
+      const tile=Math.max(w*2.48,h*3.5)
+      const bearing=start===2?0:(worlds[start].seed%37)/37
+      const left=-(.5+((yaw/tau+bearing)%1+1)%1)*tile+w*.5
+      const top=h*.5-tile*.25+pitch*tile*.068
+      ctx.globalAlpha=art?.55:.78
+      for(let j=0;j<=1;j++)ctx.drawImage(sky,left+j*tile,top,tile,tile*.5)
       ctx.globalAlpha=1
     }
-    for(const [x,y,z,l] of dots){
-      const p=project(offset(x-ux,1200),offset(y-uy,1200),offset(z-uz,1200))
-      if(!p||p[0]<0||p[0]>w||p[1]<0||p[1]>h)continue
-      const r=clamp(focus/p[2]*l,.55,2.55)
-      ctx.fillStyle=l>.65?'#fff3da':l>.34?'#aabbdd':'#7483a6'
-      ctx.fillRect(p[0],p[1],r,r)
+    const light=project(-.26,.146,1)
+    if(light){
+      const s=focus*.52
+      ctx.globalCompositeOperation='screen';ctx.drawImage(sun,light[0]-s,light[1]-s,2*s,2*s);ctx.globalCompositeOperation='source-over'
     }
-    let X=Math.round(ux/155),Y=Math.round(uy/155),Z=Math.round(uz/155)
-    if(lastSector!==[X,Y,Z].join()){
-      lastSector=[X,Y,Z].join();cluster=[]
-      for(let i=X-3;i<=X+3;i++)for(let j=Y-3;j<=Y+3;j++)for(let k=Z-3;k<=Z+3;k++){
-        const key=engine?.sector(i,j,k)??((i*73856093^j*19349663^k*83492791)>>>0)
-        const r=rng(key)
-        if(i===0&&j===0&&k===1)cluster.push([0,3,123,16,start])
-        else if(i||j||k)cluster.push([(i+r()*.72-.36)*155,(j+r()*.7-.35)*155,(k+r()*.68-.34)*155,6+r()*11,16+((key>>>0)%256)])
-      }
+    const X=Math.round(ux/sectorSize),Y=Math.round(uy/sectorSize),Z=Math.round(uz/sectorSize)
+    const key=[X,Y,Z].join()
+    if(lastSector!==key){
+      lastSector=key;cluster=neighbourhood(X,Y,Z,start,w<h)
     }
     found=[];let best=Infinity
+    const bob=reduced.matches?0:Math.sin(time*.44)*1.6
     for(const [a,b,c,r,id] of cluster){
-      let pt=project(a-ux,b-uy,c-uz)
+      const pt=project(a-ux,b-uy-bob,c-uz)
       if(!pt)continue
-      const [x,y,d]=pt,R=Math.min(focus*.48,r*focus/d)
-      if(x< -R||x>w+R||y< -R||y>h+R||d>490)continue
-      const rank=Math.hypot(x-w/2,y-h/2)/focus+.002*d
+      const [x,y,d]=pt,R=projectedRadius(r,d,focus)
+      if(x< -R||x>w+R||y< -R||y>h+R||d>1960||R<focus*.046)continue
+      const rank=Math.hypot(x-w/2,y-h/2)/focus+.00036*d
       if(rank<best){best=rank;target=id}
-      found.push({x,y,r:R,d,id})
+      found.push({x,y,r:R,d,id,radius:r})
     }
-    found.sort((a,b)=>b.d-a.d)
-    for(let k=found.length-1;k>=0&&loading.size<3;k--){
-      const p=found[k]
-      // Distant worlds already have their exact, offline-rendered profiles.
-      if((p.r*pixel>55||atlas.complete&&!atlas.naturalWidth)&&!images.has(p.id)&&!loading.has(p.id)){
-        load(p.id);break
-      }
+    found.sort((a,b)=>a.d-b.d)
+    const high=new Set()
+    for(const p of found){
+      if(p.r*pixel<66||high.size>=5||high.has(p.id))continue
+      high.add(p.id);assets?.load(p.id)
+      p.gpu=view?.has(p.id)
     }
-    for(const {x,y,r,d,id} of found){
+    for(let j=found.length-1;j>=0;j--){
+      const {x,y,r,d,id,gpu}=found[j]
       const t=r*1.2
-      ctx.globalAlpha=clamp((490-d)/110,.04,1)
-      const tile=images.get(id)
-      if(tile){
-        images.delete(id);images.set(id,tile)
-        ctx.drawImage(tile,x-t,y-t,2*t,2*t)
-      }else if(atlas.naturalWidth){
+      ctx.globalAlpha=clamp((1960-d)/440,0,1)
+      if(r>45){
+        const glow=ctx.createRadialGradient(x,y,r*.68,x,y,r*1.32)
+        glow.addColorStop(0,(id===2?'#469aff':worlds[id].sky)+'50')
+        glow.addColorStop(1,'#060a1700')
+        ctx.fillStyle=glow;ctx.fillRect(x-r*1.33,y-r*1.33,r*2.66,r*2.66)
+      }
+      if(gpu)continue
+      const tile=assets?.tile(id)
+      if(tile)ctx.drawImage(tile,x-t,y-t,2*t,2*t)
+      else if(atlas.naturalWidth){
         const [col,row]=cell(id)
         ctx.drawImage(atlas,col*tileSize,row*tileSize,tileSize,tileSize,x-t,y-t,2*t,2*t)
-      }else{
-        ctx.fillStyle='#fbf4de';ctx.fillRect(x-1,y-1,2,2)
       }
     }
-    ctx.globalAlpha=1;found.reverse()
+    ctx.globalAlpha=1
+    view?.draw(found,w,h,focus,reduced.matches?0:time)
+    // Foreground ice crystals have finite exposure. No rock sprites.
+    if(!reduced.matches){
+      const dx=vx*focus*.024,dy=vy*focus*.024
+      ctx.lineWidth=1.05
+      for(const [x,y,z,l] of dots){
+        const p=project(offset(x-ux),offset(y-uy),offset(z-uz-time*12))
+        if(!p||p[0]<0||p[0]>w||p[1]<0||p[1]>h||p[2]>400)continue
+        const k=1/p[2]
+        ctx.globalAlpha=clamp((400-p[2])*.002*l,0,.75)
+        ctx.strokeStyle=l>.56?'#ffe7ce':'#aad4ff'
+        ctx.beginPath();ctx.moveTo(p[0],p[1])
+        ctx.lineTo(p[0]+dx*k-(p[0]-w*.5)*(.7+.037*vz)*k,p[1]-dy*k-(p[1]-h*.5)*(.7+.037*vz)*k)
+        ctx.stroke()
+      }
+    }
+    ctx.globalAlpha=1
     const labels=flightLabels(found,target,w,h)
-    ctx.save()
-    ctx.shadowColor='#000';ctx.shadowBlur=6;ctx.textAlign='center'
+    ctx.save();ctx.shadowColor='#000';ctx.shadowBlur=6;ctx.textAlign='center'
     for(const label of labels){
-      ctx.fillStyle=label.id===target?'#fff':'#d1d9e5'
-      ctx.globalAlpha=label.opacity
+      ctx.fillStyle=label.id===target?'#fff':'#d1d9e5';ctx.globalAlpha=label.opacity
       ctx.font=(label.id===target?'650 15px':'500 14px')+' Manrope, sans-serif'
       ctx.fillText(worlds[label.id].name,label.x,label.y)
     }
     ctx.restore()
-    if(!(frame++%5))flyHUD(target,Math.floor(Math.hypot(ux,uy,uz)))
-    const close=found.find(p=>p.d<19&&Math.hypot(p.x-w/2,p.y-h/2)<focus*.37)
-    if(close&&forward>.22)navigate(close.id)
+    if(!(frame++%5))flyHUD(target,Math.round(velocity))
+    const close=found.find(p=>p.d<p.radius*1.6&&Math.hypot(p.x-w/2,p.y-h/2)<focus*.54)
+    if(close&&forward>.22&&!paused)navigate(close.id)
   }
-  const ro=new ResizeObserver(resize);ro.observe(canvas);resize();raf=requestAnimationFrame(draw)
+  const ro=new ResizeObserver(resize);ro.observe(canvas);raf=requestAnimationFrame(draw)
   window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',blur)
-  return ()=>{ended=true;images.clear();cancelAnimationFrame(raf);ro.disconnect();window.removeEventListener('keydown',keydown)
-    window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur)}
+  return ()=>{ended=true;assets?.dispose();cancelAnimationFrame(raf);ro.disconnect();window.removeEventListener('keydown',keydown)
+    window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur)
+    canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=null
+    stick.onpointerdown=stick.onpointermove=stick.onlostpointercapture=null
+  }
 }
-
 // Draw the focus label first. Keep other names apart and out of the HUD.
 export function flightLabels(nearFirst,target,width,height){
   const result=[]
@@ -173,12 +269,15 @@ export function flightLabels(nearFirst,target,width,height){
     if(result.length>=max)break
     const primary=p.id===target
     if(!primary&&(p.d>310||p.r<9))continue
-    const x=p.x,y=p.y-p.r-12
+    const x=p.x
+    let y=p.y-p.r-12
     const half=worlds[p.id].name.length*4.8+12
+    const overlaps=()=>nearFirst.some(q=>p!==q&&Math.hypot(Math.max(0,Math.abs(x-q.x)-half),Math.max(0,Math.abs(y-q.y-6)-9))<q.r+2)
+    if(primary&&overlaps())y-=22
     if(x<half||x>width-half||y<height*.229||y>height*.72)continue
     if(!primary&&Math.abs(x-width/2)<half+52&&y>height*.42)continue
     if(result.some(q=>p.id===q.id||Math.abs(y-q.y)<35&&Math.abs(x-q.x)<q.half+half))continue
-    if(!primary&&nearFirst.some(q=>p!==q&&Math.abs(x-q.x)<q.r+half&&Math.abs(y-q.y-6)<q.r+14))continue
+    if(overlaps())continue
     result.push({x,y,id:p.id,half,opacity:primary?1:clamp((310-p.d)/125,.04,.78)})
   }
   return result

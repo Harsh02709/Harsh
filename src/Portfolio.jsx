@@ -1,12 +1,14 @@
 import React,{useEffect,useState} from 'react'
 import {Mail, Github, Linkedin, FileText, Copy, Check, Layers, ChevronRight, FlaskConical, UserRound, MapPin, Orbit, X, ExternalLink, Globe2} from 'lucide-react'
 import {person,sections,projects,experiments,companion} from './data'
+import {fieldNote} from './ecology'
+import {Wildlife} from './Wildlife'
 import {Atmosphere} from './Transit'
 import {Landscape} from './Landscape'
 import {cue} from './audio'
 
 const marks=[Layers,FlaskConical,UserRound,Mail]
-export function Surface({world,art,go,open,visitCount}){
+export function Surface({world,art,view,go,open,visitCount,busy}){
   const [walking,setWalking]=useState(null)
   useEffect(()=>{
     if(walking===null)return
@@ -14,9 +16,10 @@ export function Surface({world,art,go,open,visitCount}){
     const t=setTimeout(()=>{open(walking);setWalking(null)},matchMedia('(prefers-reduced-motion: reduce)').matches?5:480)
     return ()=>clearTimeout(t)
   },[walking])
-  return <main className="scene surface">
-    <Landscape world={world} art={art}/>
+  return <main inert={busy} className="scene surface">
+    <Landscape view={view} world={world} art={art}/>
     <Atmosphere world={world} art={art}/>
+    {fieldNote(world.id)&&<Wildlife world={world}/>}
     <div className="land-title">
       <span className="overline"><MapPin size={16}/>{world.name} · {visitCount} {visitCount===1?'world':'worlds'} visited</span>
       <h1>Portfolio<span>.</span></h1>
@@ -45,7 +48,21 @@ function Projects({lab,go}){
         <span className={'thumb '+p.art}/><span><small>{p.category}</small><strong>{p.name}</strong></span><ChevronRight/>
       </button>
       {active===i&&<div className="project-body">
-        <p>{p.summary}</p><p>{p.detail}</p>
+        <p>{p.summary}</p>
+        {p.art==='orbit'&&<div className="project-view">
+          <img src="./cinema/vista.webp" alt="Saturn's rings at dusk in the opening scene of Orbit"/>
+        </div>}
+        <p>{p.detail}</p>
+        {p.art==='orbit'&&<details className="engineering">
+          <summary>How the renderer works</summary>
+          <h3>From orbit to the ground</h3>
+          <p>I use one seed per planet to link its terrain, shape and landing site. C++ generates the elevation field in WebAssembly. A worker prepares the textures for free flight while the camera keeps moving.</p>
+          <h3>Where the rings cross</h3>
+          <p>On Gemini Drift, each planet has its own tilted ring plane. The renderer checks depth to decide which bands pass in front of each planet. Drag the twins to see how their surfaces move under the rings.</p>
+          <h3>Inside the wormhole</h3>
+          <p>I trace the view from inside two tubes in WebAssembly, then spin their sky maps at different speeds. Trails curve around the flight path and stretch as they pass the camera.</p>
+          <button className="inline" onClick={()=>go('space',16)}><Orbit size={17}/>See Gemini Drift</button>
+        </details>}
         <div className="tags">{p.tech.map(t=><span key={t}>{t}</span>)}</div>
         <div className="project-actions">
           {p.link&&<a className="inline" href={p.link} target="_blank" rel="noreferrer">{p.action}<ExternalLink size={16}/></a>}

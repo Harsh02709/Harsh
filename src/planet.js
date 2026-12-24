@@ -1,3 +1,4 @@
+import {fertile} from './ecology.js'
 import {bodies,silhouette} from './geometry.js'
 import {engine,clamp,rng} from './worlds.js'
 const rgb=s=>s.slice(1).match(/../g).map(h=>parseInt(h,16))
@@ -56,15 +57,18 @@ async function texture(world,w,illustrated,small=false){
       return {day:cv,night}
     }
   }
-  const gaseous=world.form==='twins'||['bands','rings','ice','sea','amber'].includes(kind)
+  const living=fertile(world)
+  const gaseous=!living&&(world.form==='twins'||['bands','rings','ice','sea','amber'].includes(kind))
   // Warp and recolour a real surface with the seed's elevation and weather.
   // Always finish async work before borrowing the shared WASM scratch space.
-  const base=await image(gaseous?(seed%3?'jupiter':'saturn'):(world.form==='contact'||kind==='lunar'?'moon':seed%2?'mars':'mercury'))
+  const warm=kind!=='ice'&&kind!=='sea'
+  const base=await image(gaseous?(warm?'jets':'cirrus'):(world.form==='contact'||kind==='lunar'?'moon':seed%2?'mars':'mercury'))
   let detail
   if(base){
     ctx.drawImage(base,0,0,w,h)
     detail=ctx.getImageData(0,0,w,h).data
   }
+  const clouds=living?await image('clouds'):null
   const drift=rand()*Math.PI*2,frequency=1+Math.floor(rand()*3)
   const amount=.35+rand()*.85,phase=rand()*w|0
   // Imagined terrain. The C++ module has a fixed 1024 x 512 scratch buffer.
@@ -77,6 +81,9 @@ async function texture(world,w,illustrated,small=false){
   }
   const lo=rgb(world.low),mid=rgb(world.mid),hi=rgb(world.high)
   const img=ctx.createImageData(w,h)
+  const night=kind==='lava'||living?sheet(w):null
+  const lights=night?.getContext('2d').createImageData(w,h)
+  const shore=kind==='jade'?.488:.57
   for(let j=0;j<h;j++){
     const lat=j/h
     for(let i=0;i<w;i++){
@@ -84,41 +91,81 @@ async function texture(world,w,illustrated,small=false){
       let t=noise(i,j)
       const idx=(i+w*j)*4,fine=noise(i*4,j*4),grain=(rand()-.5)*6
       const distort=(t-.5)*amount
-      const sx=(i+phase+Math.floor(w*.083*distort))&(w-1)
-      const sy=clamp(Math.floor(j+h*(.071*distort+.012*Math.sin(frequency*lon+drift+lat*21))),0,h-1)
+      if(living){
+        const elevation=t*.87+.13*fine
+        const coast=clamp((elevation-shore)*60,0,1)
+        const foam=clamp(1-Math.abs(elevation-shore)*103,0,1)
+        const reef=clamp((elevation-shore+.135)*7.6,0,1)
+        const polar=clamp((Math.abs(.5-lat)+.11*(fine-.5)-.389)*24,0,1)
+        const arid=clamp((elevation-.61)*6+.17*Math.cos(lat*31),0,1)
+        const ridge=clamp((noise((i+1)%w,j)-noise((i+w-1)%w,j+1))*2+.8,.28,1.36)
+        for(let ch=0;ch<3;ch++){
+          const ocean=[5,22,53][ch]+reef*reef*[8,127,119][ch]
+          const land=([43,90,64][ch]+arid*[143,74,48][ch]+foam*84)*ridge
+          const col=ocean*(1-coast)+land*coast
+          img.data[idx+ch]=(1-polar)*col+polar*[211,231,241][ch]+grain
+          lights.data[idx+ch]=[8,202,235][ch]*Math.pow(reef,6)*(1-coast)*fine*fine
+        }
+        lights.data[idx+3]=img.data[idx+3]=255
+        continue
+      }
+      // Advect the storm deck along latitude without erasing the small eddies.
+      const wave=Math.sin(frequency*lon+drift+lat*21)
+      const spin=gaseous?.017*Math.sin(38*lat+drift)+distort*.013:distort*.083
+      const bend=gaseous?.012*distort+.003*wave:.071*distort+.012*wave
+      const sx=(i+(world.id===16?0:phase)+Math.floor(w*spin))&(w-1)
+      const sy=clamp(Math.floor(j+h*bend),0,h-1)
       const sample=(sx+w*sy)*4
       const stock=detail?(.27*detail[sample]+.6*detail[sample+1]+.13*detail[sample+2])/255:.5
-      const albedo=clamp(gaseous?stock-.15:(stock-.4)*1.38+.46,0,1)
+      const albedo=clamp((stock-.4)*1.38+.46,0,1)
       if(gaseous){
-        const line=lat*Math.PI+distort*.079
-        const wave=.075*Math.sin(line*26+drift)+.05*Math.sin(line*111+drift)+.025*Math.sin(line*236)
-        t=albedo*.81+.19*t+wave+.11*(fine-.45)
+        t=stock+.11*(t-.5)+.072*(fine-.5)
       }else if(kind==='lava'){
-        t=.12+albedo*.27+t*.22+Math.max(0,.74-Math.abs(t-.45)*39)
-      }else t=(t-.23)*.88+fine*.105+albedo*.53
+        const crust=.095+.31*albedo+.12*t
+        const fault=Math.abs(t+.044*(fine-.5)-.45)
+        const crack=Math.abs(fine-.55)+.28*Math.abs(t-.45)
+        t=crust+Math.max(0,.84-fault*58,.52-crack*7)
+      }else t=(t-.31)*.65+(fine-.47)*.18+albedo*.87+.017
       t=clamp(t,0,1)
       if(illustrated)t=Math.floor(t*7)/7
       const gradient=detail?(detail[((sx+2)%w+sy*w)*4]-detail[((sx+w-2)%w+sy*w)*4])/255:0
-      const relief=gaseous?1:clamp(1+1.85*(noise((i+1)%w,j+1)-noise((i+w-1)%w,j))+.64*gradient,.54,1.53)
+      const relief=gaseous?1:clamp(1+2.15*(noise((i+1)%w,j+1)-noise((i+w-1)%w,j))+.64*gradient,.54,1.53)
       for(let ch=0;ch<3;ch++){
         const tone=t<.5?lo[ch]+(mid[ch]-lo[ch])*2*t:mid[ch]+(hi[ch]-mid[ch])*(2*t-1)
-        img.data[idx+ch]=tone*relief+grain
+        const rock=detail?detail[sample+ch]:tone
+        if(gaseous&&detail&&!illustrated){
+          const dye=kind==='sea'?.46:kind==='ice'?.33:.16
+          img.data[idx+ch]=rock*(1-dye)+tone*dye+distort*23+grain
+        }else{
+          const shade=illustrated?1:kind==='lava'?clamp(.6+(t-.5)*2,.6,1):.66
+          img.data[idx+ch]=(tone*shade+rock*(1-shade))*relief+grain
+        }
+      }
+      if(lights){
+        const heat=clamp((t-.51)*2.33,0,1)
+        lights.data[idx]=255*heat;lights.data[idx+1]=114*heat*heat
+        lights.data[idx+2]=42*heat**3;lights.data[idx+3]=255
       }
       img.data[idx+3]=255
     }
   }
   ctx.putImageData(img,0,0)
-  return {day:cv,night:null}
+  if(clouds){
+    ctx.globalCompositeOperation='screen';ctx.globalAlpha=.72
+    ctx.drawImage(clouds,-phase,0,w,h);ctx.drawImage(clouds,w-phase,0,w,h)
+  }
+  if(night)night.getContext('2d').putImageData(lights,0,0)
+  return {day:cv,night}
 }
-const color=(world,art)=>art?'#ff845f':world.kind==='earth'?'#599bfa':world.sky
+const color=(world,art)=>art?'#ff845f':world.kind==='earth'?'#62acff':fertile(world)?'#6ce0ff':world.sky
 const longitude=world=>world.kind==='earth'?.13:.02
 // Ray-cast orthographic ellipsoids. Keep a depth buffer and cache the
 // intersections. Only the texture lookup changes as a world spins.
-function projector(node,{day,night,profile},world,art,size){
+function projector(node,{day,night,profile,companion},world,art,size){
   const ctx=node.getContext('2d')
   const s=node.width=node.height=size,w=day.width,h=day.height
   const read=map=>map?.getContext('2d').getImageData(0,0,w,h).data
-  const surface=read(day),lights=read(night)
+  const surface=read(day),lights=read(night),other=read(companion)
   const [ar,ag,ab]=rgb(color(world,art))
   const count=s*s
   const uv=new Uint32Array(count),brightness=new Float32Array(count),rim=new Float32Array(count)
@@ -151,7 +198,7 @@ function projector(node,{day,night,profile},world,art,size){
       let ax=X+slope*Y,ay=(Y-slope*X)/flat
       const len=Math.sqrt(ax*ax+ay*ay+a)||1
       const nx=(ax*c-ay*d)/len,ny=(ax*d+ay*c)/len,nz=z/len
-      let l=clamp((-.82*nx+.48*ny+.43*nz+.112)/.91,0,1)
+      let l=clamp((-.87*nx+.47*ny+.29*nz+.081)/1.08,0,1)
       l=Math.sqrt(l*l*(3-2*l))
       if(art)l=Math.floor(l*5)/5
       if(b.ring){
@@ -161,8 +208,21 @@ function projector(node,{day,night,profile},world,art,size){
       }
       if(rough)l=clamp(l+.016*Math.sin(23*x+Math.sin(7*y))*Math.cos(17*y),0,1)
       if(index&&world.form==='contact')l*=.48+.52*clamp((X+.78)*1.42,0,1)
-      brightness[k]=.048+l*1.028
-      rim[k]=(1-nz)**3*(.086+1.33*l)*(rough?.24:1)
+      if(world.form==='twins'){
+        // Project the sibling across the light direction, including the penumbra.
+        const sibling=camera[1-index],dx=x+cx-sibling.x,dy=y+cy-sibling.y,dz=z*r
+        const along=-.84*dx+.455*dy+.28*dz
+        if(along<0){
+          const offset=Math.sqrt(Math.max(0,dx*dx+dy*dy+dz*dz-along*along))
+          l*=.29+.71*clamp((offset/sibling.size-.81)*4.8,0,1)
+        }
+      }
+      brightness[k]=.029+l*1.033
+      rim[k]=(1-nz)**3*(.082+1.01*l)*(rough?.24:.89)
+      if(!index&&(world.id===2||fertile(world))){
+        const highlight=clamp(-.536*nx+.29*ny+.792*nz,0,1)**58
+        rim[k]+=.39*highlight
+      }
       out[k*4+3]=255
     }
   })
@@ -185,7 +245,7 @@ function projector(node,{day,night,profile},world,art,size){
       const dist=Math.hypot(projected,z+.42*behind)/r
       const shade=behind>0?.24+.76*clamp((dist-.88)*5.4,0,1):1
       const lum=(.7+.3*Math.abs(X/r))*shade*(1+.51*(1-t))
-      const tint=b.offset?[.85,1.05,1.32]:[1.18,1.115,1.04]
+      const tint=b.offset?[.88,.96,1.08]:[1.09,1.035,.94]
       const col=tint.map((v,m)=>v*lum*(profile?profile[u+m]:164))
       ringPixels.push([k*4,alpha,...col,z])
     }
@@ -226,84 +286,51 @@ function projector(node,{day,night,profile},world,art,size){
       const p=uv[k],i=4*((p&~(w-1))+((p+shift)&(w-1)))
       const l=brightness[k],r=rim[k],t=lights?Math.max(0,.94-l*1.7):0
       const secondary=owner[k]===2
-      out[q]=surface[i]*l*(secondary?.79:1)+ar*r+1+(t?lights[i]*t:0)
-      out[q+1]=surface[i+1]*l+ag*r+2+(t?lights[i+1]*t:0)
-      out[q+2]=surface[i+2]*l*(secondary?1.34:1)+ab*r+5+(t?lights[i+2]*t:0)
+      const moon=secondary&&world.form==='moon'
+      const base=secondary&&other?other:surface
+      const emission=moon?0:t
+      out[q]=base[i]*l+ar*r+1+(emission?lights[i]*emission:0)
+      out[q+1]=base[i+1]*l+ag*r+2+(emission?lights[i+1]*emission:0)
+      out[q+2]=base[i+2]*l+ab*r+4+(emission?lights[i+2]*emission:0)
       const a=background[q+3]/255
       if(a)for(let c=0;c<3;c++)out[q+c]=out[q+c]*(1-a)+background[q+c]*a
     }
     ctx.putImageData(img,0,0)
   }
 }
-async function mapsFor(world,w,art,small=false){
+export async function mapsFor(world,w,art,small=false){
   const [maps,profile]=await Promise.all([texture(world,w,art,small),
     bodies(world).some(b=>b.ring)?ringProfile():null])
-  return {...maps,profile}
+  let companion=null
+  if(world.form==='moon'||world.form==='twins'){
+    const name=world.form==='moon'?'moon':world.kind==='ice'?'jets':'cirrus'
+    const photo=await image(name)
+    if(photo){
+      companion=sheet(w)
+      companion.getContext('2d').drawImage(photo,0,0,w,w/2)
+    }
+  }
+  return {...maps,profile,companion}
 }
-export async function stamp(world,art){
-  const map=await mapsFor(world,world.id<8?512:256,art,true)
+export async function stamp(world,art,size=0){
+  const map=await mapsFor(world,size>400?(world.id<8?2048:1024):world.id<8?512:256,art,size<=400)
   const cv=makeCanvas()
-  projector(cv,map,world,art,world.id<8?320:168)(longitude(world),.16)
+  projector(cv,map,world,art,size||(world.id<8?320:168))(longitude(world),.16)
   return cv
 }
 function software(node,maps,world,art){
-  const project=projector(node,maps,world,art,innerWidth<700?536:792)
+  const project=projector(node,maps,world,art,innerWidth<700?624:912)
   return {paint:(yaw,tilt)=>project(yaw,tilt),dispose:()=>{},slow:true}
 }
-async function hardware(node,{day,night},world,art){
-  const T=await import('three')
-  if(!node.isConnected)return
-  const render=new T.WebGLRenderer({canvas:node,antialias:true,alpha:true})
-  const px=Math.min(1050,Math.max(520,node.clientWidth*devicePixelRatio))
-  render.setSize(px,px,false)
-  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1.2,1.2,1.2,-1.2,.1,10)
-  cam.position.z=4
-  const tex=new T.CanvasTexture(day)
-  const city=night?new T.CanvasTexture(night):tex
-  city.wrapS=T.RepeatWrapping
-  tex.wrapS=T.RepeatWrapping
-  const material=new T.ShaderMaterial({
-    uniforms:{cities:{value:city},night:{value:!!night},surface:{value:tex},tone:{value:new T.Color(art?'#ff7658':world.kind==='earth'?'#64b5ff':world.sky)},ink:{value:art}},
-    vertexShader:`varying vec2 t;varying vec3 n;
-    void main(){ t=uv;n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader:`uniform sampler2D surface;uniform sampler2D cities;uniform bool night;uniform vec3 tone;uniform bool ink;
-      varying vec2 t;varying vec3 n;
-      void main(){
-        vec3 normal=normalize(n);
-        float day=dot(normal,normalize(vec3(-.85,.44,.42)));
-        float light=smoothstep(-.15,.75,day);
-        vec3 base=texture2D(surface,t).rgb;
-        float edge=pow(1.-max(normal.z,0.),3.);
-        if(ink) light=floor(light*4.)/4.;
-        vec3 col=base*(.098+1.04*light)+tone*edge*(.27+.95*light)+vec3(.011,.019,.036);
-        if(night)col+=texture2D(cities,t).rgb*max(.84-1.66*light,0.);
-        if(ink)col+=tone*pow(edge,3.);
-        gl_FragColor=vec4(col,1.);
-      }`
-  })
-  const globe=new T.Mesh(new T.SphereGeometry(1,80,54),material)
-  globe.rotation.order='ZXY';globe.rotation.z=.16
-  scene.add(globe)
-  return {
-    paint(yaw,tilt){
-      globe.rotation.y=-Math.PI*(.5+2*yaw)
-      globe.rotation.x=tilt
-      render.render(scene,cam)
-    },
-    dispose(){
-      tex.dispose();if(city!==tex)city.dispose()
-      scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
-      render.dispose();if(!node.isConnected)render.forceContextLoss()
-    }
-  }
-}
 export async function sphere(node,world,art,ready,zoom){
-  const w=world.id<8?(innerWidth<640?1024:2048):(innerWidth<640?512:1024)
+  const w=world.id<8&&innerWidth>=640?2048:1024
   const maps=await mapsFor(world,w,art)
   if(!node.isConnected)return
   let view
-  if(world.form==='sphere'&&node.getContext('webgl2',{alpha:true,antialias:true})){
-    view=await hardware(node,maps,world,art)
+  if(node.getContext('webgl2',{alpha:true,antialias:true})){
+    const {orbitView}=await import('./system.js')
+    if(!node.isConnected)return
+    view=orbitView(node,maps,world,art)
   }else view=software(node,maps,world,art)
   if(!view)return
   let f,last=0,dirty=true,tilt=.16,yaw=longitude(world)

@@ -66,3 +66,63 @@ export function makeLens(panorama,size){
   c.putImageData(data,0,0)
   return sheet
 }
+
+// A streamline winds around a gently bending axis. Lens distance and tube
+// radius share units so the same projection works in portrait and landscape.
+export function vein(angle,z,travel,phase,radius){
+  const wave=phase+z*2.19-travel*3.21
+  const a=angle+travel*1.04+.66*z+.17*Math.sin(wave)
+  const r=radius*(1+.074*Math.cos(wave+3*a))
+  const x=r*Math.cos(a)+.116*Math.sin(1.4*z+travel*5)
+  const y=r*Math.sin(a)+.099*Math.sin(1.18*z-travel*4)
+  const perspective=1/Math.max(.14,z)
+  return [x*perspective,y*perspective]
+}
+
+// Form trails by integrating an exposure from the near point towards the
+// back of the cylinder. A second, downsampled layer scatters their light.
+export function filaments(ctx,glow,radius,travel,intensity,lanes){
+  if(intensity<=0)return
+  const g=glow.getContext('2d')
+  const size=glow.width
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,size,size)
+  g.setTransform(size*.5,0,0,size*.5,size*.5,size*.5)
+  g.globalCompositeOperation='lighter'
+  g.lineCap='round'
+  ctx.save()
+  ctx.scale(radius,radius)
+  const colors=['#aceaff','#3c94ff','#ffe1ae','#ff8740','#e6f2ff']
+  for(let j=0;j<lanes;j++){
+    const phase=j*2.39996
+    const base=phase+.31*Math.sin(j*72.7)
+    const tint=colors[j%colors.length]
+    // Thin offshoots bunch and separate along the main strand.
+    for(let strand=0;strand<5;strand++){
+      const a=base+.013*strand**1.45
+      const distance=.253+.04*Math.sin(j*19.79)+.009*strand
+      const z0=.18+((j*.3819+strand*.027+10-travel*2.9)%1)*1.52
+      const len=(.51+.34*Math.sin(7.31*j+strand*5.13))
+      const path=new Path2D()
+      let opacity=0
+      for(let i=0;i<=24;i++){
+        const z=z0+i*len/24
+        const [x,y]=vein(a,z,travel,phase+.047*strand,distance)
+        if(!i)path.moveTo(x,y)
+        else path.lineTo(x,y)
+        opacity+=Math.min(1,(z-.18)*5)*Math.max(0,1-z*.5)/25
+      }
+      const strength=opacity*intensity*(strand?.41:.84)
+      ctx.strokeStyle=tint;ctx.globalAlpha=strength
+      ctx.lineWidth=(strand?.44:1.03)/radius
+      ctx.stroke(path)
+      if(!strand){
+        g.strokeStyle=tint;g.globalAlpha=strength*.27;g.lineWidth=.014
+        g.stroke(path)
+        g.globalAlpha=strength*.065;g.lineWidth=.049;g.stroke(path)
+      }
+    }
+  }
+  ctx.globalAlpha=1
+  ctx.drawImage(glow,-1,-1,2,2)
+  ctx.restore()
+}

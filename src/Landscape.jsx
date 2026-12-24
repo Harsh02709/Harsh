@@ -1,5 +1,6 @@
 import React,{useRef,useEffect} from 'react'
 import {rng} from './worlds'
+import {landform,landscapeURL} from './ecology'
 
 // A layered 2D cut-paper landscape. Illustration only, including the gas giants.
 export function landscape(canvas,world,art){
@@ -88,9 +89,33 @@ export function landscape(canvas,world,art){
  }
  for(let j=0;j<30;j++)dot(950+650*r(),y+r()*480,r()*2.6,'#ffdc8ba1')
 }
-export function Landscape({world,art}){
+function Vista({world}){
+ const ref=useRef(),image=useRef()
+ const name=landform(world)
+ const origin=.69+.15*rng(world.seed)()
+ useEffect(()=>{
+   const canvas=ref.current,still=matchMedia('(prefers-reduced-motion: reduce)')
+   const base=image.current
+   let dispose,alive=true
+   async function start(){
+     if(still.matches||!canvas.getContext('webgl2',{alpha:true}))return
+     const depth=new Image()
+     depth.src='./surfaces/'+name+'-z.webp'
+     const [{relief}]=await Promise.all([import('./relief.js'),base.decode(),depth.decode()])
+     if(alive)dispose=relief(canvas,base,depth,name,origin,still)
+   }
+   start().catch(()=>{canvas.hidden=true})
+   return ()=>{alive=false;dispose?.()}
+ },[name,origin])
+ return <div className="landscape vista">
+   <img ref={image} style={{objectPosition:origin*100+'% 50%'}} src={landscapeURL(world,'vista')} alt=""/>
+   <canvas aria-hidden="true" ref={ref}/>
+ </div>
+}
+export function Landscape({world,art,view}){
  const ref=useRef()
  useEffect(()=>{if(art)landscape(ref.current,world,art)},[world,art])
+ if(view==='vista')return <Vista key={world.id} world={world}/>
  if(!art){
    if(world.id===2)return <img alt="" className="landscape" src="./ridge.webp"/>
    // The landing is a 2D stage. Palette, crop and sky vary by world seed.

@@ -41,3 +41,5 @@ double approach(double velocity,double input,double delta) {
 }
 }
 
+
+#include "transit.h"
