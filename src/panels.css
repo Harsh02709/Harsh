@@ -46,8 +46,9 @@ dialog::backdrop{background:#02050cb3;backdrop-filter:blur(12px)}
 .sun{width:7%;background:#ffcd95;box-shadow:0 0 24px #f08136}
 .dial>span{border:1px solid #ffffff25;pointer-events:none}
 .dial button{width:44px}
-.dial i,.result i{display:block;width:21px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 28% 27%,#fff8,var(--p) 36%,#101321 98%);box-shadow:0 0 12px color-mix(in srgb,var(--p) 45%,transparent)}
+.dial i{display:block;width:21px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 28% 27%,#fff8,var(--p) 36%,#101321 98%);box-shadow:0 0 12px color-mix(in srgb,var(--p) 45%,transparent)}
 .dial .chosen i,.dial button:hover i{outline:1px solid #fff;outline-offset:4px}
+.result .atlas-icon{width:42px;flex-shrink:0;aspect-ratio:1;background-repeat:no-repeat}
 .result{width:100%;font-size:1rem;justify-content:flex-start;gap:12px;padding:9px 12px;border-radius:10px;min-height:49px}
 .result span{margin-left:auto;font-size:.84rem;color:var(--muted);font-weight:400}
 .result.active,.result:hover{background:#ffffff10}
@@ -154,7 +155,7 @@ dialog::backdrop{background:#02050cb3;backdrop-filter:blur(12px)}
  .dial{margin:8px auto}
  .result{padding:8px;gap:9px}
  .result span{font-size:.77rem}
- .result i{width:15px}
+ .result .atlas-icon{width:33px}
 }
 @media(max-width:385px){
  .group .primary,.group .ghost{padding:0 11px;gap:6px;font-size:.85rem}

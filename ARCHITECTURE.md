@@ -12,7 +12,11 @@ Spherical planets use a Three.js sphere and a custom day/night shader on WebGL 2
 
 The C++ module writes an elevation field into one shared 512 KiB buffer. Width must be even and at most 1024. Copy or finish reading the field before the next call. Projection uses power-of-two widths for wrapping. A JavaScript fallback covers missing WebAssembly.
 
-Free flight projects a moving 3D camera onto a 2D canvas. A 7 × 7 × 7 neighbourhood of seeded sectors follows the camera. A bounded cache stores up to 52 rendered planet thumbnails. Each newly entered sector reuses the same catalogue IDs, so visited worlds remain recognizable. Motion stops when a dialog opens.
+Free flight projects a moving 3D camera onto a 2D canvas. A 7 × 7 × 7 neighbourhood of seeded sectors follows the camera. A local 16-column atlas supplies the initial images for every world in flight and on the map. Only close approaches request a more detailed texture. A bounded cache keeps up to 12 of these images. The map uses the same cell IDs. The optional Node generator renders every miniature with the actual terrain engine and rejects identical tiles. Each newly entered sector reuses the same catalogue IDs, so visited worlds remain recognizable. Flight controls pause during dialogs and wormhole jumps. Nearby labels use a screen-space overlap check and show at most two names on a phone or five on a desktop.
+
+## Motion
+
+The wormhole uses a cached, logarithmically distorted view of the sky. A separate canvas projects short curved streaks at varying depths as the viewer advances. This is an artistic approximation. Opening a selected destination remains immediate. A random jump lasts 1.54 seconds, with the destination rendered underneath during the last 265 milliseconds. Surface particles move in perspective over the 2D landscape and respond to pointer position. Both effects respect reduced motion.
 
 ## Authoring
 

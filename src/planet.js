@@ -2,14 +2,23 @@ import {bodies,silhouette} from './geometry.js'
 import {engine,clamp,rng} from './worlds.js'
 const rgb=s=>s.slice(1).match(/../g).map(h=>parseInt(h,16))
 
+let makeCanvas=()=>document.createElement('canvas')
+let loadPhoto=path=>new Promise(resolve=>{
+  const source=new Image()
+  source.onload=()=>resolve(source)
+  source.onerror=()=>resolve(null)
+  source.src=path
+})
+// The optional Node atlas generator supplies native canvas and image I/O.
+export function configureAtlas(canvas,photo){
+  makeCanvas=canvas;loadPhoto=photo;cache.clear()
+}
 const cache=new Map()
 function image(name){
   if(cache.has(name))return cache.get(name)
-  const request=new Promise(resolve=>{
-    const source=new Image()
-    source.onload=()=>resolve(source)
-    source.onerror=()=>{cache.delete(name);resolve(null)}
-    source.src='./maps/'+name+(name==='rings'?'.png':'.webp')
+  const request=loadPhoto('./maps/'+name+(name==='rings'?'.png':'.webp')).then(photo=>{
+    if(!photo)cache.delete(name)
+    return photo
   })
   cache.set(name,request)
   return request
@@ -17,14 +26,14 @@ function image(name){
 async function ringProfile(){
   const photo=await image('rings')
   if(!photo)return null
-  const cv=document.createElement('canvas')
+  const cv=makeCanvas()
   cv.width=1024;cv.height=1
   const c=cv.getContext('2d')
   c.drawImage(photo,0,0,1024,1)
   return c.getImageData(0,0,1024,1).data
 }
 function sheet(w){
-  const cv=document.createElement('canvas')
+  const cv=makeCanvas()
   cv.width=w;cv.height=w/2
   return cv
 }
@@ -138,7 +147,7 @@ function projector(node,{day,night,profile},world,art,size){
       depth[k]=z*r;owner[k]=index+1
       sx[k]=X/rad;sy[k]=Y/rad
       // Ellipsoid normal, including the derivative of the rocky silhouette.
-      const slope=rough?.18*(silhouette(b,angle+.016,world.seed)-rad)/.016*(X*X+Y*Y):0
+      const slope=rough?.18*(silhouette(b,angle+.016,world.seed)-silhouette(b,angle-.016,world.seed))/.032*Math.min(1,(X*X+Y*Y)*1.42):0
       let ax=X+slope*Y,ay=(Y-slope*X)/flat
       const len=Math.sqrt(ax*ax+ay*ay+a)||1
       const nx=(ax*c-ay*d)/len,ny=(ax*d+ay*c)/len,nz=z/len
@@ -233,7 +242,7 @@ async function mapsFor(world,w,art,small=false){
 }
 export async function stamp(world,art){
   const map=await mapsFor(world,world.id<8?512:256,art,true)
-  const cv=document.createElement('canvas')
+  const cv=makeCanvas()
   projector(cv,map,world,art,world.id<8?320:168)(longitude(world),.16)
   return cv
 }
@@ -303,7 +312,7 @@ export async function sphere(node,world,art,ready,zoom){
   function frame(now){
     f=requestAnimationFrame(frame)
     const moving=!still.matches&&!pointers.size
-    if(document.hidden||(!dirty&&document.querySelector('dialog[open]'))||(!moving&&!dirty)||now-last<(view.slow?(dirty?35:86):dirty?16:34))return
+    if(document.hidden||(!dirty&&document.querySelector('dialog[open], .transit'))||(!moving&&!dirty)||now-last<(view.slow?(dirty?35:86):dirty?16:34))return
     const dt=Math.min(.12,(now-last)/1000);last=now
     if(moving)yaw-=dt*.015
     view.paint(yaw,tilt)
@@ -331,6 +340,3 @@ export async function sphere(node,world,art,ready,zoom){
   f=requestAnimationFrame(frame)
   return ()=>{cancelAnimationFrame(f);view.dispose()}
 }
-
-
-

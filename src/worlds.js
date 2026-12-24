@@ -69,12 +69,11 @@ export function save(key,value) {
 export const delay=(time,ms)=>clamp(time/ms,0,1)
 export const smooth=t=>t*t*(3-2*t)
 export let engine
-export async function initEngine() {
+export async function initEngine(wasmBytes) {
   if(!engine)try {
-    const data=await fetch('./sky.wasm')
-    const {instance}=await WebAssembly.instantiate(await data.arrayBuffer())
+    const bytes=wasmBytes??await (await fetch('./sky.wasm')).arrayBuffer()
+    const {instance}=await WebAssembly.instantiate(bytes)
     engine=instance.exports
   }catch{/* JS terrain and flight fallbacks are selected automatically */}
   return engine
 }
-

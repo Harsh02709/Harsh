@@ -3,8 +3,9 @@ import {createRoot} from 'react-dom/client'
 import {Layers,Orbit,Menu,MapPin,Download,ChevronDown,Check,SunMedium,Eclipse,X,Globe2} from 'lucide-react'
 import {person,companion,sections} from './data'
 import {Panel,Surface} from './Portfolio'
+import {Aperture,prepareLens,transitTime} from './Transit'
 import {Moth} from './Moth'
-import {read,save,worlds,selectWorld,initEngine} from './worlds'
+import {read,save,worlds,selectWorld,initEngine,randomWorld} from './worlds'
 import {cue,surface,toggle} from './audio'
 import "./style.css"
 import "./panels.css"
@@ -30,7 +31,7 @@ function Hero({departing,launch,open,last,visited,go}){
         <button className="ghost" onClick={()=>open('projects')}><Layers/>View projects</button>
       </div>
     </section>
-    <div className="portal"/>
+    <div className="portal">{departing&&<Aperture/>}</div>
     <div className="hero-model"><Moth onClick={launch} label={'Enter space with '+companion.name} action={!departing?'idle':jump?'jump':'walk'}/></div>
     {visited.length>0&&<button className="resume-orbit" onClick={()=>go('space',last)}><Globe2 size={16}/>Resume at {selectWorld(last).name}</button>}
     <Clock/>
@@ -81,8 +82,9 @@ function App(){
  const [visited,setVisited]=useState(()=>{let ids=read('visited',[]);return Array.isArray(ids)?[...new Set(ids.filter(i=>Number.isInteger(i)&&worlds[i]))]:[]})
  const [last,setLast]=useState(selectWorld(read('last',2)).id)
  const [transition,setTransition]=useState(false),clock=useRef([]),modal=useRef()
+ const [warp,setWarp]=useState(null)
  const world=selectWorld(id)
- function stop(){clock.current.forEach(clearTimeout);clock.current=[];setTransition(false)}
+ function stop(){clock.current.forEach(clearTimeout);clock.current=[];setTransition(false);setWarp(null)}
  function go(next,i=id){
    stop();setPage(null);setId(i);setScene(next)
    if(next!=='home'){save('last',i);setLast(i)}
@@ -91,12 +93,26 @@ function App(){
    }
  }
  function open(key){stop();setPage(key)}
+ function wormhole(){
+   if(transition||warp)return
+   const destination=randomWorld(id)
+   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return go('space',destination)
+   stop();setPage(null);setWarp(selectWorld(destination));cue('portal')
+   // Begin rendering the destination while it is still covered by the lens.
+   clock.current=[setTimeout(()=>{
+     setScene('space');setId(destination);setLast(destination);save('last',destination)
+   },transitTime-265),setTimeout(stop,transitTime)]
+ }
  function animate(next){
-   if(transition)return
+   if(transition||warp)return
    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return go(next)
    setTransition(true);cue('step')
    clock.current=[setTimeout(()=>cue('portal'),430),setTimeout(()=>go(next),next==='space'?1240:1360)]
  }
+ useEffect(()=>{
+   const timer=setTimeout(prepareLens,900)
+   return ()=>clearTimeout(timer)
+ },[])
  useEffect(()=>{initEngine()
    if(read('audio',false)){
      const restore=e=>{if(!e.target.closest('.sound')){setAudio(true);toggle(true)}}
@@ -126,10 +142,10 @@ function App(){
  useEffect(()=>{
    function key(e){
      if(e.key==='Escape'&&!page&&!document.querySelector('header [aria-expanded=true]')){
-       if(transition)stop()
+       if(transition||warp)stop()
        else if(scene!=='home')go(scene==='fly'?'space':'home')
      }
-     if(scene==='space'&&!page&&!transition&&!e.target.closest('header')){
+     if(scene==='space'&&!page&&!transition&&!warp&&!e.target.closest('header')){
        if(e.key==='ArrowRight'||e.key==='ArrowLeft')go('space',(id+worlds.length+(e.key==='ArrowRight'?1:-1))%worlds.length)
      }
    }
@@ -140,18 +156,17 @@ function App(){
    <Header go={go} open={open} art={art} changeArt={b=>{save('art',b);setArt(b)}} scene={scene}/>
    {scene==='home'&&<Hero departing={transition} launch={()=>animate('space')} open={open} last={last} visited={visited} go={go}/>}
    <Suspense fallback={<div className="loading">Loading orbit…</div>}>
-    {scene==='space'&&<Globe key={world.id} world={world} art={art} go={go} landing={transition} land={()=>animate('land')} showMap={()=>open('map')}/>}
-    {scene==='fly'&&<Flight world={world} go={go} art={art} showMap={()=>open('map')}/>}
+    {scene==='space'&&<Globe jump={wormhole} busy={!!warp} key={world.id} world={world} art={art} go={go} landing={transition} land={()=>animate('land')} showMap={()=>open('map')}/>}
+    {scene==='fly'&&<Flight jump={wormhole} busy={!!warp} world={world} go={go} art={art} showMap={()=>open('map')}/>}
    </Suspense>
+   {warp&&<Aperture destination={warp}/>}
    {scene==='land'&&<Surface world={world} art={art} go={go} visitCount={visited.length} open={open}/>}
    <button aria-pressed={audio} aria-label={audio?'Mute audio':'Enable audio'} className={'sound '+(audio?'on':'')} onClick={()=>{soundtrack(!audio);setAudio(!audio)}}>
      <span className="wave">{[7,13,21,11,16,7].map((x,i)=><i key={i} style={{height:x,animationDelay:(i*.17)+'s'}}/>)}</span><span>Sound {audio?'on':'off'}</span>
    </button>
    <dialog ref={modal} aria-label={page==='map'?'Star map':sections[page]||'Portfolio'} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===modal.current)close()}}>
-     {page==='map'?<Suspense fallback={<p>Opening map…</p>}><Catalog close={close} world={world} visited={visited} select={i=>go('space',i)}/></Suspense>:page?<Panel page={page} open={open} close={close} go={go}/>:null}
+     {page==='map'?<Suspense fallback={<p>Opening map…</p>}><Catalog jump={wormhole} close={close} world={world} visited={visited} select={i=>go('space',i)}/></Suspense>:page?<Panel page={page} open={open} close={close} go={go}/>:null}
    </dialog>
  </div>
 }
 createRoot(document.getElementById('root')).render(<App/>)
-
-

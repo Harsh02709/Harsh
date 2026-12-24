@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import {readFileSync,statSync} from 'node:fs'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {fiction,worlds,landingTypes,wrap,randomWorld,selectWorld,rng,read,save} from '../src/worlds.js'
+import {cell,columns,tileSize,position,atlasURL} from '../src/atlas.js'
+import {flightLabels} from '../src/flight.js'
+import {lensUV,projectTrail,streams} from '../src/optics.js'
 import {bodies,silhouette,walkerPath} from '../src/geometry.js'
 import {person,companion,projects,experiments} from '../src/data.js'
 
@@ -105,3 +108,42 @@ test('local images, audio, notices and the sample PDF are present',()=>{
   for(const item of [...experiments,...projects])if(item.link)assert.equal(new URL(item.link).protocol,'https:')
 })
 
+test('every destination has a unique, addressable cell within the flight atlas',()=>{
+  const data=readFileSync('public/'+atlasURL)
+  assert.equal(data.subarray(8,16).toString(),'WEBPVP8X')
+  const w=data.readUIntLE(24,3)+1,h=data.readUIntLE(27,3)+1
+  assert.equal(w,tileSize*columns)
+  assert.equal(h,tileSize*Math.ceil(worlds.length/columns))
+  const seen=new Set()
+  for(const world of worlds){
+    const [x,y]=cell(world.id)
+    assert.ok((x+1)*tileSize<=w&&(y+1)*tileSize<=h)
+    seen.add(position(world.id,worlds.length).backgroundPosition)
+  }
+  assert.equal(seen.size,worlds.length)
+})
+test('the wormhole samples valid sky pixels and trails at the horizon stay finite',()=>{
+  for(const r of [0,.62,.99,.9999,1,1.003,1.6,3.4])for(let i=0;i<360;i++){
+    const a=i*Math.PI/180,[x,y]=lensUV(r*Math.cos(a),r*Math.sin(a))
+    assert.ok(x>=0&&x<1&&y>=0&&y<1)
+  }
+  const particles=streams(42,950)
+  assert.deepEqual(particles,streams(42,950))
+  for(const p of particles)for(const z of [0,p.z,1,.00001]){
+    const [x,y]=projectTrail(p.angle,z,.96,p.radius)
+    assert.ok(Math.hypot(x,y)<8)
+  }
+})
+test('flight labels favour the target and do not collide or exceed the mobile budget',()=>{
+  const planets=[
+    {id:16,x:207,y:330,r:27,d:74},{id:18,x:199,y:328,r:28,d:78},
+    {id:18,x:115,y:255,r:23,d:118},{id:22,x:103,y:452,r:15,d:150},
+    {id:23,x:296,y:264,r:20,d:180},{id:24,x:10,y:44,r:34,d:220}
+  ]
+  const results=flightLabels(planets,16,390,800)
+  assert.equal(results.length,2)
+  assert.equal(results[0].id,16)
+  assert.ok(results[0].y-results[1].y>=35)
+  assert.ok(results.every(n=>n.x-n.half>=0&&n.x+n.half<390&&n.y>180))
+  assert.deepEqual(flightLabels([],16,1400,840),[])
+})

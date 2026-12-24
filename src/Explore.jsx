@@ -1,7 +1,8 @@
 import React,{useState,useRef,useEffect} from 'react'
-import {Shuffle,Orbit,Plus,Minus,ChevronLeft,ChevronRight,Search,Check,Globe2,Navigation,Footprints,X,RotateCcw} from 'lucide-react'
-import {worlds,wrap,clamp,randomWorld,fiction,firstFiction} from './worlds'
+import {Eclipse,Shuffle,Orbit,Plus,Minus,ChevronLeft,ChevronRight,Search,Check,Globe2,Navigation,Footprints,X,RotateCcw} from 'lucide-react'
+import {worlds,wrap,clamp,fiction,firstFiction} from './worlds'
 import {sphere} from './planet'
+import {position,atlasURL} from './atlas.js'
 import {flight} from './flight'
 import {walkerPath,bodies} from './geometry'
 import {Moth} from './Moth'
@@ -20,7 +21,7 @@ function Dial({select,id}){
     })}
  </div>
 }
-export function Catalog({world,select,close,visited}){
+export function Catalog({world,jump,select,close,visited}){
  const [query,set]=useState(''),[real,toggle]=useState(false)
  const pool=real?worlds.slice(0,firstFiction):fiction
  const data=(query?worlds:pool).filter(w=>(w.name+' '+w.zone+' '+w.label+' '+w.landing+' '+w.form+' '+w.biome).toLowerCase().includes(query.trim().toLowerCase()))
@@ -35,14 +36,14 @@ export function Catalog({world,select,close,visited}){
    <div className="list" key={real+'-'+query}>
      {!query&&!real&&<div className="explore-new">
        <span>{total} / 256 visited</span>
-       <button className="inline" onClick={()=>select(randomWorld(world.id))}><Shuffle size={16}/>Random world</button>
+       <button className="inline" onClick={jump}><Shuffle size={16}/>Random world</button>
      </div>}
      {!query&&real&&<><Dial select={select} id={world.id}/><div className="hint">Illustrated orbits · Not to scale</div></>}
      {data.length===0&&<p>No worlds found. Try “Earth” or “ice”.</p>}
      {data.map((item,i)=><React.Fragment key={item.name}>
        {(!!query||real)&&data[i-1]?.zone!==item.zone&&<h3>{item.zone}</h3>}
        <button className={'result '+(world.id===item.id?'active':'')} onClick={()=>select(item.id)}>
-         <i style={{'--p':item.mid}}/>{item.name}
+         <i className="atlas-icon" style={position(item.id,worlds.length)}/>{item.name}
          {visited.includes(item.id)&&<Check size={16} aria-label="Visited"/>}
          <span>{item.label}</span>
        </button>
@@ -50,22 +51,25 @@ export function Catalog({world,select,close,visited}){
    </div>
  </div>
 }
-export function Globe({world,art,go,land,landing,showMap}){
+export function Globe({world,jump,busy,art,go,land,landing,showMap}){
  const canvas=useRef(),[zoom,setZoom]=useState(1),[ready,setReady]=useState(false)
  useEffect(()=>{
    let done=false,cleanup
    setReady(false)
+   const atlas=new Image()
+   atlas.fetchPriority='low'
+   atlas.src=atlasURL
    sphere(canvas.current,world,art,()=>!done&&setReady(true),setZoom)
     .then(f=>{cleanup=f;if(done)f?.()}).catch(()=>{if(!done)setReady(false)})
    return()=>{done=true;cleanup?.()}
  },[world,art])
  const body=bodies(world)[0]
  const multi=world.id>=firstFiction
- return <main className={'space scene '+(landing?'landing':'')} style={{'--air':world.id===2?'#589ffd':world.sky,'--planet':world.mid}}>
+ return <main inert={busy} className={'space scene '+(landing?'landing':'')} style={{'--air':world.id===2?'#589ffd':world.sky,'--planet':world.mid}}>
    <div className="stars" aria-hidden="true"/>
    <div className={'planet-wrap form-'+world.form} style={{'--zoom':zoom,'--body-size':body.size,'--path':walkerPath(world)}}>
     {world.form==='sphere'&&<div className="planet-shadow"/>}
-    {!ready&&<div className="planet-placeholder"/>}
+    {!ready&&<div className="planet-preview" style={position(world.id,worlds.length)}/>} 
     <canvas key={world.id+String(art)} ref={canvas} aria-label={world.name+' · Drag to rotate'} className="sphere"/>
     <div className={world.form==='sphere'?'walker':'walker shape-walk'}><Moth action={landing?'jump':'walk'}/></div>
    </div>
@@ -86,20 +90,21 @@ export function Globe({world,art,go,land,landing,showMap}){
      <button className="round" aria-label="Zoom out" onClick={()=>setZoom(z=>clamp(z-.14,.68,1.48))}><Minus/></button>
    </div>
    <button className="ghost map-button" onClick={showMap}><Orbit/>Star map</button>
-   <div className="discover"><button onClick={()=>go('space',randomWorld(world.id))}><Shuffle size={17}/>Random world</button>
+   <div className="discover"><button onClick={jump}><Shuffle size={17}/>Random world</button>
      <span className="drag-note">Drag to rotate</span></div>
  </main>
 }
-export function Flight({world,go,showMap,art}){
+export function Flight({world,jump,busy,go,showMap,art}){
  const canvas=useRef(),stick=useRef()
  const [info,setInfo]=useState([world.id,0]),[reset,resetView]=useState(0)
  useEffect(()=>flight(canvas.current,stick.current,id=>go('space',id),(id,d)=>setInfo(prev=>prev[0]===id&&prev[1]===d?prev:[id,d]),world.id,art),[world.id,reset,art])
- return <main className="scene flight">
+ return <main inert={busy} className="scene flight">
    <canvas className="flight-field" ref={canvas} aria-label="Free flight. Drag the sky to turn. Use WASD or the joystick to move. Tap any planet to approach it."/>
    <div className="pilot"><Moth action="fly"/></div>
    <span className="reticle"/>
    <div className="flight-actions">
      <button className="ghost" onClick={showMap}><Orbit/>Star map</button>
+     <button className="ghost jump-flight" onClick={jump}><Eclipse/>Wormhole</button>
      <button className="round" aria-label="Reset flight" onClick={()=>resetView(reset+1)}><RotateCcw/></button>
    </div>
    <div className="flight-guide"><span className="desktop-only">WASD to move · </span>Drag to turn · Tap a planet</div>
@@ -110,5 +115,3 @@ export function Flight({world,go,showMap,art}){
    </div>
  </main>
 }
-
-

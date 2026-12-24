@@ -1,4 +1,5 @@
 import {stamp} from './planet.js'
+import {cell,tileSize,atlasURL} from './atlas.js'
 import {worlds,rng,engine,clamp} from './worlds.js'
 const tau=2*Math.PI
 export function flight(canvas,stick,navigate,flyHUD,start,art){
@@ -8,6 +9,8 @@ export function flight(canvas,stick,navigate,flyHUD,start,art){
   let drag,found=[],target=start,joystick=[0,0],ux=0,uy=0,uz=0
   const sky=new Image()
   sky.src='./maps/milky-way.webp'
+  const atlas=new Image()
+  atlas.src=atlasURL
   const images=new Map(),loading=new Set()
   let ended=false
   // Limit work to the nearest new texture per frame, and bound the cache as
@@ -17,7 +20,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art){
     loading.add(id)
     stamp(worlds[id],art).then(tile=>{
       if(ended)return
-      if(images.size>=52)images.delete(images.keys().next().value)
+      if(images.size>=12)images.delete(images.keys().next().value)
       images.set(id,tile)
     }).finally(()=>loading.delete(id))
   }
@@ -29,9 +32,8 @@ export function flight(canvas,stick,navigate,flyHUD,start,art){
     focus=Math.min(w,h)*.87
   }
   const offset=(x,s)=>((x+s*.5)%s+s)%s-s*.5
-  const spher=(x,y,r,color)=>{ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fill()}
   const save=(code,down)=>{if(down)keys.add(code);else keys.delete(code)}
-  const keydown=e=>{if(!document.querySelector('dialog[open]')&&!e.target.matches('input,textarea,select'))save(e.code,true)}
+  const keydown=e=>{if(!document.querySelector('dialog[open], .transit')&&!e.target.matches('input,textarea,select'))save(e.code,true)}
   const keyup=e=>save(e.code,false)
   const blur=()=>{keys.clear();joystick=[0,0];drag=null}
   canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,d:0};canvas.setPointerCapture(e.pointerId)}
@@ -67,7 +69,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art){
     raf=requestAnimationFrame(draw)
     if(ms-old<22)return
     const dt=Math.min(.065,(ms-old)*.001);old=ms
-    if(document.hidden||w<1||h<1||document.querySelector('dialog[open]')){blur();return}
+    if(document.hidden||w<1||h<1||document.querySelector('dialog[open], .transit')){blur();return}
     forward=approach(forward,clamp(input('KeyW','KeyS')+joystick[1],-1,1),dt)
     side=approach(side,clamp(input('KeyD','KeyA')+joystick[0],-1,1),dt)
     yaw+=dt*1.5*input('ArrowRight','ArrowLeft')
@@ -121,26 +123,36 @@ export function flight(canvas,stick,navigate,flyHUD,start,art){
     found.sort((a,b)=>b.d-a.d)
     for(let k=found.length-1;k>=0&&loading.size<3;k--){
       const p=found[k]
-      if(p.r>3&&!images.has(p.id)&&!loading.has(p.id)){load(p.id);break}
+      // Distant worlds already have their exact, offline-rendered profiles.
+      if((p.r*pixel>55||atlas.complete&&!atlas.naturalWidth)&&!images.has(p.id)&&!loading.has(p.id)){
+        load(p.id);break
+      }
     }
     for(const {x,y,r,d,id} of found){
-      const planet=worlds[id]
+      const t=r*1.2
       ctx.globalAlpha=clamp((490-d)/110,.04,1)
       const tile=images.get(id)
       if(tile){
         images.delete(id);images.set(id,tile)
-        const t=r*1.2
         ctx.drawImage(tile,x-t,y-t,2*t,2*t)
+      }else if(atlas.naturalWidth){
+        const [col,row]=cell(id)
+        ctx.drawImage(atlas,col*tileSize,row*tileSize,tileSize,tileSize,x-t,y-t,2*t,2*t)
       }else{
-        const glow=ctx.createRadialGradient(x-r*.45,y-r*.45,0,x,y,r)
-        glow.addColorStop(0,planet.mid);glow.addColorStop(.72,planet.low);glow.addColorStop(1,'#06070c')
-        spher(x,y,r,glow)
-      }
-      if(id===target&&x>w*.14&&x<w*.86&&y-r>h*.22&&y<h*.7){
-        ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.font='500 14px sans-serif';ctx.fillText(planet.name,x,y-r-12)
+        ctx.fillStyle='#fbf4de';ctx.fillRect(x-1,y-1,2,2)
       }
     }
     ctx.globalAlpha=1;found.reverse()
+    const labels=flightLabels(found,target,w,h)
+    ctx.save()
+    ctx.shadowColor='#000';ctx.shadowBlur=6;ctx.textAlign='center'
+    for(const label of labels){
+      ctx.fillStyle=label.id===target?'#fff':'#d1d9e5'
+      ctx.globalAlpha=label.opacity
+      ctx.font=(label.id===target?'650 15px':'500 14px')+' Manrope, sans-serif'
+      ctx.fillText(worlds[label.id].name,label.x,label.y)
+    }
+    ctx.restore()
     if(!(frame++%5))flyHUD(target,Math.floor(Math.hypot(ux,uy,uz)))
     const close=found.find(p=>p.d<19&&Math.hypot(p.x-w/2,p.y-h/2)<focus*.37)
     if(close&&forward>.22)navigate(close.id)
@@ -151,4 +163,23 @@ export function flight(canvas,stick,navigate,flyHUD,start,art){
     window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur)}
 }
 
-
+// Draw the focus label first. Keep other names apart and out of the HUD.
+export function flightLabels(nearFirst,target,width,height){
+  const result=[]
+  const max=width<550?2:width<920?3:5
+  const featured=nearFirst.find(item=>item.id===target)
+  const ordered=featured?[featured,...nearFirst]:nearFirst
+  for(const p of ordered){
+    if(result.length>=max)break
+    const primary=p.id===target
+    if(!primary&&(p.d>310||p.r<9))continue
+    const x=p.x,y=p.y-p.r-12
+    const half=worlds[p.id].name.length*4.8+12
+    if(x<half||x>width-half||y<height*.229||y>height*.72)continue
+    if(!primary&&Math.abs(x-width/2)<half+52&&y>height*.42)continue
+    if(result.some(q=>p.id===q.id||Math.abs(y-q.y)<35&&Math.abs(x-q.x)<q.half+half))continue
+    if(!primary&&nearFirst.some(q=>p!==q&&Math.abs(x-q.x)<q.r+half&&Math.abs(y-q.y-6)<q.r+14))continue
+    result.push({x,y,id:p.id,half,opacity:primary?1:clamp((310-p.d)/125,.04,.78)})
+  }
+  return result
+}

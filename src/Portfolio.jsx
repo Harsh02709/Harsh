@@ -1,6 +1,7 @@
 import React,{useEffect,useState} from 'react'
 import {Mail, Github, Linkedin, FileText, Copy, Check, Layers, ChevronRight, FlaskConical, UserRound, MapPin, Orbit, X, ExternalLink, Globe2} from 'lucide-react'
 import {person,sections,projects,experiments,companion} from './data'
+import {Atmosphere} from './Transit'
 import {Landscape} from './Landscape'
 import {cue} from './audio'
 
@@ -15,6 +16,7 @@ export function Surface({world,art,go,open,visitCount}){
   },[walking])
   return <main className="scene surface">
     <Landscape world={world} art={art}/>
+    <Atmosphere world={world} art={art}/>
     <div className="land-title">
       <span className="overline"><MapPin size={16}/>{world.name} · {visitCount} {visitCount===1?'world':'worlds'} visited</span>
       <h1>Portfolio<span>.</span></h1>
@@ -94,5 +96,3 @@ export function Panel({page,open,go,close}){
     </div>
   </div>
 }
-
-

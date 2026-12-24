@@ -1,10 +1,11 @@
 SPACE IMAGES AND ARTWORK
 
-Milky Way sky in orbit and free flight
+Milky Way sky in orbit, free flight and wormhole travel
 Deep Star Maps 2020, NASA's Scientific Visualization Studio, Ernie Wright (USRA).
 Data from the Hipparcos, Tycho 2 and UCAC3 catalogues and Gaia DR2 (Gaia team/ESA).
 https://science.nasa.gov/svs/deep-star-maps-2020/
 The equirectangular 4K star map was gamma converted, resized and encoded as WebP.
+The portal also bends this panorama in a custom screen-space projection.
 
 Solar System surfaces
 Mercury, Venus atmosphere, Earth day, Earth night and clouds, Mars, Jupiter,
@@ -13,7 +14,7 @@ https://www.solarsystemscope.com/textures/
 Licensed under Creative Commons Attribution 4.0 International
 https://creativecommons.org/licenses/by/4.0/
 The original textures were converted to WebP, with resizing for smaller
-devices, custom lighting, cloud blending, fictional composites, recolouring and globe projection.
+devices, custom lighting, cloud blending, fictional composites, recolouring, globe projection and flight thumbnails.
 
 The entrance art, landing panoramas, character, atmospheric shading and
 generated worlds are illustrations. The star map is for navigation.
