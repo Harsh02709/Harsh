@@ -1,2 +1,51 @@
-# Harsh
-ehh
+# Orbit
+
+A portfolio you can read immediately or explore through a small space traveller. The home page opens projects, contact details and a downloadable sample résumé. Selecting the traveller takes you to Earth.
+
+## Run locally
+
+Use Node.js 22.12 or newer and npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+Run `npm run verify` for the tests and production build. Serve the contents of `dist/` on a static host. Relative URLs support a repository subdirectory. There is no paid service, API key, database or login in the application.
+
+## Make it yours
+
+| Change | Edit |
+| --- | --- |
+| Replace the sample CV | Replace [public/Harsh-Khatri.pdf](public/Harsh-Khatri.pdf) and change `resumeLabel` in [src/data.js](src/data.js) to `Résumé`. |
+| Contact details, bio, skills and projects | [src/data.js](src/data.js) and the About text in [src/Portfolio.jsx](src/Portfolio.jsx). The fallback for visitors with JavaScript disabled is in [index.html](index.html). |
+| Character, clothes or expressions | [art/traveller.py](art/traveller.py) builds the GLB and all fallback poses. [src/puppet.js](src/puppet.js) controls the live model. |
+| Multiverse, landing families and names | [src/worlds.js](src/worlds.js) and [src/geometry.js](src/geometry.js). Keep existing numeric IDs stable so bookmarks survive. |
+| Landing artwork | [public/landings](public/landings), [public/basalt.webp](public/basalt.webp) and [src/Landscape.jsx](src/Landscape.jsx). Earth has a separate Himalayan view. |
+| Typography and layout | [src/style.css](src/style.css) and [src/panels.css](src/panels.css) |
+
+The sample PDF is included. Its optional generator uses ReportLab and Lato. Running `python art/resume.py` overwrites the PDF, so skip that step once you supply the final résumé.
+
+## Travel
+
+- Drag a planet to turn it. Use the wheel, a pinch, or the zoom buttons. The left and right arrow keys change worlds.
+- Open **Star map**. The multiverse contains 256 fictional destinations. **Real systems** contains eight Solar System planets and eight known exoplanets. Use **Random world** to choose a different fictional destination.
+- Try Gemini Drift for crossed rings, The Hollow for a contact binary and Vesper Tide for a flattened ice giant. The names are editable.
+- In free flight, drag to look around and use the joystick or W, A, S, D. Arrow keys turn the camera. Space and C change altitude. Left Shift accelerates. Tap a planet or approach it head-on to enter orbit.
+- Land to open the 2D menu. Escape closes a panel or leaves the scene. The orbital symbol returns home. Sound starts muted. Settings, last destination and discoveries are saved only in the current browser.
+- Append `#projects`, `#lab`, `#about`, `#contact` or `#world/16` to a deployed URL to open a section or destination directly.
+
+## Build the optional assets
+
+Compiled assets are checked in. Regular site edits need only Node.js.
+
+- `npm run engine` compiles [engine/sky.cpp](engine/sky.cpp) with Clang and wasm-ld. An optional `YOWASP` environment variable can point to the installed YoWASP Clang JavaScript bundle.
+- `npm run model` runs Blender in the background. It exports the character, two facial expressions, walking poses, a flight pose and a seated version. The generator uses Blender 4.x APIs.
+
+## Scope and credits
+
+This is an artistic journey. The 256 worlds use deterministic procedural variation across eight shape families and nine landing environments. Flying generates more sectors populated from that catalogue. Orbital scales, twin rings and exoplanet appearances are imaginative. Landings on gas giants are cloud-level scenes.
+
+The sky uses [NASA Deep Star Maps 2020](https://science.nasa.gov/svs/deep-star-maps-2020/). Planet surfaces use [Solar System Scope](https://www.solarsystemscope.com/textures/) maps adapted under CC BY 4.0. See [the full credits and licences](public/NOTICE.txt). The foreground illustrations and sound assets were made for this project.
+
+See [the implementation notes](ARCHITECTURE.md) for the rendering paths and [the release checklist](ROADMAP.md) for follow-up work.
