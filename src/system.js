@@ -24,11 +24,13 @@ export function buildSystem(world,{day,night,material,profile,companion},art){
     detail.generateMipmaps=true;detail.needsUpdate=true
   }
   const rings=profile?new T.DataTexture(new Uint8Array(profile.buffer,profile.byteOffset,profile.length),1024,1):null
-  if(rings){rings.magFilter=T.LinearFilter;rings.minFilter=T.LinearFilter;rings.needsUpdate=true}
+  if(rings){rings.magFilter=T.LinearFilter;rings.minFilter=T.LinearMipmapLinearFilter;rings.generateMipmaps=true;rings.needsUpdate=true}
   tex.wrapS=other.wrapS=lights.wrapS=T.RepeatWrapping
   const tint=new T.Color(art?'#ff8956':world.id===2?'#62acff':fertile(world)?'#6ce0ff':world.sky).convertLinearToSRGB()
   const ringAngle=.275+.094*Math.sin(world.seed)
   const parts=[]
+  const keyLight={value:new T.Vector3(-.87,.47,.29).normalize()}
+  const zAxis=new T.Vector3(0,0,1)
   const layout=bodies(world)
   layout.forEach((b,i)=>{
     const sibling=layout[1-i]??b
@@ -47,11 +49,11 @@ export function buildSystem(world,{day,night,material,profile,companion},art){
       }
       geo.computeVertexNormals()
     }
-    const localSun=new T.Vector3(-.87,.47,.29).normalize().applyAxisAngle(new T.Vector3(0,0,1),-b.ax)
+    const localSun=keyLight.value.clone().applyAxisAngle(zAxis,-b.ax)
     const uniforms={
       detailed:{value:!!detail&&!i},materialMap:{value:detail??tex},weather:{value:0},
       density:{value:b.rough||world.kind==='lunar'?0:world.id===2||fertile(world)?1:.43},
-      localSun:{value:localSun},flatness:{value:b.flat},outer:{value:b.ring},bands:{value:rings??tex},
+      keyLight,localSun:{value:localSun},flatness:{value:b.flat},outer:{value:b.ring},bands:{value:rings??tex},
       dayMap:{value:i?other:tex},lightMap:{value:lights},night:{value:!!night},tint:{value:tint},
       ink:{value:art},sea:{value:world.id===2||fertile(world)},ringed:{value:!!b.ring&&!!rings},
       moon:{value:i===1&&world.form==='moon'},twin:{value:world.form==='twins'},
@@ -62,7 +64,7 @@ export function buildSystem(world,{day,night,material,profile,companion},art){
     const body=new T.Mesh(geo,new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:surface}))
     body.scale.y=b.flat;group.add(body)
     if(b.ring&&rings){
-      const disc=new T.Mesh(new T.RingGeometry(1.08,b.ring,208),new T.ShaderMaterial({
+      const disc=new T.Mesh(new T.RingGeometry(1.08,b.ring,320,4),new T.ShaderMaterial({
         vertexShader,fragmentShader:ringShader,side:T.DoubleSide,transparent:true,depthWrite:false,
         uniforms:{bands:{value:rings},outer:uniforms.outer,ringAngle:uniforms.ringAngle,localSun:uniforms.localSun,flatness:uniforms.flatness,tint:{value:new T.Vector3(...(i?[.88,.96,1.08]:[1.09,1.035,.94]))}}
       }))
@@ -72,19 +74,21 @@ export function buildSystem(world,{day,night,material,profile,companion},art){
     if(!b.rough&&world.kind!=='lunar'){
       const atmosphere=new T.Mesh(new T.SphereGeometry(1.018,88,54),new T.ShaderMaterial({
         side:T.BackSide,depthWrite:false,transparent:true,blending:T.AdditiveBlending,
-        vertexShader,uniforms:{tint:{value:tint}},
-        fragmentShader:`uniform vec3 tint;varying vec3 axis;
+        vertexShader,uniforms:{keyLight,tint:{value:tint}},
+        fragmentShader:`uniform vec3 tint,keyLight;varying vec3 axis;
         void main(){
           vec3 n=normalize(axis);
-          float lit=.009+.56*max(0.,dot(n.xy,vec2(-.87,.47)));
+          float lit=.009+.56*max(0.,dot(n.xy,keyLight.xy));
           gl_FragColor=vec4(tint,lit*pow(clamp(abs(n.z)*5.31,0.,1.),5.));
         }`
       }))
       atmosphere.scale.y=b.flat;group.add(atmosphere)
     }
   })
-  return {root,update(yaw,tilt){
+  return {root,update(yaw,tilt,sun){
+    if(sun)keyLight.value.fromArray(sun).normalize()
     for(const {uniforms,b} of parts){
+      if(sun)uniforms.localSun.value.copy(keyLight.value).applyAxisAngle(zAxis,-b.ax)
       uniforms.spin.value=yaw+b.offset;uniforms.pitch.value=tilt;uniforms.weather.value=yaw*.087
     }
   },dispose(){
@@ -118,7 +122,7 @@ export function orbitView(canvas,maps,world,art){
 
 export function flightView(canvas,art){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
-  const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.2,4000)
+  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.2,30000)
   const models=new Map()
   function clear(id){models.get(id).dispose();models.delete(id)}
   return {
@@ -130,20 +134,21 @@ export function flightView(canvas,art){
     },
     resize(w,h,pixel,focus){
       renderer.setSize(w*pixel,h*pixel,false)
-      cam.aspect=w/h;cam.fov=Math.atan(h/(2*focus))*360/Math.PI
+      cam.left=-w/2;cam.right=w/2;cam.top=h/2;cam.bottom=-h/2
       cam.updateProjectionMatrix()
     },
-    draw(visible,w,h,focus,seconds){
+    draw(visible,w,h,focus,seconds,sun){
       for(const model of models.values())model.root.visible=false
       for(const p of visible){
         const model=models.get(p.id)
         if(!model||!p.gpu)continue
         models.delete(p.id);models.set(p.id,model)
         model.root.visible=true
-        const unit=p.d/focus
-        model.root.position.set((p.x-w*.5)*unit,(h*.5-p.y)*unit,-p.d)
-        model.root.scale.setScalar(p.r*unit)
-        model.update((p.id===2?.13:.02)-seconds*.007,.16)
+        // Flight already projects centre and angular radius. Use a local
+        // orthographic camera per frame to avoid applying perspective twice.
+        model.root.position.set(p.x-w*.5,h*.5-p.y,-10000-p.d)
+        model.root.scale.setScalar(p.r)
+        model.update((p.id===2?.13:.02)-seconds*.007,.16,sun)
       }
       renderer.render(scene,cam)
     },

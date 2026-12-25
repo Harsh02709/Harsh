@@ -4,7 +4,7 @@ import {projects,experiments} from './showcase'
 import {randomWorld} from './worlds'
 
 const covers={
-  orvyn:'covers/orvyn',orbit:'field/dawn',game:'covers/relay',memory:'covers/gemini',
+  orvyn:'covers/orvyn',orbit:'cinema/horizon',game:'covers/relay',memory:'field/halo',
   terrain:'covers/terrain',moth:'poses/portrait',book:'horizon'
 }
 const demoLabel={moth:'Meet Moth',twins:'Visit Gemini Drift',earth:'Orbit Earth',world:'Try a new seed'}
@@ -22,6 +22,7 @@ function Actions({project:p,go}){
     else go('space',p.demo==='twins'?16:p.demo==='earth'?2:randomWorld(-1))
   }
   return <div className="project-actions">
+    {p.art==='orvyn'&&<a href={p.evidence} target="_blank" rel="noreferrer">Backend study<ArrowUpRight size={17}/></a>}
     {p.link&&<a href={p.link} target="_blank" rel="noreferrer">{p.action}<ArrowUpRight size={17}/></a>}
     {p.art==='orbit'&&<button onClick={()=>go('space',2)}><Globe2 size={16}/>Explore Earth</button>}
     {p.live&&<a href={p.live} target="_blank" rel="noreferrer"><Globe2 size={16}/>Live demo</a>}
@@ -33,8 +34,8 @@ function Engineering({go}){
     <summary>How the renderer works</summary>
     <h3>From orbit to the ground</h3>
     <p>I use one seed per planet to link its terrain, shape and landing site. C++ generates the elevation field in WebAssembly. A worker prepares the textures for free flight while the camera keeps moving.</p>
-    <h3>Where the rings cross</h3>
-    <p>On Gemini Drift, each planet has its own tilted ring plane. The renderer checks depth to decide which bands pass in front of each planet. Drag the twins to see how their surfaces move under the rings.</p>
+    <h3>Keeping two ring systems apart</h3>
+    <p>On Gemini Drift, each planet has its own tilted ring plane. I separate the two outer radii before drawing either body. A depth test hides the far side of each ring behind its own planet. On the near side, light passes through the gaps and casts bands of shadow.</p>
     <h3>Inside the wormhole</h3>
     <p>I trace the view from inside two tubes in WebAssembly, then spin their sky maps at different speeds. Trails curve around the flight path and stretch as they pass the camera.</p>
     <button className="inline" onClick={()=>go('space',16)}><Orbit size={17}/>See Gemini Drift</button>
@@ -83,7 +84,10 @@ export function Projects({lab,go,initial,onSelect}){
             <ol className="flow">{p.flow.map(s=><li key={s}>{s}</li>)}</ol></>}
           <h4>{p.art==='game'?'Design decisions':'Implementation'}</h4>
           <p>{p.detail}</p>
+          {p.decision&&<><h4>Design decision</h4><p>{p.decision}</p></>}
           {!!p.outcome&&<><h4>Result</h4><p>{p.outcome}</p></>}
+          {p.scope&&<p className="project-scope">{p.scope}</p>}
+          {p.evidence&&<a className="inline" href={p.evidence} target="_blank" rel="noreferrer">{p.evidenceTitle}<ArrowUpRight size={15}/></a>}
           {!p.link&&<a className="inline" href={projects.find(item=>item.art==='orbit').link} target="_blank" rel="noreferrer">Orbit source on GitHub</a>}
         </div>
         {p.art==='orbit'&&<Engineering go={go}/>}

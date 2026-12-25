@@ -39,6 +39,9 @@ export function Stack(){
 export function About(){
   return <div className="about-copy">
     <p>{person.bio}</p>
+    <h3>Backend engineering</h3>
+    <p>For Orvyn, I tested how a document history should handle a lost response. A SQLite constraint lets a retry return the original record. The study also covers pagination and recovery after reopening the database.</p>
+    <a className="inline" href={projects.find(p=>p.art==='orvyn').evidence} target="_blank" rel="noreferrer">Inspect the Node.js storage study</a>
     <h3>Independent development</h3>
     <p>I took Intergalacto-1 from level design and gameplay programming to a Steam release in July 2024. My work also includes web prototypes and a browser-based 3D renderer.</p>
     <h3>Engineering stack</h3><Stack/>
@@ -61,13 +64,13 @@ export function Classic({open,explore}){
       <aside><h2>Education</h2><p>{person.education}</p><button className="inline" onClick={()=>open('about')}>More about me</button></aside>
     </div>
     <div className="classic-body">
-      <section><h2>Featured projects</h2>
+      <section><h2>Featured Work</h2>
       {projects.map((project,i)=><button className="brief" key={project.art} onClick={()=>open('projects',i)}>
         <strong>{project.name}</strong><span>{project.summary}</span><small>{project.tech.join('  /  ')}</small>
       </button>)}
-      <div className="direct"><button className="inline" onClick={()=>open('lab')}>Minor projects</button>
+      <div className="direct"><button className="inline" onClick={()=>open('lab')}>More Projects</button>
       <a className="inline" href={'mailto:'+person.email+'?subject=Smriti-Saathi'}>Discuss Smriti-Saathi</a></div></section>
-      <section><h2>Engineering stack</h2><Stack/><h2>Independent release</h2><p>Intergalacto-1 · 16 July 2024</p><a className="inline" href="https://store.steampowered.com/app/2990800/">View on Steam</a>
+      <section><h2>Backend engineering</h2><p>Orvyn’s storage study uses Node.js and SQLite to record access events. It covers retries, recipient isolation and pagination.</p><button className="inline" onClick={()=>open('projects',projects.findIndex(p=>p.art==='orvyn'))}>Read the case study</button><h2>Engineering stack</h2><Stack/><h2>Independent release</h2><p>Intergalacto-1 · 16 July 2024</p><a className="inline" href="https://store.steampowered.com/app/2990800/">View on Steam</a>
       <div className="direct"><button className="primary" onClick={()=>open('contact')}>Contact</button><button className="ghost" onClick={explore}>Explore space</button></div>
       </section>
     </div>

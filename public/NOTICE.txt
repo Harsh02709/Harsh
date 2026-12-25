@@ -1,7 +1,9 @@
 SPACE IMAGES AND ARTWORK
 
-The Daybreak, Caldera, Canopy and Tides environment plates in field/ are
-original synthetic artwork generated for Orbit. They depict imagined scenes.
+Daybreak, Caldera, Canopy, Tides, Halo, Polar and Crystal in field/ are
+original generated environment plates for Orbit. Ledge, Frost, Moss and
+Cinder are separate foreground elements made for this project. They are
+artistic depictions. Event Horizon is a procedural C++ render.
 The traveller in expedition.glb and poses/ is authored in art/expedition.py.
 The display lettering for the name is drawn in src/letters.js.
 Space Grotesk and DM Mono are distributed under the SIL Open Font License.

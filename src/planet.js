@@ -38,6 +38,17 @@ function sheet(w){
   cv.width=w;cv.height=w/2
   return cv
 }
+// The software renderer bakes the displaced light footprint before
+// compositing the bright cloud layer. Sample the seam twice for wrapping.
+function cloudShadow(ctx,map,w,h,phase){
+  const dx=w*.003-phase,dy=h*.0034
+  const mask=sheet(w),c=mask.getContext('2d')
+  c.fillStyle='white';c.fillRect(0,0,w,h)
+  c.globalCompositeOperation='difference'
+  for(const offset of [-w,0,w])c.drawImage(map,dx+offset,dy,w,h)
+  ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=.38
+  ctx.drawImage(mask,0,0);ctx.restore()
+}
 async function texture(world,w,illustrated,small=false,hardware=false){
   const h=w/2,cv=sheet(w)
   const ctx=cv.getContext('2d',{willReadFrequently:true})
@@ -48,8 +59,9 @@ async function texture(world,w,illustrated,small=false,hardware=false){
     if(photo){
       ctx.drawImage(photo,0,0,w,h)
       if(clouds&&!hardware){
+        cloudShadow(ctx,clouds,w,h,0)
         ctx.globalCompositeOperation='screen'
-        ctx.globalAlpha=.84
+        ctx.globalAlpha=.88
         ctx.drawImage(clouds,0,0,w,h)
       }
       const night=lights?sheet(w):null
@@ -151,6 +163,7 @@ async function texture(world,w,illustrated,small=false,hardware=false){
   }
   ctx.putImageData(img,0,0)
   if(clouds&&!hardware){
+    cloudShadow(ctx,clouds,w,h,phase)
     ctx.globalCompositeOperation='screen';ctx.globalAlpha=.72
     ctx.drawImage(clouds,-phase,0,w,h);ctx.drawImage(clouds,w-phase,0,w,h)
   }
@@ -168,6 +181,8 @@ function projector(node,{day,night,profile,companion},world,art,size){
   const surface=read(day),lights=read(night),other=read(companion)
   const [ar,ag,ab]=rgb(color(world,art))
   const count=s*s
+  const wet=world.id===2||fertile(world)
+  const specular=wet?new Float32Array(count):null
   const uv=new Uint32Array(count),brightness=new Float32Array(count),rim=new Float32Array(count)
   const img=ctx.createImageData(s,s),out=img.data
   const depth=new Float32Array(count).fill(-9)
@@ -202,9 +217,15 @@ function projector(node,{day,night,profile,companion},world,art,size){
       l=Math.sqrt(l*l*(3-2*l))
       if(art)l=Math.floor(l*5)/5
       if(b.ring){
-        // Penumbra of the near portion of the ring on the cloud deck.
-        const band=Y*flat+z*pitch
-        if(band<0&&band>-.136)l*=.51+.49*Math.min(1,Math.abs(band+.068)*17)
+        // Trace the ray to the actual ring plane, including transparent gaps.
+        const ca=Math.sqrt(1-pitch*pitch),lx=-.87*c+.47*d,ly=.87*d+.47*c
+        const denom=ly*ca+.29*pitch
+        const distance=-(Y*flat*ca+z*pitch)/denom
+        if(profile&&distance>0){
+          const rad=Math.hypot(X+distance*lx,Y*flat+distance*ly,z+.29*distance)
+          const t=(rad-1.08)/(b.ring-1.08)
+          if(t>0&&t<1)l*=1-.79*profile[4*(t*1023|0)+3]/255
+        }
       }
       if(rough)l=clamp(l+.016*Math.sin(23*x+Math.sin(7*y))*Math.cos(17*y),0,1)
       if(index&&world.form==='contact')l*=.48+.52*clamp((X+.78)*1.42,0,1)
@@ -217,11 +238,13 @@ function projector(node,{day,night,profile,companion},world,art,size){
           l*=.29+.71*clamp((offset/sibling.size-.81)*4.8,0,1)
         }
       }
-      brightness[k]=.029+l*1.033
-      rim[k]=(1-nz)**3*(.082+1.01*l)*(rough?.24:.89)
-      if(!index&&(world.id===2||fertile(world))){
+      const air=world.kind==='lunar'||rough?0:world.id===2||fertile(world)?1:.49
+      const extinction=1-Math.exp(-.071*air/Math.sqrt(.012+nz*nz))
+      brightness[k]=(.024+l*1.065)*(1-extinction*.65)
+      rim[k]=(1-nz)**3*(.045+1.08*l)*(rough?.12:.78)+extinction*(.07+.78*l)
+      if(!index&&wet){
         const highlight=clamp(-.536*nx+.29*ny+.792*nz,0,1)**58
-        rim[k]+=.39*highlight
+        specular[k]=.39*highlight
       }
       out[k*4+3]=255
     }
@@ -239,7 +262,8 @@ function projector(node,{day,night,profile,companion},world,art,size){
       const k=j*s+i,z=-Y*Math.sqrt(1-pitch*pitch)
       if(rad<1.08||rad>b.ring||depth[k]>z)continue
       const t=(rad-1.08)/(b.ring-1.08),u=4*(t*1023|0)
-      const alpha=profile?profile[u+3]/255:.54
+      const gap=Math.min(1,Math.abs(t-.634)*138,Math.abs(t-.845)*204)
+      const alpha=(profile?profile[u+3]/255:.54)*gap
       if(alpha<.015)continue
       const projected=x*.48+y*.82,behind=x*.82-y*.48
       const dist=Math.hypot(projected,z+.42*behind)/r
@@ -289,9 +313,11 @@ function projector(node,{day,night,profile,companion},world,art,size){
       const moon=secondary&&world.form==='moon'
       const base=secondary&&other?other:surface
       const emission=moon?0:t
-      out[q]=base[i]*l+ar*r+1+(emission?lights[i]*emission:0)
-      out[q+1]=base[i+1]*l+ag*r+2+(emission?lights[i+1]*emission:0)
-      out[q+2]=base[i+2]*l+ab*r+4+(emission?lights[i+2]*emission:0)
+      // Only deep blue water reflects the source. Clouds and desert are diffuse.
+      const glint=specular?specular[k]*clamp((base[i+2]-base[i]-12)/35,0,1):0
+      out[q]=base[i]*l+ar*r+255*glint+1+(emission?lights[i]*emission:0)
+      out[q+1]=base[i+1]*l+ag*r+221*glint+2+(emission?lights[i+1]*emission:0)
+      out[q+2]=base[i+2]*l+ab*r+194*glint+4+(emission?lights[i+2]*emission:0)
       const a=background[q+3]/255
       if(a)for(let c=0;c<3;c++)out[q+c]=out[q+c]*(1-a)+background[q+c]*a
     }
@@ -348,7 +374,7 @@ export async function stamp(world,art,size=0){
   return cv
 }
 function software(node,maps,world,art){
-  const project=projector(node,maps,world,art,innerWidth<700?624:912)
+  const project=projector(node,maps,world,art,innerWidth<700?720:1064)
   return {paint:(yaw,tilt)=>project(yaw,tilt),dispose:()=>{},slow:true}
 }
 export async function sphere(node,world,art,ready,zoom){

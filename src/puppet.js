@@ -16,10 +16,11 @@ function loadRig(){
 
 // Procedural yarn in object space. Fade the weave above the pixel frequency
 // instead of aliasing whenever Moth is small or the camera moves away.
-function finish(material,air){
+export function finish(material,air){
   const knit=material.name==='Knit',cloth=material.name==='Fieldcloth'
   const reflective=material.name==='Glass'||material.name==='Brass'
-  if(!knit&&!cloth&&!reflective&&material.name!=='Porcelain')return
+  const hair=material.name==='Locks'
+  if(!knit&&!cloth&&!reflective&&!hair&&material.name!=='Porcelain')return
   material.customProgramCacheKey=()=>material.name
   material.onBeforeCompile=shader=>{
     if(knit||cloth){
@@ -33,6 +34,20 @@ function finish(material,air){
           float resolved=1.-smoothstep(1.5,5.,length(fwidth(uvThread)));
           diffuseColor.rgb*=1.+.17*resolved*twill;
           roughnessFactor+=.08*resolved*twill;
+        `)
+    }else if(hair){
+      // Two shifted longitudinal highlights over the individual fibre geometry.
+      shader.uniforms.planetLight={value:air}
+      shader.fragmentShader='uniform vec3 planetLight;\n'+shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',`
+          #include <emissivemap_fragment>
+          vec3 Vhair=normalize(vViewPosition);
+          vec3 tangentHair=normalize(vec3(.16,1.,.07)-normal*dot(normal,vec3(.16,1.,.07)));
+          vec3 halfHair=normalize(Vhair+normalize(vec3(-.73,.62,-.24)));
+          float vHair=dot(halfHair,tangentHair);
+          float shine=.086*exp(-90.*pow(abs(vHair+.1),2.))+.054*exp(-36.*pow(abs(vHair-.24),2.));
+          float edgeHair=1.-clamp(dot(normal,Vhair),0.,1.);
+          totalEmissiveRadiance+=planetLight*(shine+.085*edgeHair*edgeHair)*(.38+.62*max(0.,-normal.x));
         `)
     }else if(reflective){
       // A broad reflected sky and a narrow atmospheric edge in the eyes
@@ -51,6 +66,8 @@ function finish(material,air){
       shader.fragmentShader=shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',`
           #include <emissivemap_fragment>
+          float wrap=max(0.,(dot(normal,normalize(vec3(-.62,.58,.54)))+.52)/1.52);
+          totalEmissiveRadiance+=diffuseColor.rgb*vec3(.137,.066,.048)*wrap;
           float graze=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.);
           totalEmissiveRadiance+=diffuseColor.rgb*vec3(.29,.095,.06)*graze*graze;
         `)
@@ -61,31 +78,44 @@ function finish(material,air){
 // Two damped ribbons. The neck is pinned, adjacent stations pull on one
 // another and the outer stations lag behind steering and changes in speed.
 // Substeps no longer than 1/75 s keep the response stable during slow frames.
-function clothTail(mesh,phase){
+export function clothTail(mesh,phase,wind){
   const geo=mesh.geometry,pos=geo.attributes.position,rest=pos.clone()
   pos.setUsage(T.DynamicDrawUsage)
   const count=9,length=phase ? .864 : 1.12
-  const stations=Array.from({length:count+1},()=>({y:0,z:0,vy:0,vz:0}))
+  const stations=Array.from({length:count+1},(_,i)=>({x:i*length/count,y:0,z:0,vy:0,vz:0}))
   return (time,dt,flight,bank,thrust,pitch)=>{
     const steps=Math.ceil(dt*75),h=dt/steps
     for(let k=0;k<steps;k++){
       for(let i=1;i<=count;i++){
         const t=i/count,s=stations[i],before=stations[i-1],after=stations[i+1]??s
-        const wave=t*5.6-time*(flight?6.1:3.19)+phase
-        const y=t*(.124*Math.sin(wave)+.053*Math.cos(2*wave)+
-          (flight?-.286+.17*bank-.16*thrust-.06*pitch:0))
-        const z=t*(.093*Math.sin(wave*.83)+(flight?.265-.172*bank+.174*thrust:0))
+        const gust=wind*(.75+.25*Math.cos(time*1.38-t))
+        const wave=t*5.6-time*(flight?6.1+thrust*2:2.6+Math.abs(wind)*.72)+phase
+        const force=flight?1:Math.min(1.23,Math.abs(wind))
+        const y=t*(force*(.124*Math.sin(wave)+.053*Math.cos(2*wave))+
+          (flight?-.286+.17*bank-.16*thrust-.06*pitch:-.09*t+.064*gust))
+        const z=t*(force*.093*Math.sin(wave*.83)+(flight?.265-.172*bank+.174*thrust:.082*gust))
         s.vy+=h*((y-s.y)*178+(before.y+after.y-2*s.y)*246-s.vy*13)
         s.vz+=h*((z-s.z)*157+(before.z+after.z-2*s.z)*232-s.vz*12)
       }
-      for(const s of stations){s.y+=s.vy*h;s.z+=s.vz*h}
+      // Inextensible strip. Limit the transverse displacement of each link,
+      // then recover its longitudinal component from its rest length.
+      const ds=length/count
+      for(let i=1;i<=count;i++){
+        const s=stations[i],a=stations[i-1]
+        const dy=s.y+s.vy*h-a.y,dz=s.z+s.vz*h-a.z
+        const m=Math.min(1,.94*ds/Math.max(1e-6,Math.hypot(dy,dz)))
+        const y=a.y+m*dy,z=a.z+m*dz
+        s.vy=(y-s.y)/h;s.vz=(z-s.z)/h
+        s.x=a.x+Math.sqrt(ds*ds-m*m*(dy*dy+dz*dz))
+        s.y=y;s.z=z
+      }
     }
     for(let j=0;j<pos.count;j++){
       const x=rest.getX(j),u=clamp(x/length*count,0,count)
       const i=Math.min(count-1,Math.floor(u)),f=u-i
       const a=stations[i],b=stations[i+1]
       const y=a.y+(b.y-a.y)*f,z=a.z+(b.z-a.z)*f
-      pos.setXYZ(j,x-(y*y+z*z)*.32,rest.getY(j)+y,rest.getZ(j)+z)
+      pos.setXYZ(j,x+(a.x+(b.x-a.x)*f)-u*length/count,rest.getY(j)+y,rest.getZ(j)+z)
     }
     pos.needsUpdate=true
     geo.computeVertexNormals()
@@ -125,6 +155,14 @@ export async function puppet(canvas,action,ready){
   const bounce=new T.DirectionalLight(0xff8c49,2.75)
   bounce.position.set(-3,.83,-1.83)
   const sky=new T.HemisphereLight(0xe0ebff,air,1.16)
+  const cold=new T.Color(0xe6efff)
+  const source=action.current.source??-1
+  key.position.x=source*3.9
+  rim.position.x=-source*2.6
+  rim.color.lerp(air,.64)
+  sky.color.lerp(air,.56)
+  bounce.color.lerp(air,.58)
+  key.color.lerp(air,.24)
   if(flying){
     key.intensity=1.89
     rim.intensity=6.18
@@ -141,10 +179,11 @@ export async function puppet(canvas,action,ready){
     eye:node('Eye'+side),boot:node('Boot'+side),arm:node('Arm'+side),
     knee:node('Knee'+side),elbow:node('Elbow'+side),sign:i?-1:1
   }))
-  const tails=[clothTail(node('Ribbon'),0),clothTail(node('Lining'),.29)]
+  const wind=action.current.wind??.85
+  const tails=[clothTail(node('Ribbon'),0,wind),clothTail(node('Lining'),.29,wind)]
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
   const initial=action.current.mode
-  const grounded=!!canvas.closest('.home-mode:is(.view-dawn,.view-vista,.view-eclipse,.view-moon)')
+  const grounded=!!canvas.closest('.home-mode')
   let frame=0,prev=-100,time=0,tx=0,ty=0,sad=action.current.smile?0:.84
   let angle=flying?Math.PI+.073:initial==='seated'?-.48:initial==='idle'?-.325:-1.02
   let bank=0,thrust=0,nextBlink=2.38,blinkStart=-1,visible=true,drawn=false,lastMode
@@ -171,6 +210,11 @@ export async function puppet(canvas,action,ready){
     time+=calm?0:dt
     sad+=((smile?0:.84)-sad)*ease
     for(const part of expression)part.morphTargetInfluences[part.morphTargetDictionary.Wistful]=sad
+    if(action.current.air){
+      air.lerp(sky.groundColor.set(action.current.air),ease)
+      rim.color.copy(air).lerp(cold,.33)
+      sky.color.copy(cold).lerp(air,.56)
+    }
     const control=steering?.current,pitch=calm?0:(control?.pitch??0)
     bank+=((calm?0:control?.bank??0)-bank)*ease
     thrust+=((calm?0:Number(control?.boost??false))-thrust)*ease
@@ -182,7 +226,7 @@ export async function puppet(canvas,action,ready){
     centre.rotation.x=fly?-1.006-.05*Math.sin(time*3.1)+pitch*.134-thrust*.089:0
     model.position.y=fly?-1.55:walking?.042*Math.abs(Math.sin(time*9)):0
     shade.visible=sit||mode==='walk'||(idle&&grounded)
-    shade.position.y=sit?.93:0
+    shade.position.y=sit?.832:0
     const breath=Math.sin(time*2.12)+.28*Math.sin(time*3.36)
     head.rotation.y+=((idle&&!calm?tx+.096:.065)-head.rotation.y)*ease
     head.rotation.x+=((idle&&!calm?ty+.054*sad:fly?.15:sit?-.075:-.05)-head.rotation.x)*ease
@@ -199,7 +243,7 @@ export async function puppet(canvas,action,ready){
     // bends to clear the ground before the foot reaches the next step.
     const reach=idle&&!calm?Math.max(0,Math.cos(time*.743-3.14))**10:0
     for(const {eye,boot,arm,knee,elbow,sign} of limbs){
-      eye.scale.y=1-.976*blink
+      eye.scale.y=(1-.976*blink)*(1-.054*(1-sad)+.012*Math.cos(time*2.2))
       boot.rotation.order=arm.rotation.order='ZXY'
       const swing=Math.max(0,sign*Math.cos(time*8.6))
       const lift=sign<0?reach:0

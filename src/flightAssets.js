@@ -22,17 +22,20 @@ export function flightAssets(art,view,compact){
     if(disposed){tile?.close?.();maps.day?.close?.();maps.night?.close?.();maps.companion?.close?.();return}
     if(view)view.add(worlds[id],maps)
     else{
-      if(bitmaps.size>=8){
+      bitmaps.get(id)?.close?.();bitmaps.delete(id)
+      if(bitmaps.size>=6){
         const key=bitmaps.keys().next().value
         bitmaps.get(key).close?.();bitmaps.delete(key)
       }
       bitmaps.set(id,tile)
     }
   }
-  async function load(id){
-    if(disposed||pending.size>=2||pending.has(id)||bitmaps.has(id)||view?.has(id))return
+  async function load(id,radius=200){
+    if(disposed||pending.size>=2||pending.has(id)||view?.has(id))return
+    const size=view?(id<8&&(!compact||id===2)?2048:1024)
+      :radius<140?384:radius<295?720:compact?896:1152
+    if((bitmaps.get(id)?.width??0)>=size)return
     pending.add(id)
-    const size=view?(id<8&&!compact?2048:1024):(compact?576:864)
     if(worker){
       worker.postMessage({id,art,size,hardware:!!view,base:document.baseURI})
       return

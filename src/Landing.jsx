@@ -1,5 +1,5 @@
 import {Moth} from './Moth'
-import {Range} from './Range'
+import {Veil} from './Veil'
 import {survey,landingImage} from './field'
 import React,{useEffect,useMemo,useState} from 'react'
 import {Mail, Layers, ChevronRight, FlaskConical, UserRound, MapPin, Orbit, Eye, EyeOff} from 'lucide-react'
@@ -13,6 +13,9 @@ import {cue} from './audio'
 const marks=[Layers,FlaskConical,UserRound,Mail]
 export default function Surface({world,art,view,go,open,visitCount,busy}){
   const site=useMemo(()=>survey(world),[world])
+  const cold=site.ice||world.id===2
+  const rig=cold?'frost':world.landing==='lava'||world.id===19?'embers':site.ocean||site.flora?'twilight':null
+  const air=cold?'#94c9ff':rig==='embers'?'#ff6129':rig==='twilight'?'#9984db':world.sky
   const [unavailable,setUnavailable]=useState(null)
   const [clear,setClear]=useState(false)
   const [walking,setWalking]=useState(null)
@@ -22,12 +25,12 @@ export default function Surface({world,art,view,go,open,visitCount,busy}){
     const t=setTimeout(()=>{open(walking);setWalking(null)},matchMedia('(prefers-reduced-motion: reduce)').matches?5:480)
     return ()=>clearTimeout(t)
   },[walking])
-  return <main inert={busy} className={'scene surface'+(clear?' scenic':'')} style={{'--air':world.sky}}>
+  return <main inert={busy} data-covering={site.flora?'moss':rig==='embers'?'cinder':null} data-light={rig} className={'scene surface'+(clear?' scenic':'')} style={{'--air':world.sky}}>
     {view==='vista'&&site.plate&&unavailable!==world.id?<img className={'landscape scenic-plate '+site.plate} alt="" src={landingImage(world,view)} onError={()=>setUnavailable(world.id)}/>:<Landscape view={view} world={world} art={art}/>}
-    {view==='vista'&&<Range site={site} world={world}/>}
+    {view==='vista'&&<Veil site={site} world={world}/>}
     <Atmosphere world={world} art={art} site={site}/>
     <button className="scenic-switch" aria-pressed={clear} onClick={()=>setClear(!clear)}>{clear?<EyeOff size={17}/>:<Eye size={17}/>}{clear?'Show menu':'Hide menu'}</button>
-    <div className="ground-guide"><Moth air={world.sky} action={walking?'walk':'seated'}/></div>
+    <div className="ground-guide"><Moth wind={site.wind} source={rig==='embers'||cold||site.plate==='halo'?1:-1} air={air} rig={rig} action={walking?'walk':'seated'}/></div>
     {fieldNote(world.id)&&<Wildlife world={world}/>}
     <div className="land-title" hidden={clear}>
       <span className="overline"><MapPin size={16}/>{world.zone} · {visitCount} {visitCount===1?'world':'worlds'} visited</span>

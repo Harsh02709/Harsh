@@ -77,7 +77,7 @@ export function Globe({world,jump,busy,art,go,land,landing,showMap}){
     {world.form==='sphere'&&<div className="planet-shadow"/>}
     {!ready&&<div className="planet-preview" style={position(world.id,worlds.length)}/>}
     <canvas key={world.id+String(art)} ref={canvas} aria-label={world.name+' · Drag to rotate'} className="sphere"/>
-    <div className={world.form==='sphere'?'walker':'walker shape-walk'}><Moth action={landing?'jump':'walk'}/></div>
+    <div className={world.form==='sphere'?'walker':'walker shape-walk'}><Moth key={world.id} air={world.id===2?'#71afff':world.sky} action={landing?'jump':'walk'}/></div>
    </div>
    <section className="globe-details">
     <span className="overline">{world.zone}{multi?' · '+world.label:''}</span>
@@ -114,7 +114,7 @@ export function Flight({world,jump,busy,go,showMap,art}){
  return <main inert={busy} className="scene flight">
    <canvas className="flight-field" ref={canvas} tabIndex={0} aria-label="Free flight. Drag the sky to turn. Use WASD or the joystick to move. Tap any planet to approach it."/>
    <canvas className="near-field" ref={layer} aria-hidden="true"/>
-   <div ref={pilot} className="pilot"><div className="wake"/><Moth action="fly" steering={steering}/></div>
+   <div ref={pilot} className="pilot"><div className="wake"/><Moth air={info[0]===2?'#71afff':worlds[info[0]].sky} action="fly" steering={steering}/></div>
    <span className="reticle"/>
    <div className="flight-actions">
      <button className="ghost" onClick={showMap}><Orbit/>Star map</button>

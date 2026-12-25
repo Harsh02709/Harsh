@@ -14,10 +14,10 @@ export function neighbourhood(X,Y,Z,start,compact=false){
   const companion=start===2?16:show[Math.floor(random()*show.length)]
   const paired=['ringed','twins','polar'].includes(worlds[start].form)
   const cluster=[
-    [compact?26:43,compact?54:34,354,paired?111:89,start],
-    [compact?-139:-190,compact?-55:(start===2?-17:random()*125-62),432,compact?92:97,companion],
-    [382,-103,490,62,start===20?32:20],
-    [-315,202,660,38,start===5?42:5]
+    [compact?16:78,compact?84:41,408,paired?112:106,start],
+    [compact?-307:-477,compact?-221:149,1020,compact?76:98,companion],
+    [1097,-384,344,72,start===20?32:20],
+    [-1130,742,392,63,start===5?42:5]
   ]
   for(let i=X-3;i<=X+3;i++)for(let j=Y-3;j<=Y+3;j++)for(let k=Z-3;k<=Z+3;k++){
     if(!i&&!j&&(k===0||k===1))continue
@@ -29,14 +29,34 @@ export function neighbourhood(X,Y,Z,start,compact=false){
     const axis=n=>(n+r()*.49-.245)*sectorSize
     const x=axis(i),y=axis(j),z=axis(k)
     // Protect the opening sightline, regardless of which sector the pilot returns from.
-    if(z>0&&z<2090&&Math.abs(x)<z*1.04&&Math.abs(y)<z*1.32)continue
-    cluster.push([x,y,z,68+69*r(),id])
+    if(z>0&&z<2360&&Math.abs(x)<z*1.04&&Math.abs(y)<z*1.32)continue
+    const size=68+69*r()
+    if(cluster.slice(0,4).some(([a,b,c,s])=>Math.hypot(x-a,y-b,z-c)<1.25*(s+size)))continue
+    cluster.push([x,y,z,size,id])
   }
   return cluster
 }
 
 export function projectedRadius(radius,depth,focus){
   return focus*radius/Math.max(depth,radius*1.24)
+}
+// Screen-space reservations include the rings, atmosphere and the
+// additional safety margin of nearby spheres. Use the same selection
+// for rendering, picking, route selection and labels.
+export function sightlines(input,focus){
+  const visible=[]
+  for(const p of input.sort((a,b)=>a.d-b.d||a.id-b.id)){
+    const bound=p.r*(1.23+.26*Math.min(1,(p.r/focus)**2))
+    let margin=Infinity
+    for(const q of visible){
+      if(q.id===p.id){margin=-1;break}
+      margin=Math.min(margin,Math.hypot(q.x-p.x,q.y-p.y)-q.bound-bound-focus*.02)
+    }
+    if(margin<=0)continue
+    const t=clamp(margin/(focus*.077),0,1)
+    visible.push({...p,bound,fade:t*t*(3-2*t)})
+  }
+  return visible
 }
 function sunlight(){
   const sun=document.createElement('canvas')
@@ -56,7 +76,7 @@ function sunlight(){
 export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   const ctx=canvas.getContext('2d',{alpha:false}),keys=new Set()
   const rand=rng(worlds[start].seed),sun=sunlight()
-  const dots=Array.from({length:650},()=>[rand()*900-450,rand()*900-450,rand()*900-450,rand()])
+  const dots=Array.from({length:368},()=>[rand()*900-450,rand()*900-450,rand()*900-450,rand()])
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const adapt=governor()
   let quality=1
@@ -69,7 +89,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   const ready=v=>{
     if(ended){v?.dispose();return}
     view=v;assets=flightAssets(art,view,w<700)
-    resize();assets.load(start)
+    resize();assets.load(start,focus*.38*pixel)
   }
   function resize(){
     const box=canvas.getBoundingClientRect()
@@ -111,7 +131,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     if(drag?.id!==e.pointerId)return
     if(drag.d<8){
       const bounds=canvas.getBoundingClientRect()
-      const hit=found.find(p=>Math.hypot(p.x-e.clientX+bounds.left,p.y-e.clientY+bounds.top)<Math.max(23,p.r+6))
+      const hit=found.find(p=>p.fade>.1&&Math.hypot(p.x-e.clientX+bounds.left,p.y-e.clientY+bounds.top)<Math.max(23,p.r+6))
       if(hit)navigate(hit.id)
     }
     drag=null
@@ -176,13 +196,15 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
       const bearing=start===2?0:(worlds[start].seed%37)/37
       const left=-(.5+((yaw/tau+bearing)%1+1)%1)*tile+w*.5
       const top=h*.5-tile*.25+pitch*tile*.068
-      ctx.globalAlpha=art?.49:.56
+      ctx.globalAlpha=art?.49:.69
       for(let j=0;j<=1;j++)ctx.drawImage(sky,left+j*tile,top,tile,tile*.5)
       ctx.globalAlpha=1
     }
-    const light=project(-.26,.146,1)
+    // A distant reference star follows the sky. The system key remains
+    // outside the initial field of view, behind and to the left of the pilot.
+    const light=project(-248,w<h?393:277,1000)
     if(light){
-      const s=focus*.36
+      const s=focus*.135
       ctx.globalCompositeOperation='screen';ctx.drawImage(sun,light[0]-s,light[1]-s,2*s,2*s);ctx.globalCompositeOperation='source-over'
     }
     const X=Math.round(ux/sectorSize),Y=Math.round(uy/sectorSize),Z=Math.round(uz/sectorSize)
@@ -196,27 +218,32 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
       const pt=project(a-ux,b-uy-bob,c-uz)
       if(!pt)continue
       const [x,y,d]=pt,R=projectedRadius(r,d,focus)
-      if(x< -R||x>w+R||y< -R||y>h+R||d>1960||R<focus*.046)continue
-      const rank=Math.hypot(x-w/2,y-h/2)/focus+.00036*d
-      if(rank<best){best=rank;target=id}
+      if(x< -1.2*R||x>w+1.2*R||y< -1.2*R||y>h+1.2*R||d>1960||R<focus*.034)continue
       found.push({x,y,r:R,d,id,radius:r})
     }
-    found.sort((a,b)=>a.d-b.d)
-    const high=new Set()
+    found=sightlines(found,focus)
+    for(const {x,y,d,id,fade} of found){
+      if(fade<.1)continue
+      const rank=Math.hypot(x-w/2,y-h/2)/focus+.00036*d
+      if(rank<best){best=rank;target=id}
+    }
+    let high=0
     for(const p of found){
-      if(p.r*pixel<66||high.size>=5||high.has(p.id))continue
-      high.add(p.id);assets?.load(p.id)
-      p.gpu=view?.has(p.id)
+      if(p.r*pixel<48||high>=4||p.d>1520||p.fade<.1)continue
+      high++;assets?.load(p.id,p.r*pixel)
+      p.gpu=view?.has(p.id)&&p.fade>.98
     }
     for(let j=found.length-1;j>=0;j--){
-      const {x,y,r,d,id,gpu}=found[j]
+      const {x,y,r,d,id,gpu,fade}=found[j]
       const t=r*1.2
-      ctx.globalAlpha=clamp((1960-d)/440,0,1)
-      if(r>45){
-        const glow=ctx.createRadialGradient(x,y,r*.68,x,y,r*1.32)
-        glow.addColorStop(0,(id===2?'#469aff':worlds[id].sky)+'50')
+      ctx.globalAlpha=fade*clamp((1960-d)/440,0,1)
+      if(r>45&&worlds[id].kind!=='lunar'){
+        const glow=ctx.createRadialGradient(x,y,r*.986,x,y,r*1.11)
+        glow.addColorStop(0,(id===2?'#469aff':worlds[id].sky)+'40')
         glow.addColorStop(1,'#060a1700')
-        ctx.fillStyle=glow;ctx.fillRect(x-r*1.33,y-r*1.33,r*2.66,r*2.66)
+        if(worlds[id].form==='sphere'){
+          ctx.fillStyle=glow;ctx.fillRect(x-r*1.14,y-r*1.14,r*2.28,r*2.28)
+        }
       }
       if(gpu)continue
       const tile=assets?.tile(id)
@@ -227,16 +254,18 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
       }
     }
     ctx.globalAlpha=1
-    view?.draw(found,w,h,focus,reduced.matches?0:time)
+    // Rotate the world-space key into the camera frame once for all materials.
+    const forwardSun=-.87*sy-.29*cy
+    view?.draw(found,w,h,focus,reduced.matches?0:time,[-.87*cy+.29*sy,.47*cp-forwardSun*sp,-forwardSun*cp-.47*sp])
     // Foreground ice crystals have finite exposure. No rock sprites.
     if(!reduced.matches){
       const dx=vx*focus*.024,dy=vy*focus*.024
       ctx.lineWidth=1.05
       for(const [x,y,z,l] of dots){
-        const p=project(offset(x-ux),offset(y-uy),offset(z-uz-time*12))
+        const p=project(offset(x-ux),offset(y-uy),offset(z-uz-time*2.8))
         if(!p||p[0]<0||p[0]>w||p[1]<0||p[1]>h||p[2]>400)continue
         const k=1/p[2]
-        ctx.globalAlpha=clamp((400-p[2])*.002*l,0,.75)
+        ctx.globalAlpha=clamp((400-p[2])*.00155*l,0,.48)
         ctx.strokeStyle=l>.56?'#ffe7ce':'#aad4ff'
         ctx.beginPath();ctx.moveTo(p[0],p[1])
         ctx.lineTo(p[0]+dx*k-(p[0]-w*.5)*(.7+.037*vz)*k,p[1]-dy*k-(p[1]-h*.5)*(.7+.037*vz)*k)
@@ -253,7 +282,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     }
     ctx.restore()
     if(!(frame++%5))flyHUD(target,Math.round(velocity))
-    const close=found.find(p=>p.d<p.radius*1.6&&Math.hypot(p.x-w/2,p.y-h/2)<focus*.54)
+    const close=found.find(p=>p.fade>.1&&p.d<p.radius*1.6&&Math.hypot(p.x-w/2,p.y-h/2)<focus*.54)
     if(close&&forward>.22&&!paused)navigate(close.id)
   }
   const ro=new ResizeObserver(resize);ro.observe(canvas);raf=requestAnimationFrame(draw)
@@ -272,6 +301,7 @@ export function flightLabels(nearFirst,target,width,height){
   const ordered=featured?[featured,...nearFirst]:nearFirst
   for(const p of ordered){
     if(result.length>=max)break
+    if(p.fade<.1)continue
     const primary=p.id===target
     if(!primary&&(p.d>310||p.r<9))continue
     const x=p.x

@@ -3,17 +3,17 @@ import {person as profile} from './data.js'
 
 export const person={
   ...profile,
-  intro:'I build web applications and real-time 3D worlds. I also designed, built and published a game on Steam.',
+  intro:'I work on backend systems and real-time graphics. I also built and published Intergalacto-1 on Steam.',
   resumeLabel:'Résumé'
 }
 export const companion={ name:'Moth',model:'./expedition.glb',poster:'./poses/idle.webp', wistful:'./poses/wistful.webp', seated:'./poses/sit.webp', fly:'./poses/pilot.webp', walk:'./poses/walk.webp', stride:'./poses/stride.webp' }
 export const competencies=[
  ['Core systems','C++','Data structures','Algorithms','WebAssembly'],
- ['Backend','Node.js','Express','REST APIs','PostgreSQL'],
+ ['Backend','Node.js','SQL','SQLite','Express','PostgreSQL'],
  ['Web','JavaScript','TypeScript','React','HTML & CSS','Git'],
  ['Graphics','Unreal Engine','Blender','Three.js','WebGL','GLSL']
 ]
-export const sections={projects:'Major projects',lab:'Minor projects',about:'About me',contact:'Contact'}
+export const sections={projects:'Featured Work',lab:'More Projects',about:'About me',contact:'Contact'}
 export const projects=[
   {name:'Intergalacto-1',category:'Published game',art:'game',tech:['Unreal Engine','3D art','Level design'],
    summary:'I built and published a survival horror game on Steam, from the first playable environments to release.',
@@ -23,25 +23,30 @@ export const projects=[
    outcome:'I released the game independently on 16 July 2024. Steam now lists it as ZERO: The Mystic Town.',
    link:'https://store.steampowered.com/app/2990800/',action:'View on Steam'},
   {name:'Orbit',category:'Interactive portfolio',art:'orbit',tech:['C++','WebAssembly','React','Three.js'],
-   summary:'This portfolio combines a fast way to read my work with a flight simulator you can explore in a browser.',
+   summary:'A browser renderer that streams nearby worlds while the portfolio stays accessible on a phone.',
    challenge:'How can a phone navigate hundreds of planets without loading every surface into memory?',
    detail:'A small atlas shows distant planets. As you approach, a worker builds textures from a repeatable seed. The renderer reuses a bounded set of nearby worlds and releases the rest. On browsers without WebGL, a CPU renderer projects the same terrain.',
    flow:['World seed','C++ in WebAssembly','Worker textures','WebGL or Canvas'],
-   outcome:'256 fictional worlds and 16 real destinations share one catalogue. A bookmark loads the same geography on return.',
+   outcome:'The atlas build checked 272 distinct world previews. Each destination has a stable link, including all 256 fictional worlds.',
+   decision:'A small preview appears first. Only nearby planets need high-resolution maps. Both rendering paths keep at most six detailed systems in their flight cache.',
+   evidence:'https://github.com/Harsh02709/Harsh/blob/feature/orbital-portfolio/tools/atlas.mjs',evidenceTitle:'Atlas generator',
    link:'https://github.com/Harsh02709/Harsh/tree/feature/orbital-portfolio',action:'GitHub repository'},
-  {name:'Orvyn',category:'Web prototype',art:'orvyn',tech:['React','TypeScript','Tailwind CSS','Vite'],
-   summary:'A document sharing prototype that connects each recipient’s copy to a visible access history.',
-   challenge:'How can someone follow a document from distribution to a particular recipient’s activity?',
-   detail:'I connected the document list, recipients and audit views through shared React state. A simulated interaction updates the history in the same session, so each view can refer back to the same document.',
-   flow:['Document','Recipient copy','Access event','Audit history'],
-   outcome:'The browser demo lets you follow the workflow with simulated data. State is held in memory and resets on reload.',
+  {name:'Orvyn',category:'Backend study',art:'orvyn',tech:['Node.js','SQLite','TypeScript','React'],
+   summary:'A document access log that keeps each recipient’s history separate, even when a client retries a request.',
+   challenge:'A document opens, the server records it and the response gets lost. How can the client retry without counting a second open?',
+   detail:'The React demo holds events in memory. I built a separate Node.js storage prototype to test persistence. SQLite checks that a copy belongs to the document, then uses a unique key on document, copy and request to handle retries. A repeated key with a different action fails.',
+   decision:'History is sorted by a database sequence. A reader can ask for the rows before the last sequence they saw. That keeps older pages stable while new events arrive.',
+   flow:['Recipient copy','Request key','SQLite insert','History cursor'],
+   outcome:'Five local tests passed. Sending the same event 100 times saved one row. A separate test closed and reopened the database and recovered the history.',
+   evidence:'https://github.com/Harsh02709/Harsh/tree/feature/orbital-portfolio/studies/orvyn',evidenceTitle:'Storage code and tests',
+   scope:'The live demo uses simulated data. The storage study runs locally and has no hosted API.',
    link:'https://github.com/Harsh02709/Orvyn',action:'GitHub repository',live:'https://harsh02709.github.io/Orvyn/'},
   {name:'Multiverse',category:'Procedural simulation',art:'memory',tech:['C++','JavaScript','WebAssembly'],
    summary:'A navigable system of 256 fictional destinations, built as part of Orbit.',
    challenge:'How do you keep a world recognizable from a distance, in orbit and on the surface?',
-   detail:'One seed controls terrain, silhouette and landing conditions. The flight controller reconstructs nearby sectors as you move. Try the paired giants to see two overlapping sets of rings.',
+   detail:'A world ID selects the seed for its shape and landing conditions. The flight controller reconstructs only nearby sectors, then reserves screen space for each visible planet and its rings, starting with the closest.',
    flow:['Sector','Stable world ID','Orbital mesh','Landing site'],
-   outcome:'Eight shape families share one navigation system. Each destination has a stable address.',demo:'twins'}
+   outcome:'The launch tests check all 272 starting positions on desktop and phone layouts. They also check that the twin giants and detached moons clear one another.',demo:'twins'}
 ]
 export const experiments=[
   {name:'Terrain lab',category:'Procedural graphics',art:'terrain',tech:['C++','WebAssembly'],
@@ -54,10 +59,10 @@ export const experiments=[
    summary:'An original traveller with windblown hair, a loose scarf and a small leather satchel.',
    challenge:'How can one character respond to steering and gravity across different scenes?',
    flow:['Blender rig','GLB loader','Pose and wind','Live shading'],
-   outcome:'Two independently simulated scarf tails follow the pilot’s turns. Pre-rendered poses keep the traveller visible if the model fails to load.',
+   outcome:'The exported rig has 64,148 triangles. Two independently simulated scarf tails follow steering input. Offline renders preserve the poses on devices without WebGL.',
    detail:'A Blender script shapes the hair, face and clothes. In the browser the traveller looks towards your cursor and walks the circumference of each world. A seated pose takes over after landing.',demo:'moth'},
   {name:'Globe renderer',category:'Computer graphics',art:'book',tech:['JavaScript','Canvas','GLSL'],
-   summary:'A rotating globe with an illuminated night side and a separate cloud layer.',
+   summary:'A rotating globe with independent clouds, city lights and a sunlit atmosphere.',
    challenge:'How do you preserve the shape of the terminator when a browser cannot run a fragment shader?',
    flow:['Surface maps','View direction','Sun angle','Day and night'],
    outcome:'Earth remains rotatable in both renderers. The night map becomes visible as the surface moves away from the sun.',

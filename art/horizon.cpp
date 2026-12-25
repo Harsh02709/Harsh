@@ -9,7 +9,9 @@ double flow(double radial,double angle) {
   double dust=fb(x*4+curl*3,y*1.63+curl*1.8,7,.6);
   double ribbon=fb(x*14+curl*5+dust*2,y*2+curl,5,.52);
   double jets=fb(x*5+curl*1.6,angle*11,5,.64);
-  return .44*curl+.79*dust+.32*ribbon+.31*jets;
+  // Turbulent filaments shear faster along the inner edge of the disc.
+  double filaments=fb(x*31+curl*5+dust*4,angle*8+jets*3,4,.54);
+  return .38*curl+.71*dust+.39*ribbon+.21*jets+.19*filaments;
 }
 V plasma(double r,double a,double beam,double thickness){
   double grain=flow(r,a);
@@ -22,9 +24,12 @@ V plasma(double r,double a,double beam,double thickness){
 }
 V horizon(double x,double y){
   double d=hypot(x,y),a=atan2(y,x);
-  double warp=.28/(.38+abs(d-.985));
-  double b=a+.32*warp;
-  double sx=cos(b)*(d-warp*.32),sy=sin(b)*(d-warp*.32);
+  // Approximate the weak-field 1/b deflection away from the hole.
+  // Near the critical impact parameter the deflection diverges logarithmically.
+  double gap=max(.0001,d-.982);
+  double bend=.73/max(d,.982)+.32*log1p(.34/gap);
+  double b=a+.056*bend;
+  double sx=cos(b)*(d-bend),sy=sin(b)*(d-bend);
   double blaze=sq((d-1)*12);
   double dust=fb(sx*.71+73,sy*2.11+11,7,.61);
   V base=stars.at(.402+sx*.083,.409+sy*.088)*V{.48,.6,.8};
@@ -40,9 +45,10 @@ V horizon(double x,double y){
   double side=abs(y)/max(.01,d);
   double q=r-1.012;
   double radial=1+q*(1.45+.789*side);
-  double doppler=.38+1.25*smooth((1.1-x)*.52);
+  double beta=.37/sqrt(max(1.,r));
+  double doppler=.23+pow(sqrt(1.-sq(beta))/(1+beta*x/max(1.,r)),2.45);
   if(q>0){
-    double alpha=smooth(q*12.5)*smooth((2.66-r)*.85);
+    double alpha=smooth(q*25.)*smooth((2.66-r)*.85);
     double intensity=(y<0?1.33:.65)*(.76+.31*side);
     col=col+plasma(radial,a,doppler,alpha*intensity);
     col=col+V{255,104,39}*(alpha*.28/(1+sq(q*4))*doppler);
@@ -50,21 +56,21 @@ V horizon(double x,double y){
   // Foreground disc, seen nearly edge-on. The rotation axis is inclined
   // a few degrees so the approaching side spills across the photon ring.
   double mid=.21+.019*x-.072/(1+x*x);
-  double z=(y-mid)/(.085+.016*abs(x));
+  double z=(y-mid)/(.073+.013*abs(x));
   double radius=hypot(x,z);
   double f=1/(1+sq((d-1)*115));
   double ring=1/(1+blaze);
-  col=col+V{254,125,55}*((.21*ring+1.8*f)*left);
+  col=col+V{254,125,55}*((.095*ring+2.05*f)*left);
   double horizon=1/(1+sq((d-1)*37));
-  col=col+V{245,166,97}*(.5*horizon);
+  col=col+V{245,166,97}*(.16*horizon);
   double scatter=1/(1+sq((y-mid)*8))*(1.35/(1+.48*x*x))*left;
-  col=col+V{195,97,42}*(.91*scatter);
+  col=col+V{195,97,42}*(.46*scatter);
   if(radius<9){
     double rad=sqrt(x*x+1.31*1.31+z*z);
     double angle=atan2(z,x+4.1)+.48*log(rad);
     V gas=plasma(rad-.32,angle,1.47*doppler+.34,smooth((9-radius)*.28));
     double mist=fb(x*3+z*.31,z*4.2,6,.64);
-    col=col+gas*((.26+3.6*sq(mist))/(1+sq(z*.45)));
+    col=col+gas*((.32+4.41*sq(mist))/(1+sq(z*.45)));
   }
   double spine=exp(-abs((y-mid)*77))*(1.48/(1+.46*x*x));
   col=col+V{248,161,89}*spine;
@@ -90,7 +96,10 @@ int main(){
       p=p+horizon(u*cos(a)-v*sin(a),v*cos(a)+u*sin(a))*(1./3);
     }
     double grain=(rnd(j*w+i)-.5)*3.5;
-    auto grade=[&](double v){return uint8_t(clamp(255*(1-exp(-v/223))+grain,0.,255.));};
+    // Preserve the black point and gradually desaturate only the hottest gas.
+    double spill=max(0.,p.r-291)*.155;
+    p.g+=spill;p.b+=spill*.88;
+    auto grade=[&](double v){return uint8_t(clamp(255*(1-exp(-v/234))+grain*.52,0.,255.));};
     int k=4*(j*w+i);img[k]=grade(p.r);img[k+1]=grade(p.g);img[k+2]=grade(p.b);
   }
   FILE *out=fopen("horizon","wb");fwrite(img.data(),1,img.size(),out);fclose(out);

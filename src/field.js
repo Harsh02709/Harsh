@@ -11,7 +11,7 @@ const regions={
   ice:['Pressure ridges','Blue glacier','Ice caves'],dunes:['Slip face','Sand sea','Wind channels'],
   halo:['Upper cloud deck','Polar vortex','Storm front'],ridge:['Mountain pass','Alpine foothills','Glacial lake']
 }
-const sites={16:['Ring crossing','Cloud tops'],18:['Polar basin','Ice fog'],19:['Caldera rim','Ashfall','caldera'],20:['Floating forest','Warm rain','canopy'],21:['Crystal shelf','Diamond dust'],32:['Eclipse bay','Ocean spray','tides']}
+const sites={2:['Himalayan ridge','Snow','ridge'],16:['Ring crossing','Cloud tops','halo'],18:['Polar basin','Ice fog','polar'],19:['Caldera rim','Ashfall','caldera'],20:['Floating forest','Warm rain','canopy'],21:['Crystal shelf','Diamond dust','crystal'],32:['Eclipse bay','Ocean spray','tides']}
 export function survey(world){
   const rand=rng(world.seed^0x81249a),choose=list=>list[Math.floor(rand()*list.length)]
   const name=landform(world),site=sites[world.id],region=site?.[0]??choose(regions[name])
@@ -25,6 +25,7 @@ export function survey(world){
 }
 export function landingImage(world,view){
   const plate=sites[world.id]?.[2]
+  if(view==='vista'&&plate==='ridge')return './ridge.webp'
   return view==='vista'&&plate?'./field/'+plate+'.webp':landscapeURL(world,view)
 }
 export function heights(world,width=256){

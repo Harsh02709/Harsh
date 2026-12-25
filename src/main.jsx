@@ -2,7 +2,7 @@ import {Inscription} from './Inscription'
 import {Sky} from './Sky'
 import React,{useState,useEffect,useRef,lazy,Suspense} from 'react'
 import {createRoot} from 'react-dom/client'
-import {BookOpen,Eye,EyeOff,Orbit,Menu,MapPin,Download,ChevronDown,Check,SunMedium,MoonStar,Eclipse,X,Globe2,Aperture,Waypoints,Sunrise,LayoutList} from 'lucide-react'
+import {BookOpen,Orbit,Menu,MapPin,Download,ChevronDown,Check,SunMedium,MoonStar,Eclipse,X,Globe2,Aperture,Waypoints,Sunrise,LayoutList} from 'lucide-react'
 import {person,companion,sections} from './showcase'
 import {Classic} from './Profile'
 import {readRoute,routeHash} from './routes'
@@ -20,6 +20,7 @@ import "./panels.css"
 import "./cinema.css"
 import "./studio.css"
 import "./edition.css"
+import "./finish.css"
 const part=name=>lazy(()=>import('./Explore').then(m=>({default:m[name]})))
 const Explorer=part('Explorer'), Catalog=part('Catalog')
 
@@ -44,6 +45,7 @@ function Clock(){
   return <span className="location"><MapPin size={16}/>{person.location}<b>{now.toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'})} IST</b></span>
 }
 const embers=Array.from({length:46},(_,i)=><i key={i} style={{left:(43+i*23.156%56)+'%',top:(32+i*9.382%55)+'%',animationDelay:-(i%13)+'s',animationDuration:(7+i%9)+'s'}}/>)
+const light={gravity:'#ff9655',atlas:'#79bdff',dawn:'#ffca96',vista:'#ffae70',moon:'#8caeff',eclipse:'#e87771'}
 function Hero({departing,launch,open,resume,view,changeArt,visible,toggleMoth}){
   const [jump,setJump]=useState(false)
   useEffect(()=>{if(!departing){setJump(false);return}const tm=setTimeout(()=>setJump(true),525);return()=>clearTimeout(tm)},[departing])
@@ -60,10 +62,9 @@ function Hero({departing,launch,open,resume,view,changeArt,visible,toggleMoth}){
       </div>
     </section>
 
-    {visible&&<div className="hero-model"><Moth onClick={launch} label={'Enter space with '+companion.name} action={!departing?'idle':jump?'jump':'walk'}/></div>}
-    <button className="visibility" aria-label={visible?'Hide traveller':'Show traveller'} title={visible?'Hide traveller':'Show traveller'} onClick={toggleMoth}>{visible?<Eye size={18}/>:<EyeOff size={18}/>}</button>
+    {visible&&<div className="hero-model"><Moth key={view} air={light[view]} source={view==='dawn'?1:-1} wind={view==='moon'?0:view==='gravity'?1.6:.8} onClick={launch} label={'Enter space with '+companion.name} action={!departing?'idle':jump?'jump':'walk'}/></div>}
     {resume}
-    <Scenes view={view} styles={styles} changeArt={changeArt}/>
+    <Scenes visible={visible} toggleMoth={toggleMoth} view={view} styles={styles} changeArt={changeArt}/>
     <Clock/>
   </main>
 }
@@ -74,7 +75,7 @@ const surfaceStyles=[
 ]
 const styles=[
  ['dawn','Daybreak','Earth from the ridge',Sunrise],
- ['gravity','Event horizon','Light & gravity',Aperture],
+ ['gravity','Event Horizon','Light & gravity',Aperture],
  ['atlas','Star globe',worlds.length+' names in motion',Waypoints],
  ...surfaceStyles
 ]
@@ -119,8 +120,8 @@ function App(){
  const [scene,setScene]=useState(entry.scene),[id,setId]=useState(entry.id),[page,setPage]=useState(entry.page)
  const [view,setView]=useState(()=>{
    if(read('art',false))return 'eclipse'
-   const saved=read('backdrop','dawn')
-   return styles.some(s=>s[0]===saved)?saved:'dawn'
+   const saved=read('backdrop','gravity')
+   return styles.some(s=>s[0]===saved)?saved:'gravity'
  })
  const [initial,setInitial]=useState(entry.initial)
  const [visible,setVisible]=useState(()=>read('traveller',true))

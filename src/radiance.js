@@ -108,6 +108,20 @@ function stream(ctx,R,time,pulse,points){
   ctx.globalCompositeOperation='lighter'
   const paths=[new Path2D(),new Path2D(),new Path2D()]
   const center=pulse*3.85
+  // Faint caustics advance at different orbital rates. The secondary
+  // image below the shadow is compressed and more strongly redshifted.
+  for(let i=0;i<38;i++){
+    const q=(i+.5)/38,r=1.02+.67*q*q
+    const a=time*.155/Math.pow(r,1.5)+i*2.39996
+    const side=Math.sin(a)<0?1:.74
+    const speedUp=.78-.32*Math.cos(a)
+    ctx.globalAlpha=(.018+.068*(1-q))*speedUp*side
+    ctx.strokeStyle=i%3?'#ffb079':'#ffdfb6'
+    ctx.lineWidth=R*(.002+.004*q)
+    ctx.beginPath()
+    ctx.ellipse(0,0,r*R,r*R*side,0,a,a+.17+.29*q)
+    ctx.stroke()
+  }
   for(const p of points){
     const a=p.a+time*.32/(p.r**1.5),s=Math.sin(a),c=Math.cos(a)
     const wave=pulse<1?Math.exp(-(((p.r-center)/.32)**2)):0
@@ -136,7 +150,7 @@ function stream(ctx,R,time,pulse,points){
 export function skyMotion(canvas,mode,control){
   const ctx=canvas.getContext('2d'),parent=canvas.parentElement
   let compact=innerWidth<760
-  const dots=mode==='atlas'?catalogue(worlds.length*11):debris(compact?850:1580)
+  const dots=mode==='atlas'?catalogue(worlds.length*11):debris(compact?650:1180)
   const still=matchMedia('(prefers-reduced-motion: reduce)')
   let t=0,x=0,y=0,last=0,blend=0,pulse=1,frame,visible=true,width,height
   const render=now=>{

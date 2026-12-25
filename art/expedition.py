@@ -6,6 +6,7 @@ The original traveller and all its poses are retained. Coarse silhouette and
 seam details are geometry. Fine weave and wool nap are procedural in Cycles
 and generated in the real-time shader. Export before adding Cycles textures.
 """
+import sys
 import bpy
 import os, random, subprocess, tempfile
 from mathutils.bvhtree import BVHTree
@@ -35,12 +36,12 @@ def material(name,color,rough=.62,metal=0,glow=0):
         bs.inputs['Emission Strength'].default_value=glow
     return m
 
-skin=material('Porcelain',(.66,.325,.191),.61)
+skin=material('Porcelain',(.71,.400,.273),.69)
 cheek=material('Rose',(.51,.157,.106))
 lips=material('Lip',(.101,.023,.016))
-hair=material('Ebony',(.009,.006,.006),.58)
-crown=material('Umber',(.018,.011,.008),.57)
-streak=material('Filament',(.035,.02,.013),.54)
+hair=material('Ebony',(.006,.004,.004),.70)
+crown=material('Umber',(.013,.009,.007),.65)
+streak=material('Filament',(.028,.018,.012),.65)
 coal=material('Ink',(.002,.001,.001),.27)
 water=material('Sclera',(.88,.78,.665),.34)
 iris=material('Amber',(.18,.057,.012),.18)
@@ -162,6 +163,16 @@ box(body,(0,-.253,.183),(.084,.019,.045),.006,leather)
 seam(body,[(.02,-.256,-.024),(.02,-.226,.232),(.02,-.234,.435),(.02,-.242,.61),(.02,-.21,.713)],.009,cloth)
 for i in range(4):
     ball(body,(-.012,-.236-.005*i,.281+i*.109),(.018,.013,.018),brass,n=10)
+# Twin lines of real top stitching on the placket and raised collar seam.
+for side in (-1,1):
+    for i in range(16):
+        x=.025+side*.027
+        z=.268+.026*i
+        y=-.228-.017*sin(6*(z-.29))
+        seam(body,[(x,y,z),(x+.001,y,z+.015)],.0029,edge)
+    for i in range(12):
+        a=.1+.105*i
+        seam(body,[(.36*side*sin(u),-.26*cos(u),-.011) for u in (a,a+.056)],.0033,suede)
 # Expedition pack with stitched leather lid, frame rails and folded bedroll.
 box(body,(0,.242,.419),(.53,.223,.651),.069,leather)
 box(body,(0,.334,.404),(.474,.102,.526),.038,suede)
@@ -274,7 +285,7 @@ tail(.864,.151,-.032,.328,red,'Lining')
 # sockets, a narrower jaw, sculpted cheeks, a nose bridge and warm skin.
 head=empty('Head',(0,0,.915),body)
 head.scale=(.745,.785,.825)
-face=ball(head,(0,-.059,.544),(.635,.56,.594),skin,n=52)
+face=ball(head,(0,-.059,.544),(.635,.56,.594),skin,n=76)
 def relief(x,z):
     def hill(x0,z0,a,b):
         return exp(-(((x-x0)/a)**2+((z-z0)/b)**2))
@@ -292,14 +303,25 @@ for s,side in [(-1,'L'),(1,'R')]:
     eye=empty('Eye'+side,(s*.229,-.536,.475),head)
     eye.rotation_euler[2]=s*.36
     eye.rotation_euler[0]=.093
-    ball(eye,(0,0,0),(.131,.043,.093),water,n=20)
-    ball(eye,(-.006,-.022,.008),(.091,.031,.094),coal,n=18)
-    ball(eye,(-.006,-.027,.004),(.08,.032,.082),iris,n=18)
+    ball(eye,(0,0,0),(.124,.04,.085),water,n=20)
+    ball(eye,(-.006,-.022,.008),(.085,.029,.087),coal,n=18)
+    ball(eye,(-.006,-.027,.004),(.074,.03,.077),iris,n=18)
     ball(eye,(-.009,-.039,.016),(.055,.027,.062),coal,n=16)
-    ball(eye,(-.041,-.06,.048),(.019,.007,.018),gleam,n=10)
+    ball(eye,(-.041,-.06,.048),(.014,.006,.013),gleam,n=10)
     ball(eye,(.028,-.058,-.018),(.008,.005,.008),gleam,n=8)
     strand(eye,smooth([(-.139,-.005,.013,.002),(-.095,-.018,.085,.012),(-.014,-.031,.107,.015),(.072,-.019,.092,.014),(.142,-.004,.026,.003)]),crown)
     strand(eye,smooth([(-.135,-.002,-.009,.001),(-.073,-.016,-.073,.008),(.002,-.02,-.092,.011),(.087,-.011,-.071,.008),(.137,-.001,-.019,.002)]),cheek)
+    # Warm lower lid and a few curved lashes, kept within the eye joint.
+    for q in range(4):
+        x=s*(.061+.016*q)
+        z=.094-.01*q
+        strand(eye,[(x,-.026,z,.004),(x+.013*s,-.037,z+.013,.003),
+                    (x+.024*s,-.034,z+.016,.0003)],hair,1,4)
+    for q in range(16):
+        a=q*tau/16
+        x=.058*cos(a)-.008
+        z=.063*sin(a)+.004
+        strand(eye,[(x,-.048,z,.001),(x*1.16,-.042,z*1.12,.003)],iris,1,4)
     d=.012 if s>0 else 0
     brow=strand(head,smooth([(s*.11,-.61,.648+d,.004),(s*.167,-.61,.674+d,.021),(s*.247,-.579,.692+d,.025),(s*.334,-.538,.668+d,.014),(s*.402,-.468,.611+d,.001)]),hair)
     brow.name='Brow'+side
@@ -320,7 +342,7 @@ ball(head,(0,-.603,.359),(.058,.045,.044),skin)
 for s in (-1,1):
     ball(head,(s*.047,-.591,.341),(.033,.026,.025),skin,12)
     ball(head,(s*.039,-.616,.334),(.012,.006,.005),cheek,n=8)
-smile=strand(head,smooth([(-.129,-.533,.238,.004),(-.085,-.533,.216,.011),(0,-.535,.204,.012),(.086,-.533,.215,.012),(.134,-.536,.249,.004)]),lips,1)
+smile=strand(head,smooth([(-.129,-.533,.232,.004),(-.085,-.533,.216,.011),(0,-.535,.204,.012),(.086,-.533,.215,.012),(.134,-.536,.245,.004)]),lips,1)
 smile.name='Mouth'
 smile.shape_key_add(name='Basis')
 sad=smile.shape_key_add(name='Wistful')
@@ -350,16 +372,40 @@ for j,lock in enumerate(locks):
     lock=smooth(lock)
     strand(head,lock,crown if j in (1,4,6,9,11) else hair,.8,10)
     # Fine, tapered fibres follow each lock, lifting above it near the tip.
-    for k in range(5):
+    # Vary root density, parting, length and curl across each hair bundle.
+    groom=random.Random(421+j)
+    for k in range(17):
         samples=[]
-        offset=.415+k*.524+random.uniform(-.12,.12)
+        offset=.14+k*.37+groom.uniform(-.16,.12)
+        loose=k%4==0
+        spread=groom.uniform(-.05,.085)
+        lift=groom.uniform(.04,.106) if loose else groom.uniform(.008,.03)
         for i,(p,a,b) in enumerate(curve(lock,.8)):
             t=i/(len(lock)-1)
-            theta=offset+.25*sin(t*4+j)
-            pos=p+(1.014+.143*t*t)*(a*cos(theta)+b*sin(theta))
-            pos+=Vector((-.039,-.042,-.03))*t**5*random.random()
-            samples.append((*pos,.0003+(.0028 if k%2 else .005)*sin(pi*t)))
+            theta=offset+.22*sin(t*4+j)+.28*spread*cos(t*9)
+            pos=p+(1.018+.16*t*t)*(a*cos(theta)+b*sin(theta))
+            pos+=Vector((spread*t,-lift*(.65+.29*sin(theta)),lift*cos(theta)))*sin(pi*t)
+            pos+=Vector((spread+.021,-.018,-lift))*t**4
+            samples.append((*pos,.00025+(.0019 if loose else .0031)*sin(pi*t)**.55))
         strand(head,samples,streak if k%3==0 else hair if k%3==1 else crown,1,4)
+# Break the round crown outline with wind-combed locks and tapered wisps.
+groom=random.Random(571)
+for i in range(69):
+    s=1 if i%2 else -1
+    a=groom.uniform(-1.17,1.54)
+    start=groom.uniform(.04,.63)
+    length=groom.uniform(.67,1.56)
+    wave=groom.uniform(-.18,.24)
+    height=groom.uniform(.018,.083)
+    path=[]
+    for j in range(9):
+        u=j/8
+        t=start+length*u
+        az=a+wave*sin(u*pi)+.09*cos(u*6)
+        r=.646+height*sin(pi*u)+.072*u**4
+        path.append((s*r*sin(t)*cos(az)+.063*u**4,.082+.962*r*sin(t)*sin(az),
+                     .781+(.622+height)*cos(t)+.028*sin(10*u+i)-.055*u*u,.00035+.0044*sin(pi*u)**.65))
+    strand(head,path,hair if i%3 else crown,1,4)
 # Directional hair at the nape reads clearly in the chase camera.
 for i in range(12):
     a=pi*(i/11-.5)*.84
@@ -368,11 +414,11 @@ for i in range(12):
         theta=a+.257*cos(.8*k)-.17*sin(i*.997+.91*k)+.02*i
         path.append((.946*rad*sin(theta),.075+rad*cos(theta),z+random.uniform(-.07,.069),width*.89))
     strand(head,smooth(path),hair if i%3 else crown,.84,8)
-    for k in (-1,0,1):
+    for k in (-1.3,-1,-.5,0,.5,1,1.3):
         tuft=[]
         for j,(x,y,z,w) in enumerate(path):
             strand_dir=a+.51*k+.125*j
-            tuft.append((x+.794*w*sin(strand_dir),y+.79*w*cos(strand_dir),z-.031*k,.003 if j==len(path)-1 else .013))
+            tuft.append((x+.794*w*sin(strand_dir),y+.79*w*cos(strand_dir),z-.031*k,.0006 if j==len(path)-1 else .0048))
         strand(head,smooth(tuft),streak if k==1 else hair,.85,4)
 
 # Merge meshes within each rigid joint. Keep shape keys, eyes and both
@@ -395,7 +441,7 @@ def tint(o):
         blush=exp(-(((x-.301)/.169)**2+((z-.333)/.103)**2))
         ao=1-.44*exp(-((z-.008)/.18)**2)-.235*exp(-((z-.829)/.148)**2)
         if y>-.19:blush=0
-        layer.data[v.index].color=(ao,ao*(1-.425*blush),ao*(1-.295*blush),1)
+        layer.data[v.index].color=(ao,ao*(1-.29*blush),ao*(1-.23*blush),1)
 tint(bpy.data.objects['HeadMesh'])
 # Bake short-range occlusion in the rest pose, then group primitives by
 # shader response, retaining each part's original pigment per vertex. This
@@ -416,7 +462,7 @@ def bake():
         r=sqrt(1-z*z)
         directions.append(Vector((r*cos(a),r*sin(a),z)))
     sewn=material('Fieldcloth',(1,1,1),.79)
-    locks=material('Locks',(1,1,1),.56)
+    locks=material('Locks',(1,1,1),.69)
     wax=material('Hide',(1,1,1),.59)
     knit=material('Knit',(1,1,1),.86)
     knit.use_backface_culling=False
@@ -489,15 +535,34 @@ for m in [skin,cheek,denim,cloth,gold,red,trim,leather,suede,hair,crown]:
         mul.inputs[1].default_value=m.diffuse_color
         nt.links.new(attr.outputs[0],mul.inputs[2])
         nt.links.new(mul.outputs[0],shader.inputs['Base Color'])
-        shader.inputs['Subsurface Weight'].default_value=.12
-        shader.inputs['Subsurface Scale'].default_value=.056
+        shader.inputs['Subsurface Weight'].default_value=.26
+        shader.inputs['Subsurface Scale'].default_value=.038
+        shader.inputs['Specular IOR Level'].default_value=.26
     if m in [denim,cloth,gold,red,trim]:
-        shader.inputs['Sheen Weight'].default_value=.075
+        shader.inputs['Sheen Weight'].default_value=.24
+        # Crossed warp and weft displaced in local coordinates, independent of UV.
+        axes=nt.nodes.new('ShaderNodeTexCoord')
+        weave=nt.nodes.new('ShaderNodeMath')
+        weave.operation='MULTIPLY'
+        for i,axis in enumerate(['X','Z']):
+            wave=nt.nodes.new('ShaderNodeTexWave')
+            wave.bands_direction=axis
+            wave.inputs['Scale'].default_value=(31 if m in [gold,red,trim] else 52)*(1+i*.36)
+            wave.inputs['Distortion'].default_value=1.6
+            nt.links.new(axes.outputs['Object'],wave.inputs['Vector'])
+            nt.links.new(wave.outputs['Fac'],weave.inputs[i])
+        nt.links.new(weave.outputs[0],bump.inputs['Height'])
+        bump.inputs['Strength'].default_value=.42
+        bump.inputs['Distance'].default_value=.0034
+    if m in (hair,crown,streak):
+        shader.inputs['Specular IOR Level'].default_value=.29
 scene.view_settings.look='AgX - Medium High Contrast'
 scene.render.engine='CYCLES'
-scene.cycles.samples=26 if quick else 72
+scene.cycles.samples=12 if quick else 54
 scene.cycles.max_bounces=4
 scene.cycles.use_denoising=False
+scene.cycles.use_adaptive_sampling=True
+scene.cycles.adaptive_threshold=.019
 scene.render.film_transparent=True
 scene.render.resolution_x=scene.render.resolution_y=660 if quick else 880
 scene.render.resolution_percentage=100
@@ -511,7 +576,7 @@ cam=bpy.context.object
 cam.data.lens=84
 aim(cam)
 scene.camera=cam
-for at,power,size,color in [((-3.5,-3.6,5.8),530,3.4,(1,.76,.52)),((2,3,4.6),997,2.68,(.39,.686,1)),((3,-3,1.98),98,3,(.61,.78,1)),((-3.5,1.4,2.83),530,2,(1,.36,.111))]:
+for at,power,size,color in [((-3.5,-3.6,5.8),325,4.6,(1,.842,.711)),((2,3,4.6),585,3.45,(.56,.734,1)),((3,-3,1.98),98,3,(.61,.78,1)),((-3.5,1.4,3.17),895,2.35,(1,.475,.211))]:
     bpy.ops.object.light_add(type='AREA',location=at)
     l=bpy.context.object
     l.data.energy=power
@@ -524,23 +589,59 @@ scene.render.image_settings.quality=93
 def render(name):
     scene.render.filepath=os.path.abspath('public/poses/'+name+'.webp')
     bpy.ops.render.render(write_still=True)
-def pose(name,legs,arms,swivel=-.325,lean=0,sad=0):
+def pose(name,legs,arms,swivel=-.416,lean=.056,sad=0):
     root.rotation_euler[2]=swivel
     head.rotation_euler[0]=lean
-    head.rotation_euler[2]=.096
+    head.rotation_euler[2]=.12
+    head.rotation_euler[1]=-.046+.11*sad
     for i,side in enumerate(['L','R']):
         bpy.data.objects['Boot'+side].rotation_euler[0]=legs[i]
         bpy.data.objects['Arm'+side].rotation_euler[0]=arms[i]
-        bpy.data.objects['Knee'+side].rotation_euler[0]=(1.06+i*.286 if name=='sit' else .039+max(0,legs[i]-.17)*.65)
-        bpy.data.objects['Elbow'+side].rotation_euler[0]=(-.998 if name=='sit' else -.167-.31*abs(arms[i]))
+        bpy.data.objects['Knee'+side].rotation_euler[0]=(1.06+i*.286 if name.startswith('sit') else .039+max(0,legs[i]-.17)*.65)
+        bpy.data.objects['Elbow'+side].rotation_euler[0]=(-.998 if name.startswith('sit') else -.167-.31*abs(arms[i]))
     for part in ['BrowL','BrowR','Mouth']:
         bpy.data.objects[part].data.shape_keys.key_blocks['Wistful'].value=sad
     render(name)
+def environment_poses():
+    # Keep contact points fixed across the various offline lighting rigs.
+    # Each tuple is a set of key, rim, bounce and edge source energies/colours.
+    lights=[o for o in scene.objects if o.type=='LIGHT']
+    settings=[(o.data.energy,tuple(o.data.color),o.location.copy()) for o in lights]
+    sky=scene.world.node_tree.nodes['Background'].inputs[0]
+    default_sky=tuple(sky.default_value)
+    scene.render.resolution_x=scene.render.resolution_y=660
+    scene.cycles.samples=36
+    for rig,atmosphere,energy,colors,source in [
+        ('frost',(.065,.126,.22),(255,810,162,630),[(.72,.84,1),(.38,.71,1),(.44,.64,1),(1,.79,.51)],1),
+        ('embers',(.14,.046,.021),(143,360,139,1520),[(1,.73,.56),(1,.28,.067),(1,.34,.13),(1,.51,.157)],1),
+        ('twilight',(.047,.048,.117),(211,580,96,830),[(1,.807,.74),(.35,.41,1),(.34,.67,.9),(1,.57,.38)],-1)]:
+        sky.default_value=(*atmosphere,1)
+        for i,o in enumerate(lights):
+            o.location.x=settings[i][2].x*-source
+            o.data.energy=energy[i]
+            o.data.color=colors[i]
+            aim(o)
+        # Pass the seated joint configuration directly to pose().
+        pose('sit-'+rig,(-1.39,-1.46),(-.321,-.252),-.48,-.075)
+    for lamp,(power,col,at) in zip(lights,settings):
+        lamp.location=at
+        aim(lamp)
+        lamp.data.energy=power
+        lamp.data.color=col
+    sky.default_value=default_sky
+    scene.render.resolution_x=scene.render.resolution_y=880
+    scene.cycles.samples=54
+
+if not quick:
+    environment_poses()
+    if os.environ.get('MOTH_LIGHTS_ONLY'):
+        sys.exit(0)
+
 pose('idle',(-.053,.037),(.058,-.091))
 if not quick:
     pose('wistful',(-.053,.037),(.058,-.091),lean=-.049,sad=.85)
-    scene.render.resolution_x=scene.render.resolution_y=476
-    scene.cycles.samples=56
+    scene.render.resolution_x=scene.render.resolution_y=600
+    scene.cycles.samples=36
     pose('sit',(-1.39,-1.46),(-.321,-.252),-.48,-.075)
     pose('stride',(.46,-.47),(-.36,.49),-1.02)
     pose('walk',(-.45,.48),(.48,-.36),-1.02)
@@ -553,7 +654,7 @@ def glide():
     cam.rotation_euler=(pivot-cam.location).to_track_quat('-Z','Y').to_euler()
     cam.data.lens=91
     scene.render.resolution_x=scene.render.resolution_y=320
-    scene.cycles.samples=32 if not quick else 16
+    scene.cycles.samples=24 if not quick else 12
     head.rotation_euler=(.147,0,0)
     tails=[bpy.data.objects[n] for n in ('Ribbon','Lining')]
     original=[[v.co.copy() for v in o.data.vertices] for o in tails]
@@ -635,6 +736,6 @@ def portrait():
     scene.render.image_settings.file_format='WEBP'
     scene.render.resolution_x=720 if quick else 1260
     scene.render.resolution_y=360 if quick else 630
-    scene.cycles.samples=10 if quick else 76
+    scene.cycles.samples=10 if quick else 46
     render('portrait')
 portrait()

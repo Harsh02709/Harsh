@@ -4,7 +4,7 @@
 export const surface=`
 uniform sampler2D dayMap,lightMap,materialMap,bands;
 uniform bool night,ink,sea,ringed,moon,twin,detailed;
-uniform vec3 tint,sibling,localSun;
+uniform vec3 tint,sibling,localSun,keyLight;
 uniform float spin,pitch,ringAngle,outer,flatness,weather,density;
 varying vec3 point,axis;
 const float pi=3.14159265;
@@ -14,7 +14,7 @@ vec3 film(vec3 x){
 }
 void main(){
   vec3 n=normalize(axis),p=normalize(point);
-  vec3 sun=normalize(vec3(-.87,.47,.29));
+  vec3 sun=normalize(keyLight);
   float mu=dot(n,sun);
   float edge=1.-clamp(n.z,0.,1.);
   float c=cos(pitch),s=sin(pitch);
@@ -31,7 +31,10 @@ void main(){
     if(sea){
       vec2 air=st+vec2(weather+.00075*n.x,.0012*n.y);
       cloud=texture2D(materialMap,air).a;
-      shadow-=.51*texture2D(materialMap,air+vec2(-.0024,.0016)).a;
+      vec2 offset=vec2(dot(sun,east),dot(sun,north))*.0033/max(.36,mu);
+      float umbra=texture2D(materialMap,air+offset).a;
+      float penumbra=texture2D(materialMap,air+offset*.69).a;
+      shadow-=.44*umbra+.16*penumbra;
     }
   }
   if(moon)base=vec3(dot(base,vec3(.31,.49,.2)));
@@ -47,7 +50,8 @@ void main(){
     if(abs(den)>.001){
       float dist=-dot(pos,normal)/den;
       float u=(length(pos+dist*localSun)-1.08)/(outer-1.08);
-      if(dist>0.&&u>0.&&u<1.)shadow*=1.-.88*texture2D(bands,vec2(u,.5)).a;
+      float gaps=smoothstep(0.,.007,abs(u-.634))*smoothstep(0.,.005,abs(u-.845));
+      if(dist>0.&&u>0.&&u<1.)shadow*=1.-.88*gaps*texture2D(bands,vec2(u,.5)).a;
     }
   }
   float daylight=smoothstep(-.043,.054,mu);
@@ -56,8 +60,8 @@ void main(){
   vec3 radiance=pow(base,vec3(2.2))*(.009+1.18*irradiance);
   if(night&&!moon)radiance+=pow(texture2D(lightMap,st).rgb,vec3(1.55))*(1.-smoothstep(-.16,.08,mu))*.76;
   if(sea&&!moon){
-    float spec=pow(max(dot(n,normalize(sun+vec3(0.,0.,1.))),0.),mix(175.,23.,rough));
-    radiance+=vec3(1.,.84,.61)*spec*daylight*(1.-rough)*shadow;
+    float spec=pow(max(dot(n,normalize(sun+vec3(0.,0.,1.0001))),0.),mix(175.,23.,rough));
+    radiance+=vec3(1.,.84,.61)*spec*daylight*(1.-smoothstep(.22,.64,rough))*shadow;
     radiance=mix(radiance,vec3(.95,.98,1.)*(.01+max(0.,mu+.032)),cloud*.91);
   }
   // Optical path length rises near the limb. RGB coefficients weight the
@@ -67,7 +71,12 @@ void main(){
   vec3 optical=vec3(.014,.029,.066)*density*path;
   vec3 trans=exp(-optical);
   vec3 scatter=mix(tint*tint,vec3(.21,.45,.98),sea?.55:.05)*visibility;
-  radiance=radiance*trans+scatter*(1.-trans)*(.14+1.34*pow(edge,2.));
+  // Single-scatter phase terms. The Mie lobe is concentrated near the sun.
+  float cosTheta=clamp(dot(normalize(vec3(-n.xy*.37,1.)),sun),-1.,1.);
+  float rayleigh=.75*(1.+cosTheta*cosTheta);
+  float mie=(1.-.72*.72)/pow(1.+.72*.72-1.44*cosTheta,1.5);
+  vec3 haze=scatter*rayleigh+vec3(.54,.39,.23)*mie*visibility*.19;
+  radiance=radiance*trans+haze*(1.-trans)*(.14+1.34*edge*edge);
   radiance+=vec3(.31,.09,.025)*density*exp(-abs(mu)*24.)*pow(edge,3.);
   if(ink)radiance+=tint*pow(edge,7.);
   gl_FragColor=vec4(film(radiance+vec3(.0009,.0012,.0025)),1.);
@@ -86,5 +95,9 @@ void main(){
   vec3 ray=normalize(localSun/vec3(1.,flatness,1.));
   float toward=max(0.,dot(-rayOrigin,ray));
   float shade=mix(.11,1.,smoothstep(.967,1.035,length(rayOrigin+toward*ray)));
-  gl_FragColor=vec4(ring.rgb*tint*shade*(1.23-.35*u),ring.a);
+  float width=max(fwidth(u),.0002);
+  float gap=smoothstep(.001,.007+width,abs(u-.634))*smoothstep(.0005,.004+width,abs(u-.845));
+  float ripple=sin(980.*u+1.7*sin(u*76.))*(1.-smoothstep(.001,.006,width));
+  float alpha=(1.-pow(max(0.,1.-ring.a),.49/max(.18,ringAngle)))*gap;
+  gl_FragColor=vec4(ring.rgb*tint*shade*(1.19-.35*u+.09*ripple),alpha);
 }`

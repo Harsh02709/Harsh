@@ -1,5 +1,5 @@
 import React,{useRef,useEffect,useState} from 'react'
-import {ArrowUp,ChevronLeft,ChevronRight,BookOpen,ChevronDown,Check,Github,Linkedin} from 'lucide-react'
+import {ArrowUp,Eye,EyeOff,BookOpen,ChevronDown,Check,Github,Linkedin} from 'lucide-react'
 import {ProjectImage} from './Projects'
 import {person,projects,experiments} from './showcase'
 import {skyMotion} from './radiance'
@@ -36,11 +36,10 @@ export function LiveSky({mode}){
   </div>
 }
 
-export function Scenes({view,styles,changeArt}){
+export function Scenes({view,styles,changeArt,toggleMoth,visible}){
   const [open,set]=useState(false)
   const ref=useRef()
   const i=styles.findIndex(row=>row[0]===view)
-  const next=k=>{changeArt(styles[(i+k+styles.length)%styles.length][0]);set(false)}
   useEffect(()=>{
     if(!open)return
     const dismiss=e=>{
@@ -50,20 +49,18 @@ export function Scenes({view,styles,changeArt}){
     return ()=>{window.removeEventListener('pointerdown',dismiss);window.removeEventListener('keydown',dismiss)}
   },[open])
   return <div className="scenes" ref={ref}>
-    <button aria-label="Previous scene" onClick={()=>next(-1)}><ChevronLeft size={19}/></button>
     <button className="which" onClick={()=>set(!open)} title="Visual style" aria-expanded={open}>
-      <span className="scene-count">0{i+1}</span><span aria-live="polite" key={view}>{styles[i][1]}</span><ChevronDown size={14}/>
+      <span className="scene-count">Scene</span><span aria-live="polite" key={view}>{styles[i][1]}</span><ChevronDown size={14}/>
     </button>
-    <button aria-label="Next scene" onClick={()=>next(1)}><ChevronRight size={19}/></button>
     {open&&<div className="choices">{styles.map(([id,title,detail,Icon])=>
       <button key={id} onClick={()=>{changeArt(id);set(false)}} aria-pressed={id===view}>
         <Icon size={21}/><span>{title}<small>{detail}</small></span>{id===view&&<Check size={15}/>}
-      </button>)}</div>}
+      </button>)}<button className="guide-switch" onClick={toggleMoth} aria-pressed={visible}>{visible?<Eye/>:<EyeOff/>}<span>{visible?'Hide traveller':'Show traveller'}</span></button></div>}
   </div>
 }
 
 export function Work({open,children,go}){
-  const [minor,setMinor]=useState(false)
+  const [more,setMore]=useState(false)
   const [near,setNear]=useState(false)
   const gallery=useRef()
   useEffect(()=>{
@@ -74,17 +71,17 @@ export function Work({open,children,go}){
     observer.observe(gallery.current)
     return ()=>observer.disconnect()
   },[])
-  const data=minor?experiments:projects
+  const data=more?experiments:projects
   return <section id="work" className="selected" aria-labelledby="selected-title">
     <div className="work-title">
       <h2 id="selected-title">Selected work<span>.</span></h2>
       <div className="work-filter">
-        <button aria-pressed={!minor} onClick={()=>setMinor(false)}>Major projects</button>
-        <button aria-pressed={minor} onClick={()=>setMinor(true)}>Minor projects</button>
+        <button aria-pressed={!more} onClick={()=>setMore(false)}>Featured Work</button>
+        <button aria-pressed={more} onClick={()=>setMore(true)}>More Projects</button>
       </div>
     </div>
     <div className="exhibits" ref={gallery}>
-      {data.map((p,i)=><button key={p.art} onClick={()=>open(minor?'lab':'projects',i)} className="exhibit">
+      {data.map((p,i)=><button key={p.art} onClick={()=>open(more?'lab':'projects',i)} className="exhibit">
         {near?<ProjectImage art={p.art} thumbnail/>:<span className="project-thumb"/>}
         <span className="exhibit-copy"><strong>{p.name}</strong><BookOpen size={19}/></span>
         <span className="exhibit-sub">{p.summary}</span><span className="tags">{p.tech.map(tag=><span key={tag}>{tag}</span>)}</span>

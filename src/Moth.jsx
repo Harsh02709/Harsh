@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react'
 import {enhance} from './enhance'
 import {companion} from './showcase'
 
-export function Moth({action='idle',onClick,label,hidden=false,air,steering}){
+export function Moth({action='idle',onClick,label,hidden=false,air,steering,wind,source,rig}){
   const ref=useRef(),live=useRef(action),[ready,setReady]=useState(false)
   const [curious,setCurious]=useState(false),[beat,setBeat]=useState(false)
   // Pause briefly on a smile, even on devices that have no hover.
@@ -18,7 +18,7 @@ export function Moth({action='idle',onClick,label,hidden=false,air,steering}){
     return ()=>{alive=false;clearTimeout(timer)}
   },[action])
   const smile=curious||beat||action!=='idle'
-  live.current={mode:action,smile,steering,air}
+  live.current={mode:action,smile,steering,air,wind,source}
   useEffect(()=>{
     let quit=false,kill
     const canvas=ref.current
@@ -37,12 +37,14 @@ export function Moth({action='idle',onClick,label,hidden=false,air,steering}){
     canvas.addEventListener('webglcontextlost',lose)
     return ()=>{quit=true;cancel();kill?.();canvas.removeEventListener('webglcontextlost',lose)}
   },[])
+  const poster=action==='walk'?companion.walk:action==='jump'?companion.stride:
+    action==='seated'?(rig?'./poses/sit-'+rig+'.webp':companion.seated):companion.poster
   const Tag=onClick?'button':'div'
   return <Tag className={'moth '+action} onClick={onClick} onPointerEnter={()=>setCurious(true)} onPointerLeave={()=>setCurious(false)}
     onFocus={()=>setCurious(true)} onBlur={()=>setCurious(false)} aria-label={label} aria-hidden={!onClick} hidden={hidden}>
     {!ready&&action==='idle'&&<img alt="" draggable="false" className="expression" src={companion.wistful} style={{opacity:smile?0:1}}/>}
     {!ready&&action==='fly'&&<span className="glide"/>}
-    {!ready&&action!=='fly'&&<><img style={{opacity:action==='idle'&&!smile?0:1}} alt="" draggable="false" src={action==='walk'?companion.walk:action==='jump'?companion.stride:action==='seated'?companion.seated:companion.poster}/>
+    {!ready&&action!=='fly'&&<><img style={{opacity:action==='idle'&&!smile?0:1}} alt="" draggable="false" src={poster}/>
       {action==='walk'&&<img className="alternate" alt="" draggable="false" src={companion.stride}/>}</>}
     <canvas ref={ref} style={{opacity:ready?1:0}}/>
   </Tag>

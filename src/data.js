@@ -14,7 +14,7 @@ export const person = {
   skills: ['C++','JavaScript','React','Node.js','Express','REST APIs','PostgreSQL','Git','Blender','Unreal Engine']
 }
 export const companion={ name:'Moth',model:'./moth.glb',poster:'./moth.webp', wistful:'./wistful.webp', seated:'./sit.webp', fly:'./pilot.webp', walk:'./step.webp', stride:'./stride.webp' }
-export const sections={projects:'Major projects',lab:'Minor projects',about:'About me',contact:'Contact'}
+export const sections={projects:'Featured Work',lab:'More Projects',about:'About me',contact:'Contact'}
 export const projects=[
   {name:'Orbit',category:'Web application',art:'orbit',tech:['C++','WebAssembly','React','Three.js'],
    summary:'The space explorer you’re in. A small C++ module creates terrain for hundreds of worlds inside your browser.',
@@ -39,6 +39,3 @@ export const experiments=[
    summary:'A rotating globe with an illuminated night side and a separate cloud layer.',
    detail:'The graphics shader and the software renderer use the same day and night maps. On low-power devices a lookup table maps screen pixels to latitude and longitude.',demo:'earth'}
 ]
-
-
-

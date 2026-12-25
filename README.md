@@ -6,9 +6,13 @@ A portfolio you can read immediately or explore through a small space traveller.
 
 Choose **Classic view** (`#classic`) for a text-first profile with education, competencies, direct links and projects. The contact form validates a message and opens an email draft. It does not transmit or retain messages.
 
-Select **View projects** or scroll to **Selected work**. The **Minor** tab and `#lab` open Terrain lab, Moth and Globe renderer. On a phone, tap a row for its details, use the arrows to switch projects and choose **All projects** to return to the list.
+Select **View projects** or scroll to **Selected work**. The **More Projects** tab and `#lab` open Terrain lab, Moth and Globe renderer. On a phone, tap a row for its details, use the arrows to switch projects and choose **All projects** to return to the list.
 
-Use the arrows at the bottom of the home scene to cycle through six skies. Tap the black hole in **Event horizon** to pulse the disc. Switch to **Star globe** and tap the globe to rearrange its stars into a spiral galaxy. Both use Realistic for landings. Earthrise and Eclipse have their own landing art.
+New visits start on **Event Horizon**. Open the scene menu at the bottom to switch skies or hide the traveller. The selected sky is remembered. Tap the black hole to pulse the disc. Switch to **Star globe** and tap the globe to rearrange its stars into a spiral galaxy. Both use Realistic for landings. Earthrise and Eclipse have their own landing art.
+
+### Backend case study
+
+Open `#projects/orvyn` for an access-history design. The browser demo uses simulated data. The [Node.js and SQLite study](studies/orvyn/README.md) runs separately and includes five database tests. The shipped portfolio needs no database, account or backend service.
 
 ## Run locally
 
@@ -32,7 +36,7 @@ Run `npm run verify` for the tests and production build. Serve the contents of `
 | Landing artwork | [art/landforms.cpp](art/landforms.cpp) renders the default landscapes. [src/Landscape.jsx](src/Landscape.jsx) also retains the original Earthrise and Eclipse scenes. |
 | Habitat notes and wildlife | [src/ecology.js](src/ecology.js) and [src/Wildlife.jsx](src/Wildlife.jsx) |
 | Portal and atmospheric particles | [src/Journey.jsx](src/Journey.jsx), [engine/transit.h](engine/transit.h), [src/optics.js](src/optics.js) and [src/Transit.jsx](src/Transit.jsx) |
-| Typography and layout | [src/letters.js](src/letters.js), [src/cast.js](src/cast.js), [src/edition.css](src/edition.css), [src/style.css](src/style.css), [src/panels.css](src/panels.css), [src/cinema.css](src/cinema.css) [src/journey.css](src/journey.css) and [src/studio.css](src/studio.css) |
+| Typography and layout | [src/letters.js](src/letters.js), [src/cast.js](src/cast.js), [src/finish.css](src/finish.css), [src/edition.css](src/edition.css), [src/style.css](src/style.css), [src/panels.css](src/panels.css), [src/cinema.css](src/cinema.css) [src/journey.css](src/journey.css) and [src/studio.css](src/studio.css) |
 
 Running `python art/resume.py` regenerates the included one-page résumé. It uses ReportLab and the two Lato faces under `LATO_DIR`.
 
@@ -52,13 +56,13 @@ Compiled assets are checked in. Regular site edits need only Node.js.
 - `npm run engine` compiles [engine/sky.cpp](engine/sky.cpp) with Clang and wasm-ld. An optional `YOWASP` environment variable can point to the installed YoWASP Clang JavaScript bundle.
 - The optional image tools below use `@napi-rs/canvas`. Install it with `npm install --no-save --package-lock=false @napi-rs/canvas@0.1.100`.
 - With g++ and OpenMP installed, run `node tools/vista.mjs` for the title and sky, `node tools/landforms.mjs` for the 12 landing views with depth, and `node tools/landforms.mjs storms` for the two gas maps. The tools read the checked-in source maps and require no network access.
-- Run `node tools/vista.mjs horizon` to render the black hole from [art/horizon.cpp](art/horizon.cpp) with g++ and OpenMP. Run `node tools/covers.mjs` to regenerate the four original project covers from the local assets.
+- Run `node tools/vista.mjs horizon` to render the black hole from [art/horizon.cpp](art/horizon.cpp) with g++ and OpenMP. Run `magick public/cinema/horizon.webp -resize 1360x -quality 89 public/cinema/horizon-medium.webp` for the phone version. Run `node tools/covers.mjs` to regenerate the four original project covers from the local assets.
 - After changing the list of worlds, their textures or their silhouettes, regenerate the miniature atlas with `node tools/atlas.mjs`. Commit the new `public/maps/atlas.webp` alongside the changes. The site uses the checked-in atlas at runtime.
 - `npm run expedition` runs Blender 4.3 to rebuild the expedition character and its rendered poses. `npm run model` retains the earlier model generation workflow.
 
 ## Scope and credits
 
-This is an artistic journey. The 256 worlds use deterministic procedural variation across eight shape families and nine landing families, with 12 rendered views in Realistic mode. Flying generates more sectors populated from that catalogue. Orbital scales, twin rings and exoplanet appearances are imaginative. Landings on gas giants are cloud-level scenes.
+This is an artistic journey. The 256 worlds use deterministic procedural variation across eight shape families and nine landing families, with twelve reusable terrain views and seven selected landscapes in Realistic mode. Flying generates more sectors populated from that catalogue. Orbital scales, twin rings and exoplanet appearances are imaginative. Landings on gas giants are cloud-level scenes.
 
 The sky uses [NASA Deep Star Maps 2020](https://science.nasa.gov/svs/deep-star-maps-2020/). Planet surfaces use [Solar System Scope](https://www.solarsystemscope.com/textures/) maps adapted under CC BY 4.0. See [the full credits and licences](public/NOTICE.txt). The foreground illustrations and sound assets were made for this project.
 
