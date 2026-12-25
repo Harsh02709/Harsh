@@ -1,3 +1,5 @@
+import {mountKeys} from './depth'
+import {Summit} from './Summit'
 import {Inscription} from './Inscription'
 import {Sky} from './Sky'
 import React,{useState,useEffect,useRef,lazy,Suspense} from 'react'
@@ -23,6 +25,7 @@ import "./edition.css"
 import "./finish.css"
 import "./director.css"
 import "./touch.css"
+import "./opening.css"
 const part=name=>lazy(()=>import('./Explore').then(m=>({default:m[name]})))
 const Explorer=part('Explorer'), Catalog=part('Catalog')
 
@@ -52,10 +55,10 @@ function Hero({departing,launch,open,resume,view,changeArt,visible,toggleMoth}){
   const [jump,setJump]=useState(false)
   useEffect(()=>{if(!departing){setJump(false);return}const tm=setTimeout(()=>setJump(true),525);return()=>clearTimeout(tm)},[departing])
   return <main inert={departing} className={'scene hero '+(departing?'depart':'')}>
-    {view==='dawn'?<div className="sunrise"><img className="dawn" alt="" src="./field/dawn.webp" srcSet="./field/dawn-sm.webp 1040w, ./field/dawn.webp 1672w" sizes="100vw" fetchPriority="high" onError={e=>{e.currentTarget.hidden=true}}/><Sky horizon/></div>:view==='gravity'||view==='atlas'?<LiveSky key={view} mode={view}/>:<div key={view} className="hero-art"/>}
+    {view==='dawn'?<div className="sunrise"><img className="dawn" alt="" src="./field/dawn.webp" srcSet="./field/dawn-sm.webp 1040w, ./field/dawn.webp 1672w" sizes="100vw" fetchPriority="high" onError={e=>{e.currentTarget.hidden=true}}/><Sky horizon/></div>:view==='gravity'?<Summit visible={visible} launch={launch} departing={departing}/>:view==='atlas'?<LiveSky key={view} mode={view}/>:<div key={view} className="hero-art"/>}
     {view==='vista'&&<div className="embers" aria-hidden="true">{embers}</div>}
     <section className="hero-copy">
-      <div className="role">{person.focus} <span>— C++, Backend Systems &amp; Interactive 3D</span></div>
+      <div className="role">{person.focus}<span>C++ &amp; Backend Engineering</span></div>
       <Inscription/>
       <p>{person.intro}</p>
       <div className="group">
@@ -64,7 +67,7 @@ function Hero({departing,launch,open,resume,view,changeArt,visible,toggleMoth}){
       </div>
     </section>
 
-    {visible&&<div className="hero-model"><Moth key={view} air={light[view]} source={view==='dawn'?1:-1} wind={view==='moon'?0:view==='gravity'?1.6:.8} onClick={launch} label={'Enter space with '+companion.name} action={!departing?'idle':jump?'jump':'walk'}/></div>}
+    {visible&&view!=='gravity'&&<div className="hero-model"><Moth key={view} air={light[view]} source={view==='dawn'?1:-1} wind={view==='moon'?0:view==='gravity'?1.6:.8} onClick={launch} label={'Enter space with '+companion.name} action={!departing?'idle':jump?'jump':'walk'}/></div>}
     {resume}
     <Scenes visible={visible} toggleMoth={toggleMoth} view={view} styles={styles} changeArt={changeArt}/>
     <Clock/>
@@ -92,7 +95,7 @@ function Header({go,open,view,changeArt,scene,busy}){
  },[])
  const show=k=>{setMenu(false);setMode(false);open(k)}
  return <header inert={busy} ref={ref}>
-  <button className="logo" aria-label="Harsh Khatri home" onClick={()=>{setMode(false);setMenu(false);go('home',2)}}><img src="./mark.svg" alt="Harsh Khatri"/></button>
+  <button className="logo" aria-label="Harsh Khatri home" onClick={()=>{setMode(false);setMenu(false);go('home',2)}}>{scene==='home'?<span className="orbit-lockup"><svg viewBox="0 0 46 40" aria-hidden="true"><circle cx="23" cy="20" r="13"/><ellipse cx="23" cy="20" rx="23" ry="6" transform="rotate(-33 23 20)"/><circle cx="39.5" cy="6" r="3.5"/></svg>Orbit</span>:<img src="./mark.svg" alt="Harsh Khatri"/>}</button>
   <nav className={menu?'visible':''} aria-label="Portfolio">
     <button onClick={()=>show('projects')}>Projects</button>
     {scene==='home'&&<button onClick={()=>show('map')}>Star map</button>}
@@ -119,6 +122,7 @@ function soundtrack(state){
 }
 const entry=readRoute(location.hash,history.state)
 function App(){
+ useEffect(mountKeys,[])
  const [scene,setScene]=useState(entry.scene),[id,setId]=useState(entry.id),[page,setPage]=useState(entry.page)
  const [view,setView]=useState(()=>{
    if(read('art',false))return 'eclipse'

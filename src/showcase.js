@@ -3,7 +3,7 @@ import {person as profile} from './data.js'
 
 export const person={
   ...profile,
-  intro:'I work on backend systems and real-time graphics. I also built and published Intergalacto-1 on Steam.',
+  intro:'I build backend systems and interactive 3D worlds. I shipped my first game, Intergalacto-1, on Steam.',
   resumeLabel:'Résumé'
 }
 export const companion={ name:'Moth',model:'./expedition.glb',poster:'./poses/idle.webp', wistful:'./poses/wistful.webp', seated:'./poses/sit.webp', fly:'./poses/pilot.webp', walk:'./poses/walk.webp', stride:'./poses/stride.webp' }
