@@ -5,11 +5,12 @@ import {rng} from './worlds'
 
 // A separate layer keeps the landing illustrations untouched. Each flock has
 // a shared route, a depth per animal and a small independent wing cycle.
-export function Wildlife({world}){
+export function Wildlife({world,immersive}){
   const scene=useRef()
   const [open,toggle]=useState(false)
   const [name,description]=fieldNote(world.id)
   useEffect(()=>{
+    if(immersive)return
     const canvas=scene.current,ctx=canvas.getContext('2d')
     const motion=matchMedia('(prefers-reduced-motion: reduce)')
     const r=rng(world.seed)
@@ -75,9 +76,9 @@ export function Wildlife({world}){
     const ro=new ResizeObserver(update);ro.observe(canvas)
     motion.addEventListener('change',update)
     return ()=>{window.removeEventListener('pointermove',scatter);window.removeEventListener('pointerout',leave);cancelAnimationFrame(frame);ro.disconnect();motion.removeEventListener('change',update)}
-  },[world])
+  },[world,immersive])
   return <>
-    <canvas aria-hidden="true" className="air" ref={scene}/>
+    {!immersive&&<canvas aria-hidden="true" className="air" ref={scene}/>}
     <aside className="field-notes">
       <button aria-expanded={open} onClick={()=>toggle(!open)}><Leaf size={18}/>{name}<ChevronDown size={15}/></button>
       {open&&<p>{description}</p>}

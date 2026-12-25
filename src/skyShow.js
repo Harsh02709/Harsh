@@ -149,9 +149,11 @@ function build(root,event,assets,seed){
       lunar.position.set(-.53+t*.045,-.31+.59*Math.sin(.078*t),0)
       lunar.rotation.z=.21
       lunar.material.uniforms.sun.value.set(-.86,.54,.32).normalize()
-      craft.position.set((t-10)*.093,.46-.038*t,2.7+1.62*Math.sin(t*.145))
+      // Keep the relay below the upper chrome at first light. It crosses
+      // the terminator, silhouettes against the disc and clears the limb.
+      craft.position.set((t-11)*.108,.14-.024*t,1.49+.41*Math.sin(t*.145))
       craft.rotation.set(.23*Math.sin(t*.29)-.2,Math.cos(.33*t)*.59,.36*Math.cos(.22*t))
-      craft.scale.setScalar(.099)
+      craft.scale.setScalar(.171)
     }
   }
   if(event==='Twin transit'){
@@ -206,7 +208,16 @@ export function observatory(canvas,world,site){
     return cache[name]=map
   }
   const landscape=valley(scene,world,site,texture)
-  const {platform,u}=landscape
+  const {platform,u,life}=landscape
+  const point=e=>{
+    if(!life||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    life.pointer.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2)
+  }
+  const leave=()=>life?.pointer.set(9,9)
+  if(life){
+    window.addEventListener('pointermove',point)
+    window.addEventListener('pointerleave',leave)
+  }
   import('./lookout').then(async({lookout})=>{
     if(disposed)return
     actor=await lookout(platform,site)
@@ -266,6 +277,7 @@ export function observatory(canvas,world,site){
       root.visible=!!animate
       animate?.(t)
       u.timelapse.value=event==='Star trails'?t*.061:0
+      u.solar.value=event==='Eclipse'||event==='Solar flare'?0:1
       u.night.value=event in deepPasses?.94:event==='Meteor shower'||event==='Aurora'?.8:event==='Eclipse'?.95*Math.exp(-(((t-11)*.37)**2)):.08
       const flash=event==='Meteor shower'?Math.max(...[2.52,8.3,14.6,19.3].map(x=>Math.exp(-(((t-x)*4.8)**2)))):0
       u.flash.value=flash
@@ -283,6 +295,8 @@ export function observatory(canvas,world,site){
       return true
     },
     dispose(){
+      window.removeEventListener('pointermove',point)
+      window.removeEventListener('pointerleave',leave)
       disposed=true;release(scene);landscape.dispose();Object.values(cache).forEach(tex=>tex.dispose())
       renderer.dispose()
       if(!canvas.isConnected)renderer.forceContextLoss()

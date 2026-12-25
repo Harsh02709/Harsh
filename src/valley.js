@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {rng} from './worlds.js'
 import {cloudDeck,weather} from './weather'
+import {forest,inhabitants,skyIslands} from './grove.js'
 import {relief} from './horizon.js'
 
 const vertexShader=`
@@ -10,7 +11,8 @@ const vertexShader=`
     vec3 N=normal;
     #ifdef USE_INSTANCING
       v=instanceMatrix*v;
-      N=mat3(instanceMatrix)*N;
+      mat3 M=mat3(instanceMatrix);
+      N=M*(N/vec3(dot(M[0],M[0]),dot(M[1],M[1]),dot(M[2],M[2])));
     #endif
     p=(modelMatrix*v).xyz;
     n=mat3(modelMatrix)*N;
@@ -37,7 +39,7 @@ function atmosphere(scene,u,random){
     fragmentShader:`
       varying vec3 p;
       uniform sampler2D galaxy;
-      uniform float clock,offset,night,timelapse,air,flash;
+      uniform float clock,offset,night,timelapse,air,flash,solar;
       uniform vec3 high,sunset;
       void main(){
         vec3 d=normalize(p-cameraPosition);
@@ -53,6 +55,10 @@ function atmosphere(scene,u,random){
         sky+=high*air*.14*exp(-3.45*y);
         sky=mix(sky,haze*(.87+.21*band),min(.98,dusk*(1.05+band*.33))*(1.-night*.65));
         sky+=sunset*exp(-length(vec2(a+.26,3.2*(e-.12)))*5.7)*.72*(1.-night);
+        float radius=length(vec2(a+.29,e-.182));
+        float sun=exp(-3.1*radius)+.46*exp(-11.*radius);
+        sky+=vec3(1.,.46,.16)*sun*.48*(1.-night)*air;
+        sky+=vec3(1.,.93,.62)*(1.-smoothstep(.013,.017,radius))*(1.-night)*air*solar;
         sky+=vec3(.53,.71,1.)*flash*(.21+.5*dusk);
         gl_FragColor=vec4(sky,1.);
       }`
@@ -148,19 +154,29 @@ function stone(u,foreground=false){
         relief*=.72+fold*.82;
         float dist=length(p-cameraPosition);
         float face=clamp(dot(normal,normalize(vec3(-.87,.14,.19)))+.35*(relief-.68),0.,1.);
-        float cap=smoothstep(.32,.64,normal.y+min(.4,p.y*.023)+.22*relief-.39);
+        float windward=clamp(-.46*normal.x+.21*normal.z,-.4,.4);
+        float deposit=normal.y+min(.4,p.y*.023)+.35*relief-.45+.26*windward;
+        float cap=smoothstep(.36,.62,deposit);
+        float scree=smoothstep(.11,.35,deposit)*(1.-cap);
         vec3 rock=vec3(.042,.058,.076)+high*.074;
         rock*=.81+.27*smoothstep(.21,.62,fold+strata*.18);
         cap*=mix(.59,1.,frost);
-        vec3 albedo=mix(rock,snow*.61,cap);
+        vec3 albedo=mix(rock*(1.+scree*.34),snow*.76,cap);
+        float occlusion=.57+.43*smoothstep(.26,1.06,relief);
+        albedo*=occlusion;
         vec3 color=albedo*vec3(.19,.29,.39)*(.48+.65*relief);
         float summit=smoothstep(5.,19.,p.y+2.*strata);
         color+=albedo*face*(.22+.86*summit)*mix(vec3(.52,.71,.95),vec3(1.78,1.09,.84),summit)*relief;
-        color+=sunset*face*summit*(.15+cap*.26)*(1.-night);
+        color+=sunset*face*summit*(.16+cap*.31)*(1.-night);
+        float crest=smoothstep(.2,.9,normal.y)*smoothstep(8.,17.,p.y);
+        color+=vec3(1.,.62,.39)*crest*(.09+.14*face)*(1.-night);
         #ifdef LEDGE
           color=mix(rock,high*.2,cap)*relief;
           color+=vec3(.24,.36,.47)*face*relief*.29;
-          color+=frost*vec3(.14,.18,.23)*cap*relief;
+          float vein=texture2D(regolith,p.xz*vec2(.76,1.93)).r;
+          color*=.64+vein*.97;
+          color+=frost*vec3(.15,.2,.26)*cap*relief;
+          color+=sunset*.19*smoothstep(.79,1.,vein+.31*face)*cap*(1.-night);
           color+=heat*vec3(.65,.16,.023)*max(0.,1.-abs(normal.y))*relief;
         #else
           float fog=1.-exp(-mix(.00084,.0048,air)*dist);
@@ -188,32 +204,14 @@ function ranges(scene,world,site,u,random){
   scene.add(mountain)
   // Thin out the distant mesh and the reflected landscape on slow GPUs.
   // Sample the full-resolution normals so lighting survives a level change.
-  const low=new T.PlaneGeometry(1,1,104,66)
+  const low=new T.PlaneGeometry(1,1,156,66)
   const small=low.attributes
   for(let i=0;i<small.position.count;i++){
-    const source=Math.floor(i/105)*626+(i%105)*3
+    const source=Math.floor(i/157)*626+(i%157)*2
     small.position.copyAt(i,v,source)
     small.normal.copyAt(i,geom.attributes.normal,source)
   }
-  let trees
-  if(site.flora||world.id===2){
-    trees=new T.InstancedMesh(site.flora?new T.DodecahedronGeometry(1):new T.ConeGeometry(1,1,6),new T.MeshLambertMaterial({color:site.flora?0x195242:0x102a31,flatShading:true}),3300)
-    const p=new T.Object3D()
-    let count=0
-    for(let i=0;i<2000&&count<3298;i++){
-      const x=(random()-.5)*138,z=-random()*74-10
-      const y=height(x,z)
-      if(y<.09||y>7.5)continue
-      const scale=(.44+random()*1.05)*(site.flora?2:1)
-      for(let tip=0;tip<2;tip++){
-        const w=scale*(site.flora?.49:tip?.11:.17)
-        p.scale.set(w,scale*.77,w)
-        p.position.set(x,y+scale*(.29+.28*tip),z)
-        p.updateMatrix();trees.setMatrixAt(count++,p.matrix)
-      }
-    }
-    trees.count=count;trees.userData.full=count;scene.add(trees)
-  }
+  const trees=site.flora||world.id===2?forest(scene,site,u,height,world.seed):null
   const columns=site.terrain==='opal'||world.landing==='lava'||site.terrain==='ice'
   const rocks=new T.InstancedMesh(columns?new T.CylinderGeometry(.46,1,1,6):new T.DodecahedronGeometry(1,0),stone(u),136)
   const rock=new T.Object3D()
@@ -242,7 +240,7 @@ function reservoir(scene,u){
       varying vec3 p;
       uniform sampler2D mirror,regolith;
       uniform mat4 reflection;
-      uniform float clock,heat,biolume,ground,air,flash;
+      uniform float clock,heat,biolume,ground,air,flash,night;
       uniform vec3 impact;
       uniform vec3 haze,high,sunset;
       void main(){
@@ -263,7 +261,10 @@ function reservoir(scene,u){
         vec2 move=vec2(clock*.007,clock*.018);
         vec2 a=texture2D(regolith,p.xz*vec2(.008,.035)+move).rg-.45;
         vec2 b=texture2D(regolith,p.zx*vec2(.094,.021)-move).gb-.45;
-        float wave=a.r+b.r*.64+.13*sin(26.*p.z-clock*2.8+13.*a.x);
+        float swellA=sin(dot(p.xz,vec2(1.7,4.6))+clock*1.9);
+        float swellB=sin(dot(p.xz,vec2(-2.4,8.2))-clock*2.7+swellA*.74);
+        float wave=a.r+b.r*.51+.068*swellA+.055*swellB;
+        wave+=.095*sin(26.*p.z-clock*2.8+13.*a.x)*(1.-smoothstep(12.,58.,-p.z));
         float age=clock-impact.z;
         float radius=length(p.xz-impact.xy);
         float ripple=radius-2.45*age-.42;
@@ -274,7 +275,9 @@ function reservoir(scene,u){
         vec3 color=mix(deep,reflected*vec3(.71,.84,.97),.44+.45*pow(1.-up,2.));
         color+=haze*(.04+.11*wave);
         color+=vec3(.26,.62,.92)*swell*(.28+.21*cos(13.*ripple));
-        color+=sunset*exp(-abs(eye.x-.27+wave*.08)*15.)*smoothstep(.07,.42,wave)*.65;
+        float glint=exp(-abs(eye.x-.285+wave*.08)*22.)*(1.-night);
+        color+=sunset*glint*(.09+1.19*smoothstep(.02,.38,wave));
+        color+=vec3(1.,.83,.51)*glint*pow(max(0.,swellB*.49+.5),14.)*.69;
         color+=vec3(.06,.8,.92)*biolume*smoothstep(.16,.42,wave)*(.48+.42*sin(p.x*.7+p.z*.58+clock*.53));
         float fissure=1.-smoothstep(.009,.048,abs(a.r+.82*b.g+.11));
         color=mix(color,vec3(.09,.036,.026)+color*.31+vec3(1.2,.25,.018)*(.11+fissure+.52*smoothstep(.06,.4,wave)),heat);
@@ -295,7 +298,7 @@ export function valley(scene,world,site,texture){
   galaxy.wrapS=galaxy.wrapT=regolith.wrapS=regolith.wrapT=T.RepeatWrapping
   const dry=['mare','dunes','salt','tundra','basalt'].includes(site.terrain)
   const u={
-    ground:{value:Number(dry)},air:{value:Number(site.weather!=='Vacuum')},flash:{value:0},
+    solar:{value:1},ground:{value:Number(dry)},air:{value:Number(site.weather!=='Vacuum')},flash:{value:0},
     stoneMap:{value:texture('basalt')},clock:{value:0},offset:{value:random()*1.3},timelapse:{value:0},night:{value:0},px:{value:1},
     high:{value:high},sunset:{value:sunset},haze:{value:haze},snow:{value:snow},
     frost:{value:Number(site.ice)},heat:{value:Number(world.landing==='lava')},
@@ -306,6 +309,8 @@ export function valley(scene,world,site,texture){
   atmosphere(scene,u,random)
   const {mountain,geom,low,rocks,trees}=ranges(scene,world,site,u,random)
   if(site.weather!=='Vacuum')mist(scene,u,texture('cirrus'))
+  const life=inhabitants(scene,world,u)
+  const drift=world.id===20?skyIslands(scene,u,world.seed):null
   const lake=reservoir(scene,u)
   const sheets=site.weather!=='Vacuum'?cloudDeck(scene,u,texture('cirrus'),site):null
   const motes=weather(scene,u,site,random)
@@ -321,9 +326,9 @@ export function valley(scene,world,site,texture){
   shelf.geometry.computeVertexNormals();shelf.position.set(1.16,-.93,.3)
   platform.add(shelf);scene.add(platform)
   let last=-Infinity,prevMirror=-Infinity
-  return {platform,u,dry,dispose(){target.dispose();geom.dispose();low.dispose()},
+  return {platform,u,life,dry,dispose(){target.dispose();geom.dispose();low.dispose()},
     draw(renderer,camera,t,w,h,scale,refresh,quality){
-      u.clock.value=t;u.px.value=scale
+      u.clock.value=t;u.px.value=scale;drift?.(t)
       // Reflections use a smaller buffer and a bounded refresh rate.
       const ratio=Math.min(.44,(quality<.83?328:498)/Math.max(w,h))
       const tw=Math.round(w*ratio),th=Math.round(h*ratio)
@@ -356,7 +361,7 @@ export function valley(scene,world,site,texture){
         if(trees)trees.visible=true
         last=t
       }
-      if(trees)trees.count=Math.min(trees.userData.full,quality<.71?520:3300)
+      if(trees)trees.count=Math.min(trees.userData.full,quality<.71?380:1120)
       mountain.geometry=quality<.76?low:geom
       if(sheets)sheets.material.uniforms.samples.value=quality<.7?2:quality<.82?3:6
       renderer.render(scene,camera)
