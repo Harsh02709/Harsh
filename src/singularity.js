@@ -106,12 +106,15 @@ export function satellite(scene,map,u){
       void main(){
         vec3 N=normalize(n),V=normalize(eye);
         float h=texture2D(stone,tex).g;
-        float nl=dot(N,normalize(star));
+        vec2 d=vec2(.0022,0.);
+        vec2 relief=vec2(texture2D(stone,tex+d.xy).g-texture2D(stone,tex-d.xy).g,
+                         texture2D(stone,tex+d.yx).g-texture2D(stone,tex-d.yx).g);
+        float nl=dot(N,normalize(star))+.83*dot(relief,vec2(.91,-.48));
         float day=smoothstep(-.055,.07,nl)*pow(max(0.,nl),.53);
         float grazing=pow(max(0.,1.-dot(V,N)),3.);
         float rim=smoothstep(-.61,.22,nl)*grazing;
         vec3 c=vec3(.026,.04,.071)+h*vec3(.052,.07,.1);
-        c+=day*vec3(1.34,1.21,1.08)*(h*.98+.148);
+        c+=day*vec3(1.22,1.14,1.05)*(.95*h+.09);
         c+=vec3(.54,.72,1.)*.23*grazing+vec3(1.,.73,.5)*rim*.54;
         gl_FragColor=vec4(c,1.);
       }`

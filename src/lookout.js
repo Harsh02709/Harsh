@@ -1,3 +1,4 @@
+import {equip} from './outfit.js'
 import * as T from 'three'
 import {loadRig,clothTail,finish} from './puppet.js'
 
@@ -5,6 +6,7 @@ import {loadRig,clothTail,finish} from './puppet.js'
 export async function lookout(platform,site){
   const {scene:traveller}=await loadRig(true)
   const wind=site.wind||.16,flow=new T.Vector4(),blue=new T.Color('#acd3ff')
+  equip(traveller.getObjectByName('Coat'),false)
   const materials=new Set()
   traveller.traverse(n=>{if(n.material)materials.add(n.material)})
   materials.forEach(m=>finish(m,blue,flow))

@@ -45,7 +45,8 @@ export function finish(material,air,flow=new T.Vector4(0,0,0,0),gaze=new T.Vecto
     if(knit||cloth){
       shader.vertexShader='varying vec3 stitch;\n'+shader.vertexShader.replace(
         '#include <begin_vertex>', '#include <begin_vertex>\n stitch=position;')
-      shader.fragmentShader='varying vec3 stitch;\n'+shader.fragmentShader.replace(
+      shader.uniforms.fabricSky={value:air}
+      shader.fragmentShader='uniform vec3 fabricSky;\nvarying vec3 stitch;\n'+shader.fragmentShader.replace(
         '#include <roughnessmap_fragment>',`
           #include <roughnessmap_fragment>
           vec2 uvThread=vec2(stitch.x+.36*stitch.z,stitch.y-.42*stitch.z)*${knit?'175.':'239.'};
@@ -56,6 +57,8 @@ export function finish(material,air,flow=new T.Vector4(0,0,0,0),gaze=new T.Vecto
         `).replace('#include <emissivemap_fragment>',`
           #include <emissivemap_fragment>
           float nap=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.);
+          float backLight=smoothstep(-.24,.75,dot(normal,vec3(-.76,.58,-.31)));
+          totalEmissiveRadiance+=fabricSky*nap*backLight*${knit?'.48':'.265'};
           totalEmissiveRadiance+=sqrt(diffuseColor.rgb)*nap*nap*${knit?'.135':'.062'};
         `)
     }else if(hair){
@@ -87,7 +90,8 @@ export function finish(material,air,flow=new T.Vector4(0,0,0,0),gaze=new T.Vecto
           float vHair=dot(halfHair,tangentHair);
           float shine=.086*exp(-90.*pow(abs(vHair+.1),2.))+.054*exp(-36.*pow(abs(vHair-.24),2.));
           float edgeHair=1.-clamp(dot(normal,Vhair),0.,1.);
-          totalEmissiveRadiance+=planetLight*(shine+.085*edgeHair*edgeHair)*(.38+.62*max(0.,-normal.x));
+          totalEmissiveRadiance+=planetLight*(.7*shine+.28*edgeHair*edgeHair)*(.29+.71*max(0.,-normal.x));
+          totalEmissiveRadiance+=vec3(.17,.29,.45)*edgeHair*edgeHair*max(0.,normal.x);
         `)
     }else if(reflective){
       // A broad reflected sky and a narrow atmospheric edge in the eyes
@@ -107,7 +111,7 @@ export function finish(material,air,flow=new T.Vector4(0,0,0,0),gaze=new T.Vecto
         '#include <emissivemap_fragment>',`
           #include <emissivemap_fragment>
           float wrap=max(0.,(dot(normal,normalize(vec3(-.62,.58,.54)))+.52)/1.52);
-          totalEmissiveRadiance+=diffuseColor.rgb*vec3(.137,.066,.048)*wrap;
+          totalEmissiveRadiance+=diffuseColor.rgb*vec3(.205,.117,.081)*wrap;
           float graze=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.);
           totalEmissiveRadiance+=diffuseColor.rgb*vec3(.29,.095,.06)*graze*graze;
         `)

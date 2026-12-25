@@ -1,3 +1,5 @@
+import {equip} from './outfit'
+import {scree,silhouette} from './regolith'
 import * as T from 'three'
 import {aperture,blocking,divePose,elevations,station} from './composition'
 import {singularity,satellite} from './singularity'
@@ -14,6 +16,8 @@ function traveller(scene,u){
   function assign(root){
     const joint=n=>root.getObjectByName(n)
     const head=joint('Head'),coat=joint('Coat'),rest=coat.position.y
+    equip(coat,false)
+    root.traverse(n=>{if(n.isMesh)n.layers.enable(2)})
     const tail=['Ribbon','Lining'].map((name,i)=>clothTail(joint(name),i*.29,.39))
     const materials=new Set()
     root.traverse(n=>{if(n.material)materials.add(n.material)})
@@ -61,6 +65,7 @@ function traveller(scene,u){
 
 function highlands(scene,bytes,map,u,step){
   const {positions,uv,index}=elevations(bytes,step)
+  scree(scene,positions,step,u)
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(index)
@@ -70,15 +75,26 @@ function highlands(scene,bytes,map,u,step){
       void main(){p=position;st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`
       varying vec2 st;varying vec3 p;
-      uniform sampler2D albedo;
+      uniform sampler2D albedo,silhouette;
+      uniform mat4 castMatrix;
       uniform float flash,standing;
       void main(){
         vec3 color=texture2D(albedo,st).rgb;
         vec2 foot=p.xz-vec2(0.,-6.);
-        vec2 shade=mat2(.89,-.456,.456,.89)*foot;
-        float castShadow=exp(-dot(shade*vec2(7.3,1.55),shade*vec2(7.3,1.55)))*smoothstep(-.09,.18,shade.y);
-        float contact=exp(-dot(foot,foot)*62.);
-        color*=1.-standing*clamp(.82*contact+.72*castShadow,0.,.94);
+        vec2 shadow=(castMatrix*vec4(p,1.)).xy*.5+.5;
+        if(max(abs(shadow.x-.5),abs(shadow.y-.5))<.5&&foot.y>-.2){
+          // Increase penumbra with distance along the ground.
+          float r=.002+.005*max(0.,foot.y);
+          vec2 d=vec2(r,.41*r),e=vec2(-d.y,d.x);
+          float shade=texture2D(silhouette,shadow+d).r+texture2D(silhouette,shadow-d).r
+                     +texture2D(silhouette,shadow+e).r+texture2D(silhouette,shadow-e).r;
+          float contact=exp(-dot(foot,foot)*48.);
+          color*=1.-standing*clamp(.75*contact+.178*shade,0.,.94);
+        }
+        // Cool shadow fill and warm facets facing the photon ring.
+        vec3 slope=normalize(cross(dFdx(p),dFdy(p)));
+        float lit=max(0.,dot(slope,vec3(-.4,.5,-.77)));
+        color+=vec3(.12,.071,.032)*lit*sqrt(color.r)+vec3(.008,.015,.03)*(1.-lit);
         float rim=exp(-abs(p.x/p.z)*2.6);
         float air=smoothstep(12.,178.,-p.z);
         color+=vec3(.069,.087,.133)*air+vec3(.26,.117,.051)*air*rim;
@@ -136,11 +152,12 @@ export async function summit(canvas,state,reveal,poster,motion){
   const u={clock:{value:0},pulse:{value:1},extent:{value:new T.Vector2()},pole:{value:new T.Vector2()},
     sway:{value:new T.Vector2()},radius:{value:1},approach:{value:0},flash:{value:0},standing:{value:1}}
   singularity(scene,disk,galaxy,u)
+  const cast=silhouette(renderer,scene,u,soft)
   highlands(scene,bytes,map,u,small||soft?2:1)
   const body=satellite(scene,moon,u),scatter=fragments(scene)
-  const key=new T.DirectionalLight(0xffdbb8,2.23),rim=new T.DirectionalLight(0xffad61,7.85)
+  const key=new T.DirectionalLight(0xffe8ce,2.23),rim=new T.DirectionalLight(0xffad61,7.85)
   key.position.set(-3,4,2);rim.position.set(-2,1.66,-4)
-  scene.add(key,rim,new T.HemisphereLight(0xcde0ff,0x99765b,1.41))
+  scene.add(key,rim,new T.HemisphereLight(0xcde0ff,0x99765b,1.79))
   const assign=traveller(scene,u)
   let dead=false,actor,lost=false,frame=0,last=0,active=true,quality=1,f,w,h,first=false
   loadRig(small||soft).then(({scene:model})=>{if(!dead)actor=assign(model)}).catch(()=>{})
@@ -186,10 +203,11 @@ export async function summit(canvas,state,reveal,poster,motion){
     const screenX=f.axis+(f.portrait?-.342:.177)+Math.sin(t*.037)*.021
     const screenY=f.focus+(f.portrait?.094:.161)+.019*Math.cos(t*.061)
     body.position.set((screenX-f.anchor)*aperture*d*w/h,(f.foot-.218/aperture-screenY)*aperture*d,-d)
-    body.rotation.set(.31,t*.026,-.29);body.scale.setScalar(.043*aperture*d*(f.portrait?.59:.86))
+    body.rotation.set(.31,t*.026,-.29);body.scale.setScalar(.052*aperture*d*(f.portrait?.59:.86))
     body.material.uniforms.star.value.set(-.94,.54,-.63)
-    key.intensity=2.98+.41*flash;rim.intensity=6.8+5.3*flash+.23*Math.sin(.59*t)
+    key.intensity=3.36+.41*flash;rim.intensity=6.8+5.3*flash+.23*Math.sin(.59*t)
     actor?.(t,dt,state,f,h,pose);scatter(t,launch)
+    cast.update(t,launch)
     renderer.render(scene,camera)
     recordFrame(canvas,renderer.info.render,ms)
     if(first!==!!actor||!canvas.dataset.live){
@@ -209,7 +227,7 @@ export async function summit(canvas,state,reveal,poster,motion){
     canvas.removeEventListener('webglcontextlost',off);canvas.removeEventListener('webglcontextrestored',on)
     scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose()})
     for(const tex of [disk,map,galaxy,moon])tex.dispose()
-    renderer.dispose();delete canvas.dataset.live
+    cast.dispose();renderer.dispose();delete canvas.dataset.live
     if(!canvas.isConnected)renderer.forceContextLoss()
   }
 }

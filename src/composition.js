@@ -5,12 +5,12 @@ export const depthAt=v=>3.15*Math.exp(4.65*v)
 export function blocking(w,h){
   const portrait=w<=760&&h>w
   const short=portrait&&h<695
-  const foot=portrait?(short?.477:.525):.803
+  const foot=portrait?(short?.477:.529):.816
   const anchor=portrait?.715:.746
   const disc=portrait?Math.min(w*1.52,h*(short?.512:.584)):Math.min(.815*w,1.125*h)
   const axis=portrait?.486:.717
-  const focus=portrait?(short?.263:.28):.359
-  const size=h*(portrait?.142:.212)
+  const focus=portrait?(short?.263:.274):.343
+  const size=h*(portrait?.161:.248)
   return {portrait,foot,anchor,disc,axis,focus,size}
 }
 // Reconstruct the polar grid from the two-byte, little-endian displacement.
