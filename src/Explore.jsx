@@ -9,6 +9,7 @@ import {sphere} from './planet'
 import {position,atlasURL} from './atlas.js'
 import {habitats,fieldNote} from './ecology.js'
 import {flight} from './flight'
+import {flyby} from './flyby.js'
 import {flightAssets} from './flightAssets'
 import {walkerPath,bodies} from './geometry'
 import {Moth} from './Moth'
@@ -109,9 +110,11 @@ export function Globe({world,jump,busy,art,go,land,landing,showMap}){
 }
 export function Flight({world,jump,busy,approach,showMap,art}){
  const canvas=useRef(),stick=useRef(),layer=useRef(),pilot=useRef(),steering=useRef({})
- const [info,setInfo]=useState([world.id,0]),[reset,resetView]=useState(0)
+ const [tracking,track]=useState(false)
+ const [info,setInfo]=useState([null,0]),[reset,resetView]=useState(0)
  useEffect(()=>{
-   steering.current={pilot:pilot.current,bank:0,pitch:0,boost:false}
+   track(false)
+   steering.current={track,pilot:pilot.current,bank:0,pitch:0,boost:false}
    return flight(canvas.current,stick.current,approach,
      (id,d)=>setInfo(prev=>prev[0]===id&&prev[1]===d?prev:[id,d]),world.id,art,layer.current,steering)
  },[world.id,reset,art])
@@ -127,6 +130,14 @@ export function Flight({world,jump,busy,approach,showMap,art}){
    <span className="reticle"/>
    <Inspector world={world} flying/>
    <div className="flight-actions">
+     <button className="ghost flyby" aria-pressed={tracking} disabled={info[0]==null&&!tracking} onClick={()=>{
+       const s=steering.current
+       const target=s.targets?.find(p=>p.id===info[0])
+       if(!s.path&&(!target||!s.pose))return
+       s.path=s.path?null:flyby(s.pose,target)
+       s.elapsed=0
+       track(!!s.path)
+     }}><Navigation/>{tracking?'Take over':'Fly by'}</button>
      <button className="ghost" onClick={showMap}><Orbit/>Star map</button>
      <button className="ghost jump-flight" onClick={jump}><Eclipse/>Wormhole</button>
      <button className="round" aria-label="Reset flight" title="Reset flight" onClick={()=>resetView(reset+1)}><RotateCcw/></button>

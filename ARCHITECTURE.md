@@ -63,3 +63,7 @@ Keep search labels and technical claims in sync with the project data. A new wor
 An isolated stall does not change resolution. Two consecutive frames over 150 ms reduce it immediately. Four or more slow frames can trigger a drop after 320 ms. Recovery still needs three fast windows. Software WebGL starts with a smaller buffer and a lighter mesh budget. The observatory refreshes the lake reflection at a lower rate and skips subpixel trees in that pass.
 
 The distance rig retains the facial morphs, articulated joints, vertex colours and cloth. Blender reduces the fibre count and radial segments at authoring time before baking occlusion. Regenerate it after editing Moth with `MOTH_DISTANCE=1 npm run expedition`. Small canvases, mobile or software summits and the lookout use it. The full model remains the fallback if loading the smaller file fails.
+
+## Flight camera
+
+The WebGL flight sky uses a world-space ray for the panorama, a spherical catalogue of 12,200 stars and an instanced volume of nearby grains. The pilot, sky and planets share the same yaw and pitch axes. Projected atlas cells, labels and hit testing stay on the transparent Canvas layer above the meshes. On a lost flight context the Canvas layer takes over the panorama and objects. The guided camera follows an arc about the chosen sector position with eased radial motion. Surface longitude, pitch and the incident light respond to the changing vantage point. Ring fragments occupy the same density bands and use the same angular velocities as the fine ice grains.

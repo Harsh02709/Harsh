@@ -30,6 +30,8 @@ void main(){
   float c=cos(pitch),s=sin(pitch);
   vec2 st=vec2(.5+spin+atan(p.x,p.z*c-p.y*s)/(2.*pi),.5+asin(clamp(p.y*c+p.z*s,-1.,1.))/pi);
   vec3 base=texture2D(dayMap,st).rgb;
+  // Linear-light ocean absorption. Keep high-albedo ice and coastlines intact.
+  float ocean=0.;
   if(mixLevel<1.)base=mix(texture2D(previousDay,st).rgb,base,mixLevel);
   float rough=.89,cloud=0.,shadow=1.;
   if(detailed){
@@ -39,13 +41,15 @@ void main(){
     vec2 slope=detail.rg*2.-1.;
     if(reliefOn)n=normalize(n+east*slope.x+north*slope.y);
     rough=detail.b;
+    ocean=sea?1.-smoothstep(.2,.68,rough):0.;
+    base=mix(base,base*vec3(.48,.73,.78)+vec3(.002,.033,.047),ocean*.89);
     if(sea&&cloudsOn){
       vec2 air=st+vec2(weather,0.);
       cloud=materialAt(air).a;
       vec2 offset=vec2(dot(sun,east),dot(sun,north))*.0033/max(.36,mu);
       float umbra=materialAt(air+offset).a;
       float penumbra=materialAt(air+offset*.69).a;
-      shadow-=.44*umbra+.16*penumbra;
+      shadow-=.53*umbra+.17*penumbra;
     }
   }
   if(moon)base=vec3(dot(base,vec3(.31,.49,.2)));
@@ -84,13 +88,13 @@ void main(){
     float F=.021+.979*pow(1.-max(dot(view,halfway),0.),5.);
     float k=.14;
     float G=nv/(nv*(1.-k)+k)*max(.0,mu)/(max(.0,mu)*(1.-k)+k);
-    radiance+=vec3(1.,.91,.73)*F*D*G/(4.*nv)*daylight*(1.-smoothstep(.22,.64,rough))*shadow;
+    radiance+=vec3(1.25,1.18,1.06)*F*D*G/(4.*nv)*daylight*(1.-smoothstep(.22,.64,rough))*shadow;
   }
   // Optical path length rises near the limb. RGB coefficients weight the
   // shorter wavelengths more, with a warmer twilight band at the terminator.
-  float path=1./sqrt(.018+pow(1.-edge,2.));
+  float path=inversesqrt(.006+(1.-edge)*(1.-edge));
   float visibility=smoothstep(-.22,.43,mu);
-  vec3 optical=vec3(.014,.029,.066)*density*path;
+  vec3 optical=vec3(.018,.048,.108)*density*path;
   vec3 trans=exp(-optical);
   vec3 scatter=mix(tint*tint,vec3(.21,.45,.98),sea?.55:.05)*visibility;
   // Single-scatter phase terms. The Mie lobe is concentrated near the sun.
@@ -99,7 +103,12 @@ void main(){
   float mie=(1.-.72*.72)/pow(1.+.72*.72-1.44*cosTheta,1.5);
   vec3 haze=scatter*rayleigh+vec3(.54,.39,.23)*mie*visibility*.19;
   radiance=radiance*trans+haze*(1.-trans)*(.14+1.34*edge*edge);
-  radiance+=vec3(.31,.09,.025)*density*exp(-abs(mu)*24.)*pow(edge,3.);
+  // Low sunlight traverses the longest air column. Extinguish blue
+  // wavelengths first, then add the narrow high-altitude scattering band.
+  float dusk=exp(-abs(mu)*18.)*density;
+  radiance*=vec3(1.,1.-.32*dusk,1.-.58*dusk);
+  radiance+=vec3(.38,.083,.012)*dusk*edge*edge*edge;
+  radiance+=density*visibility*pow(edge,9.)*mix(.36*tint,vec3(.38,.78,1.55),sea?.83:.12);
   if(ink)radiance+=tint*pow(edge,7.);
   gl_FragColor=vec4(film(radiance+vec3(.0009,.0012,.0025)),1.);
 }`
@@ -137,9 +146,12 @@ void main(){
   vec2 uv=vec2(.5+spin+weather+atan(p.x,p.z*c-p.y*s)/6.2831853,
     .5+asin(clamp(p.y*c+p.z*s,-1.,1.))/3.14159265);
   float tau=materialAt(uv).a;
-  float alpha=1.-exp(-2.1*tau*tau/max(.46,n.z));
+  float alpha=1.-exp(-2.65*tau*tau/max(.39,n.z));
+  float slope=clamp(dot(vec2(dFdx(tau),dFdy(tau)),keyLight.xy),-.28,.28);
   float mu=dot(n,keyLight);
   vec3 warmth=mix(vec3(1.,.61,.34),vec3(.95,.985,1.),smoothstep(-.036,.19,mu));
   vec3 white=vec3(.032,.05,.086)+warmth*pow(clamp((mu+.085)*1.65,0.,1.),.53)*.91;
+  white*=1.+.54*slope;
+  white=mix(white,vec3(.48,.76,1.),.4*pow(1.-max(0.,n.z),3.)*smoothstep(-.14,.26,mu));
   gl_FragColor=vec4(white,alpha);
 }`

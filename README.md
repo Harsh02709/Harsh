@@ -71,3 +71,9 @@ This is an artistic journey. The 256 worlds use deterministic procedural variati
 The sky uses [NASA Deep Star Maps 2020](https://science.nasa.gov/svs/deep-star-maps-2020/). Planet surfaces use [Solar System Scope](https://www.solarsystemscope.com/textures/) maps adapted under CC BY 4.0. See [the full credits and licences](public/NOTICE.txt). The foreground illustrations and sound assets were made for this project.
 
 See [the implementation notes](ARCHITECTURE.md) for the rendering paths and [the release checklist](ROADMAP.md) for follow-up work.
+
+### Guided flybys and rendering detail
+
+In Free flight, choose **Fly by** to bank around the current target. Select **Take over**, drag the sky or use thrust or steering to resume manual control from that point. Guided motion is hidden under reduced motion. Ring flight now has individually tumbling fragments in the gaps between the fine grains.
+
+Open the renderer inspector with **I** to see the largest visible material map separately from the render resolution. Flight and orbit start with a small material and refine it up to 2048 × 1024 using a worker. The renderer blends the terrain, clouds, shadows, lights and companion together. Data Saver keeps the small map.

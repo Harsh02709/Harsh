@@ -80,16 +80,17 @@ function sunlight(){
   return sun
 }
 export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
-  const ctx=canvas.getContext('2d',{alpha:false}),keys=new Set()
+  const ctx=canvas.getContext('2d'),keys=new Set()
   const rand=rng(worlds[start].seed),sun=sunlight()
   const dots=Array.from({length:368},()=>[rand()*900-450,rand()*900-450,rand()*900-450,rand()])
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const gl=layer.getContext('webgl2',{alpha:true,antialias:false})
-  const adapt=governor(.6,softwareGL(gl)?.75:1)
+  const adapt=governor(.68,softwareGL(gl)?.79:1)
   let quality=adapt(0)
   let w,h,pixel,focus,old=0,raf,yaw=0,pitch=0,forward=0,side=0,frame=0,time=0
   let lift=0,rudder=0,lastTarget=null
   let capture,drag,found=[],target=start,joystick=[0,0],ux=0,uy=0,uz=0,bank=0,turn=0,manual=false
+  const arrivals=new Map()
   let lastSector='',cluster=[],ended=false,view,assets
   const captureOrbit=e=>{capture=e.detail}
   canvas.addEventListener('capture-orbit',captureOrbit)
@@ -113,7 +114,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   }
   resize()
   if(gl){
-    import('./system.js').then(m=>{if(!ended)ready(m.flightView(layer,art))}).catch(()=>ready(null))
+    import('./system.js').then(m=>{if(!ended)ready(m.flightView(layer,art,sky))}).catch(()=>ready(null))
   }else ready(null)
   const offset=x=>((x+450)%900+900)%900-450
   const keydown=e=>{
@@ -162,7 +163,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     if(document.hidden||w<1||h<1||document.querySelector('dialog[open],header [aria-expanded=true]')){blur();old=0;return}
     const nextQuality=adapt(old?ms-old:0)
     if(quality!==nextQuality){quality=nextQuality;resize()}
-    const dt=Math.min(.05,(ms-old)*.001);old=ms
+    const dt=old?Math.min(.09,(ms-old)*.001):.016;old=ms
 
     // Keep drawing under the fading wormhole. Resizing clears both canvases,
     // and the worker can return the first detailed body during that fade.
@@ -179,6 +180,22 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     const rotate=clamp(input('ArrowRight','ArrowLeft')+rudder,-1,1)
     yaw+=dt*1.36*rotate
     pitch=clamp(pitch+dt*1.36*input('ArrowUp','ArrowDown'),-1.48,1.48)
+    const guide=steering.current
+    let pathSpeed=0,pathBank=0
+    if(guide.path){
+      if(keys.size||drag||stick.classList.contains('held')||boost||paused){
+        guide.path=null;guide.track(false)
+      }else{
+        manual=true
+        const pose=guide.path(guide.elapsed)
+        guide.elapsed+=Math.min(.1,dt)
+        pathSpeed=Math.hypot(ux-pose.x,uy-pose.y,uz-pose.z)/Math.max(.001,dt)
+        ux=pose.x;uy=pose.y;uz=pose.z
+        yaw=pose.yaw;pitch=pose.pitch;pathBank=pose.bank
+        forward=side=lift=rudder=0
+        if(pose.done){guide.path=null;guide.track(false)}
+      }
+    }
     const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch)
     const drift=paused||manual||reduced.matches?0:50*Math.exp(-time*.92)
     const vz=forward+drift,vx=side,vy=lift
@@ -188,10 +205,10 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
       uy+=dt*(vz*sp+vy*cp)
       uz+=dt*((vz*cp-vy*sp)*cy-vx*sy)
     }
-    const velocity=Math.hypot(vz,vx,vy)
+    const velocity=pathSpeed+Math.hypot(vz,vx,vy)
     turn*=Math.exp(-6*dt)
-    bank=approach(bank,clamp(.005*side+.88*rotate+turn,-1,1),dt)
-    const guide=steering.current
+    bank=approach(bank,clamp(pathBank+.005*side+.88*rotate+turn,-1,1),dt)
+    guide.pose={x:ux,y:uy,z:uz,yaw,pitch}
     guide.bank=bank;guide.pitch=clamp(pitch*.65+vy/220-vz/680,-1.1,1.1);guide.thrust=Math.min(1,velocity/220)
     motionAudio(bank,guide.thrust)
     if(reduced.matches){
@@ -206,22 +223,25 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
       if(D<1)return null
       return [w*.5+focus*(cy*x-sy*z)/D,h*.5-focus*(cp*y-sp*d)/D,D]
     }
-    ctx.fillStyle=art?'#10071a':'#02040d';ctx.fillRect(0,0,w,h)
-    if(sky.naturalWidth){
-      const tile=Math.max(w*2.48,h*3.5)
-      const bearing=start===2?0:(worlds[start].seed%37)/37
-      const left=-(.5+((yaw/tau+bearing)%1+1)%1)*tile+w*.5
-      const top=h*.5-tile*.25+pitch*tile*.068
-      ctx.globalAlpha=art?.49:.69
-      for(let j=0;j<=1;j++)ctx.drawImage(sky,left+j*tile,top,tile,tile*.5)
-      ctx.globalAlpha=1
-    }
-    // A distant reference star follows the sky. The system key remains
-    // outside the initial field of view, behind and to the left of the pilot.
-    const light=project(-248,w<h?393:277,1000)
-    if(light){
-      const s=focus*.135
-      ctx.globalCompositeOperation='screen';ctx.drawImage(sun,light[0]-s,light[1]-s,2*s,2*s);ctx.globalCompositeOperation='source-over'
+    if(view)ctx.clearRect(0,0,w,h)
+    else{
+      ctx.fillStyle=art?'#10071a':'#02040d';ctx.fillRect(0,0,w,h)
+      if(sky.naturalWidth){
+        const tile=Math.max(w*2.48,h*3.5)
+        const bearing=start===2?0:(worlds[start].seed%37)/37
+        const left=-(.5+((yaw/tau+bearing)%1+1)%1)*tile+w*.5
+        const top=h*.5-tile*.25+pitch*tile*.068
+        ctx.globalAlpha=art?.49:.69
+        for(let j=0;j<=1;j++)ctx.drawImage(sky,left+j*tile,top,tile,tile*.5)
+        ctx.globalAlpha=1
+      }
+      // A distant reference star follows the sky. The system key remains
+      // outside the initial field of view, behind and to the left of the pilot.
+      const light=project(-248,w<h?393:277,1000)
+      if(light){
+        const s=focus*.135
+        ctx.globalCompositeOperation='screen';ctx.drawImage(sun,light[0]-s,light[1]-s,2*s,2*s);ctx.globalCompositeOperation='source-over'
+      }
     }
     const X=Math.round(ux/sectorSize),Y=Math.round(uy/sectorSize),Z=Math.round(uz/sectorSize)
     const key=[X,Y,Z].join()
@@ -235,7 +255,9 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
       if(!pt)continue
       const [x,y,d]=pt,R=projectedRadius(r,d,focus)
       if(x< -1.2*R||x>w+1.2*R||y< -1.2*R||y>h+1.2*R||d>3400||R<focus*.015)continue
-      found.push({x,y,r:R,d,id,radius:r})
+      found.push({x,y,r:R,d,id,radius:r,centre:[a,b,c],
+        phase:(Math.atan2(a-ux,c-uz)-Math.atan2(a,c))/tau,
+        elevation:Math.atan2(b-uy,Math.hypot(a-ux,c-uz))-Math.atan2(b,Math.hypot(a,c))})
     }
     found=sightlines(found,focus)
     if(capture){
@@ -271,7 +293,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
       const {x,y,r,d,id,gpu,fade}=found[j]
       const t=r*1.2
       ctx.globalAlpha=fade*clamp((3400-d)/1100,0,1)
-      if(r>45&&worlds[id].kind!=='lunar'){
+      if(!gpu&&r>45&&worlds[id].kind!=='lunar'){
         const glow=ctx.createRadialGradient(x,y,r*.986,x,y,r*1.11)
         glow.addColorStop(0,(id===2?'#469aff':worlds[id].sky)+'40')
         glow.addColorStop(1,'#060a1700')
@@ -279,7 +301,13 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
           ctx.fillStyle=glow;ctx.fillRect(x-r*1.14,y-r*1.14,r*2.28,r*2.28)
         }
       }
-      if(gpu)continue
+      if(gpu){
+        // The atlas remains in front until the first real mesh is ready.
+        if(!arrivals.has(id))arrivals.set(id,ms)
+        const reveal=smooth(clamp((ms-arrivals.get(id))/330,0,1))
+        if(reduced.matches||reveal===1)continue
+        ctx.globalAlpha*=1-reveal
+      }else arrivals.delete(id)
       const tile=assets?.tile(id)
       if(tile)ctx.drawImage(tile,x-t,y-t,2*t,2*t)
       else if(atlas.naturalWidth){
@@ -290,9 +318,10 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     ctx.globalAlpha=1
     // Rotate the world-space key into the camera frame once for all materials.
     const forwardSun=-.87*sy-.29*cy
-    view?.draw(found,w,h,focus,reduced.matches?0:time,[-.87*cy+.29*sy,.47*cp-forwardSun*sp,-forwardSun*cp-.47*sp])
+    view?.draw(found,w,h,focus,reduced.matches?0:time,[-.87*cy+.29*sy,.47*cp-forwardSun*sp,-forwardSun*cp-.47*sp],
+      {yaw,pitch,ux,uy,uz,speed:velocity,pixel,still:reduced.matches,offset:start===2?0:(worlds[start].seed%37)/37})
     // Foreground ice crystals have finite exposure. No rock sprites.
-    if(!reduced.matches){
+    if(!view&&!reduced.matches){
       const dx=vx*focus*.024,dy=vy*focus*.024
       ctx.lineWidth=1.05
       for(const [x,y,z,l] of dots){
@@ -313,6 +342,10 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
       ctx.fillStyle=label.id===target?'#fff':'#d1d9e5';ctx.globalAlpha=label.opacity
       ctx.font=(label.id===target?'650 15px':'500 14px')+' Manrope, sans-serif'
       ctx.fillText(worlds[label.id].name,label.x,label.y)
+      if(label.id!==target){
+        ctx.fillStyle='#ffc296'
+        ctx.fillRect(label.x-1.5,label.y+6,3,3)
+      }
     }
     ctx.restore()
     guide.targets=found
@@ -323,9 +356,17 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     const close=found.find(p=>p.fade>.1&&p.d<p.radius*1.23&&Math.hypot(p.x-w/2,p.y-h/2)<focus*.82)
     if(close&&forward>29&&throttle>0&&!paused)navigate(close.id,close)
   }
+  function lose(){
+    if(ended)return
+    assets?.dispose()
+    layer.hidden=true
+    ready(null)
+  }
+  layer.hidden=false
+  layer.addEventListener('webglcontextlost',lose)
   const ro=new ResizeObserver(resize);ro.observe(canvas);raf=requestAnimationFrame(draw)
   window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',blur);document.addEventListener('visibilitychange',blur)
-  return ()=>{ended=true;assets?.dispose();cancelAnimationFrame(raf);ro.disconnect();window.removeEventListener('keydown',keydown)
+  return ()=>{ended=true;layer.removeEventListener('webglcontextlost',lose);assets?.dispose();cancelAnimationFrame(raf);ro.disconnect();window.removeEventListener('keydown',keydown)
     window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur)
     canvas.removeEventListener('capture-orbit',captureOrbit)
     canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=null
@@ -343,7 +384,7 @@ export function flightLabels(nearFirst,target,width,height){
     if(result.length>=max)break
     if(p.fade<.1)continue
     const primary=p.id===target
-    if(!primary&&(p.d>310||p.r<9))continue
+    if(!primary&&(p.d>1180||p.r<(p.d<310?9:25)))continue
     const x=p.x
     let y=p.y-p.r-12
     const half=worlds[p.id].name.length*4.8+12
@@ -353,7 +394,7 @@ export function flightLabels(nearFirst,target,width,height){
     if(!primary&&Math.abs(x-width/2)<half+52&&y>height*.42)continue
     if(result.some(q=>p.id===q.id||Math.abs(y-q.y)<35&&Math.abs(x-q.x)<q.half+half))continue
     if(overlaps())continue
-    result.push({x,y,id:p.id,half,opacity:primary?1:clamp((310-p.d)/125,.04,.78)})
+    result.push({x,y,id:p.id,half,opacity:primary?1:clamp((1180-p.d)/220,.04,.84)})
   }
   return result
 }

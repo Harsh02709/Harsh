@@ -33,13 +33,56 @@ function grains(seed,outer,profile){
   particles.frustumCulled=false
   return particles
 }
+// The larger chunks share the dust's density profile and angular law.
+// Each tumbles about its own centre. The orbital gaps remain navigable.
+function fragments(seed,outer,profile,time){
+  const rand=rng(seed^9381),offsets=[]
+  for(let i=0;i<2100;i++){
+    const u=rand()
+    if(Math.abs(u-.634)<.008||Math.abs(u-.845)<.006||profile[4*Math.floor(u*1024)+3]<rand()*235)continue
+    offsets.push(1.08+u*(outer-1.08),rand()*6.283,(rand()-.5)*.091,.0008+.0051*rand()**4)
+  }
+  const base=new T.IcosahedronGeometry(1,0)
+  const geometry=new T.InstancedBufferGeometry()
+  geometry.setAttribute('position',base.attributes.position)
+  geometry.setAttribute('normal',base.attributes.normal)
+  geometry.setAttribute('orbit',new T.InstancedBufferAttribute(new Float32Array(offsets),4))
+  geometry.instanceCount=offsets.length/4
+  const material=new T.ShaderMaterial({
+    uniforms:{time},
+    vertexShader:`
+      attribute vec4 orbit;
+      uniform float time;
+      varying vec3 lit;
+      void main(){
+        float r=orbit.x,a=orbit.y+time*.23*inversesqrt(r*r*r);
+        vec3 centre=vec3(cos(a)*r,sin(a)*r,orbit.z);
+        float theta=orbit.y*18.+(.38+orbit.w*110.)*time;
+        mat2 spin=mat2(cos(theta),sin(theta),-sin(theta),cos(theta));
+        vec3 p=position*vec3(1.,.56,.83);
+        p*=.91+.19*sin(dot(position,vec3(21.,13.,7.))+orbit.y*43.);
+        p.xz=spin*p.xz;
+        vec3 n=normalize(normal/vec3(1.,.56,.83));
+        n.xz=spin*n.xz;
+        float light=max(0.,dot(n,normalize(vec3(-.85,.43,.37))));
+        vec4 eye=modelViewMatrix*vec4(centre+p*orbit.w,1.);
+        gl_Position=projectionMatrix*eye;
+        lit=(vec3(.11,.15,.21)+vec3(.86,.81,.71)*light)*(.72+.21*cos(orbit.y*37.));
+      }`,
+    fragmentShader:`varying vec3 lit;void main(){gl_FragColor=vec4(lit,1.);}`
+  })
+  const ice=new T.Mesh(geometry,material)
+  ice.frustumCulled=false
+  return ice
+}
+
 export function mountBelt(canvas,world,art,maps,input){
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true}),scene=new T.Scene()
   const system=buildSystem(world,maps,art),body=system.parts[0],disc=body.disc
   if(!disc){system.dispose();renderer.dispose();throw Error('Missing ring profile')}
   scene.add(system.root)
   const ice=grains(world.seed,body.b.ring,maps.profile)
-  disc.add(ice)
+  disc.add(ice,fragments(world.seed,body.b.ring,maps.profile,ice.material.uniforms.time))
   const cam=new T.PerspectiveCamera(68,1,.0012,30)
   const eye=new T.Vector3(),look=new T.Vector3(),sun=new T.Vector3(-.87,.47,.29).normalize()
   const worldSun=sun.clone(),normal=new T.Vector3(0,0,1)

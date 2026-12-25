@@ -1,5 +1,6 @@
 // A shared renderer for close encounters in free flight and the orbital viewer.
 import * as T from 'three'
+import {firmament} from './firmament.js'
 import {blendMaps} from './stream.js'
 import {bodies,silhouette} from './geometry.js'
 import {governor,softwareGL} from './quality.js'
@@ -94,14 +95,19 @@ export function buildSystem(world,maps,art,compact=false){
       group.add(disc);part.disc=disc
     }
     if(!b.rough&&world.kind!=='lunar'){
-      const atmosphere=new T.Mesh(new T.SphereGeometry(1.018,compact?64:108,compact?32:48),new T.ShaderMaterial({
+      const atmosphere=new T.Mesh(new T.SphereGeometry(1.047,compact?64:108,compact?32:48),new T.ShaderMaterial({
         side:T.BackSide,depthWrite:false,transparent:true,blending:T.AdditiveBlending,
         vertexShader,uniforms:{keyLight,tint:{value:tint}},
         fragmentShader:`uniform vec3 tint,keyLight;varying vec3 axis,toEye;
         void main(){
           vec3 n=normalize(axis);
-          float lit=.009+.56*max(0.,dot(n,keyLight));
-          gl_FragColor=vec4(tint,lit*pow(clamp(abs(dot(n,normalize(toEye)))*5.31,0.,1.),5.));
+          float mu=dot(n,keyLight);
+          float column=abs(dot(n,normalize(toEye)));
+          float height=max(0.,1.047*sqrt(max(0.,1.-column*column))-1.);
+          float lit=.025+.9*smoothstep(-.15,.66,mu);
+          vec3 color=mix(tint,vec3(1.,.47,.2),.77*exp(-abs(mu)*14.));
+          float glow=.66*exp(-height*153.)+.28*exp(-height*54.);
+          gl_FragColor=vec4(color,lit*glow*smoothstep(0.,.12,column));
         }`
       }))
       atmosphere.scale.y=b.flat;group.add(atmosphere);part.air=atmosphere
@@ -169,9 +175,10 @@ export function orbitView(canvas,maps,world,art){
   }
 }
 
-export function flightView(canvas,art){
+export function flightView(canvas,art,sky){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.2,30000)
+  const background=firmament(scene,art,sky)
   const models=new Map(),reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const soft=softwareGL(renderer.getContext())
   function clear(id){models.get(id).dispose();models.delete(id)}
@@ -194,7 +201,8 @@ export function flightView(canvas,art){
       cam.left=-w/2;cam.right=w/2;cam.top=h/2;cam.bottom=-h/2
       cam.updateProjectionMatrix()
     },
-    draw(visible,w,h,focus,seconds,sun){
+    draw(visible,w,h,focus,seconds,sun,eye){
+      background.update(w,h,focus,seconds,eye)
       const now=performance.now()
       let largest=0
       for(const model of models.values()){
@@ -211,10 +219,10 @@ export function flightView(canvas,art){
         // orthographic camera per frame to avoid applying perspective twice.
         model.root.position.set(p.x-w*.5,h*.5-p.y,-10000-p.d)
         model.root.scale.setScalar(p.r)
-        model.update((p.id===2?.13:.02)-seconds*.007,.16,sun,-seconds*.00062)
+        model.update((p.id===2?.13:.02)-p.phase-seconds*.007,.16-p.elevation,sun,-seconds*.00062)
       }
       renderer.render(scene,cam);recordFrame(canvas,renderer.info.render,performance.now(),largest)
     },
-    dispose(){for(const model of models.values())model.dispose();models.clear();renderer.dispose();if(!canvas.isConnected)renderer.forceContextLoss()}
+    dispose(){background.dispose();for(const model of models.values())model.dispose();models.clear();renderer.dispose();if(!canvas.isConnected)renderer.forceContextLoss()}
   }
 }

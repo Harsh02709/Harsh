@@ -86,3 +86,16 @@
 @media(max-height:510px) and (orientation:landscape){
  .home-mode .gravity .sky-touch{width:min(21vw,26svh);left:73%;top:43%}
 }
+
+.flight .flyby[aria-pressed=true]{border-color:#ffb97a;color:#ffc89b}
+.flight .flyby:disabled{opacity:.42}
+@media(max-width:760px){
+  .shell .flight .flight-actions{gap:6px;max-width:calc(100% - 12px);width:max-content}
+  .shell .flight .flight-actions .ghost{font-size:clamp(.72rem,3.2vw,.84rem);padding-inline:10px;gap:5px;white-space:nowrap}
+  .shell .flight .flight-actions .ghost svg{width:16px}
+}
+@media(max-width:385px){
+  .shell .flight .flight-actions .ghost svg{display:none}
+  .shell .flight .flight-actions .ghost{padding-inline:7px}
+}
+@media(prefers-reduced-motion:reduce){.flight .flyby{display:none}}

@@ -129,3 +129,4 @@
 @media(max-width:540px) and (max-height:700px) and (orientation:portrait){
  .space:not(:has(.enter-rings)) .discover{top:65px}
 }
+.engine-panel>small{display:block;line-height:1.55}
