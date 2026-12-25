@@ -5,13 +5,16 @@ import {governor} from './quality.js'
 import {fertile} from './ecology.js'
 
 const vertexShader=`
-varying vec3 point,axis;
+varying vec3 point,axis,toEye;
 void main(){
   point=position;
   axis=normalize(normalMatrix*normal);
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  vec4 vertex=modelViewMatrix*vec4(position,1.);
+  toEye=projectionMatrix[2].w==0.?vec3(0.,0.,1.):-vertex.xyz;
+  gl_Position=projectionMatrix*vertex;
 }`
-import {surface,ringShader} from './lighting.js'
+import {layers,recordFrame} from './instruments.js'
+import {surface,ringShader,cloudShader} from './lighting.js'
 
 export function buildSystem(world,{day,night,material,profile,companion},art){
   const root=new T.Group()
@@ -51,6 +54,7 @@ export function buildSystem(world,{day,night,material,profile,companion},art){
     }
     const localSun=keyLight.value.clone().applyAxisAngle(zAxis,-b.ax)
     const uniforms={
+      cloudsOn:{value:true},lightsOn:{value:true},reliefOn:{value:true},
       detailed:{value:!!detail&&!i},materialMap:{value:detail??tex},weather:{value:0},
       density:{value:b.rough||world.kind==='lunar'?0:world.id===2||fertile(world)?1:.43},
       keyLight,localSun:{value:localSun},flatness:{value:b.flat},outer:{value:b.ring},bands:{value:rings??tex},
@@ -60,36 +64,52 @@ export function buildSystem(world,{day,night,material,profile,companion},art){
       sibling:{value:new T.Vector3(sibling.x-b.x,sibling.y-b.y,sibling.size).divideScalar(b.size)},
       spin:{value:b.offset},pitch:{value:.16},ringAngle:{value:ringAngle}
     }
-    parts.push({uniforms,b})
+    const part={uniforms,b,group,density:uniforms.density.value,hasRing:uniforms.ringed.value}
+    parts.push(part)
     const body=new T.Mesh(geo,new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:surface}))
-    body.scale.y=b.flat;group.add(body)
+    body.scale.y=b.flat;group.add(body);part.body=body
+    if(detail&&uniforms.sea.value&&!i){
+      const veil=new T.Mesh(geo,new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:cloudShader,
+        transparent:true,depthWrite:false}))
+      veil.scale.set(1.006,b.flat*1.006,1.006)
+      veil.renderOrder=1;group.add(veil);part.clouds=veil
+    }
     if(b.ring&&rings){
       const disc=new T.Mesh(new T.RingGeometry(1.08,b.ring,320,4),new T.ShaderMaterial({
         vertexShader,fragmentShader:ringShader,side:T.DoubleSide,transparent:true,depthWrite:false,
         uniforms:{bands:{value:rings},outer:uniforms.outer,ringAngle:uniforms.ringAngle,localSun:uniforms.localSun,flatness:uniforms.flatness,tint:{value:new T.Vector3(...(i?[.88,.96,1.08]:[1.09,1.035,.94]))}}
       }))
       disc.rotation.x=-Math.acos(ringAngle)
-      group.add(disc)
+      group.add(disc);part.disc=disc
     }
     if(!b.rough&&world.kind!=='lunar'){
       const atmosphere=new T.Mesh(new T.SphereGeometry(1.018,88,54),new T.ShaderMaterial({
         side:T.BackSide,depthWrite:false,transparent:true,blending:T.AdditiveBlending,
         vertexShader,uniforms:{keyLight,tint:{value:tint}},
-        fragmentShader:`uniform vec3 tint,keyLight;varying vec3 axis;
+        fragmentShader:`uniform vec3 tint,keyLight;varying vec3 axis,toEye;
         void main(){
           vec3 n=normalize(axis);
-          float lit=.009+.56*max(0.,dot(n.xy,keyLight.xy));
-          gl_FragColor=vec4(tint,lit*pow(clamp(abs(n.z)*5.31,0.,1.),5.));
+          float lit=.009+.56*max(0.,dot(n,keyLight));
+          gl_FragColor=vec4(tint,lit*pow(clamp(abs(dot(n,normalize(toEye)))*5.31,0.,1.),5.));
         }`
       }))
-      atmosphere.scale.y=b.flat;group.add(atmosphere)
+      atmosphere.scale.y=b.flat;group.add(atmosphere);part.air=atmosphere
     }
   })
-  return {root,update(yaw,tilt,sun){
+  return {root,parts,update(yaw,tilt,sun,drift=0){
     if(sun)keyLight.value.fromArray(sun).normalize()
-    for(const {uniforms,b} of parts){
+    for(const {uniforms,b,density,air,disc,clouds,body,hasRing} of parts){
+      body.material.wireframe=layers.wire
+      if(air)air.visible=layers.air&&!layers.wire
+      if(disc){disc.visible=layers.rings;disc.material.wireframe=layers.wire}
+      if(clouds)clouds.visible=layers.weather&&!layers.wire
+      uniforms.ringed.value=hasRing&&layers.rings
+      uniforms.density.value=layers.air?density:0
+      uniforms.cloudsOn.value=layers.weather
+      uniforms.lightsOn.value=layers.lights
+      uniforms.reliefOn.value=layers.relief
       if(sun)uniforms.localSun.value.copy(keyLight.value).applyAxisAngle(zAxis,-b.ax)
-      uniforms.spin.value=yaw+b.offset;uniforms.pitch.value=tilt;uniforms.weather.value=yaw*.087
+      uniforms.spin.value=yaw+b.offset;uniforms.pitch.value=tilt;uniforms.weather.value=drift
     }
   },dispose(){
     root.removeFromParent()
@@ -115,7 +135,7 @@ export function orbitView(canvas,maps,world,art){
   const system=buildSystem(world,maps,art)
   scene.add(system.root)
   return {
-    paint(yaw,tilt){resolution();system.update(yaw,tilt);renderer.render(scene,cam)},
+    paint(yaw,tilt,drift){resolution();system.update(yaw,tilt,null,drift);renderer.render(scene,cam);recordFrame(canvas,renderer.info.render)},
     dispose(){system.dispose();renderer.dispose();if(!canvas.isConnected)renderer.forceContextLoss()}
   }
 }
@@ -148,9 +168,9 @@ export function flightView(canvas,art){
         // orthographic camera per frame to avoid applying perspective twice.
         model.root.position.set(p.x-w*.5,h*.5-p.y,-10000-p.d)
         model.root.scale.setScalar(p.r)
-        model.update((p.id===2?.13:.02)-seconds*.007,.16,sun)
+        model.update((p.id===2?.13:.02)-seconds*.007,.16,sun,-seconds*.00062)
       }
-      renderer.render(scene,cam)
+      renderer.render(scene,cam);recordFrame(canvas,renderer.info.render)
     },
     dispose(){for(const model of models.values())model.dispose();models.clear();renderer.dispose();if(!canvas.isConnected)renderer.forceContextLoss()}
   }

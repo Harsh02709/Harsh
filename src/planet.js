@@ -1,3 +1,4 @@
+import {recordFrame} from './instruments.js'
 import {fertile} from './ecology.js'
 import {bodies,silhouette} from './geometry.js'
 import {engine,clamp,rng} from './worlds.js'
@@ -389,7 +390,9 @@ export async function sphere(node,world,art,ready,zoom){
     view=orbitView(node,maps,world,art)
   }else view=software(node,maps,world,art)
   if(!view)return
-  let inertia=0,f,last=0,dirty=true,tilt=.16,yaw=longitude(world)
+  const refresh=()=>{dirty=true}
+  window.addEventListener('orbit-layers',refresh)
+  let weather=0,inertia=0,f,last=0,dirty=true,tilt=.16,yaw=longitude(world)
   const pointers=new Map()
   const still=matchMedia('(prefers-reduced-motion: reduce)')
   function frame(now){
@@ -398,10 +401,12 @@ export async function sphere(node,world,art,ready,zoom){
     if(document.hidden||(!dirty&&document.querySelector('dialog[open], .transit'))||(!moving&&!dirty)||now-last<(view.slow?(dirty?35:86):dirty?15:31))return
     const dt=Math.min(.12,(now-last)/1000);last=now
     if(moving){
+      weather-=dt*.00087
       yaw+=dt*(inertia-.011)
       inertia*=Math.exp(-5*dt)
     }
-    view.paint(yaw,tilt)
+    view.paint(yaw,tilt,weather)
+    if(view.slow)recordFrame(node,null)
     dirty=false
     if(ready){ready();ready=null}
   }
@@ -425,5 +430,5 @@ export async function sphere(node,world,art,ready,zoom){
   node.onlostpointercapture=e=>pointers.delete(e.pointerId)
   node.onwheel=e=>{e.preventDefault();zoom(z=>clamp(z-e.deltaY*.001,.68,1.48))}
   f=requestAnimationFrame(frame)
-  return ()=>{cancelAnimationFrame(f);view.dispose()}
+  return ()=>{cancelAnimationFrame(f);window.removeEventListener('orbit-layers',refresh);view.dispose()}
 }

@@ -23,7 +23,10 @@ export function Moth({action='idle',onClick,label,hidden=false,air,steering,wind
     let quit=false,kill
     const canvas=ref.current
     const start=()=>{
-    if(quit||!canvas.offsetWidth||!canvas.getContext('webgl2',{alpha:true,antialias:true}))return
+    if(quit||!canvas.offsetWidth)return
+    // Avoid a second software rasterizer competing with the planet on slow GPUs.
+    const secondary=!!canvas.closest('.transit,.flight,.belt,.planet-wrap')
+    if(!canvas.getContext('webgl2',{alpha:true,antialias:true,failIfMajorPerformanceCaveat:secondary}))return
     import('./puppet.js').then(async({puppet})=>{
       if(quit)return
       kill=await puppet(canvas,live,()=>{if(!quit)setReady(true)})
@@ -44,7 +47,7 @@ export function Moth({action='idle',onClick,label,hidden=false,air,steering,wind
     onFocus={()=>setCurious(true)} onBlur={()=>setCurious(false)} aria-label={label} aria-hidden={!onClick} hidden={hidden}>
     {!ready&&action==='idle'&&<img alt="" draggable="false" className="expression" src={companion.wistful} style={{opacity:smile?0:1}}/>}
     {!ready&&action==='fly'&&<span className="glide"/>}
-    {!ready&&action!=='fly'&&<><img style={{opacity:action==='idle'&&!smile?0:1}} alt="" draggable="false" src={poster}/>
+    {!ready&&action!=='fly'&&<>{(action!=='idle'||smile)&&<img style={{opacity:action==='idle'&&!smile?0:1}} alt="" draggable="false" src={poster}/>}
       {action==='walk'&&<img className="alternate" alt="" draggable="false" src={companion.stride}/>}</>}
     <canvas ref={ref} style={{opacity:ready?1:0}}/>
   </Tag>

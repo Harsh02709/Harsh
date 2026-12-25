@@ -10,6 +10,8 @@ Select **View projects** or scroll to **Selected work**. The **More Projects** t
 
 New visits start on **Event Horizon**. Open the scene menu at the bottom to switch skies or hide the traveller. The selected sky is remembered. Tap the black hole to pulse the disc. Switch to **Star globe** and tap the globe to rearrange its stars into a spiral galaxy. Both use Realistic for landings. Earthrise and Eclipse have their own landing art.
 
+Each major case study includes an optional **Enter scene** button. Step through four views of the project using the arrows. The scenes are interpretive illustrations. All the project text and links remain available without WebGL.
+
 ### Backend case study
 
 Open `#projects/orvyn` for an access-history design. The browser demo uses simulated data. The [Node.js and SQLite study](studies/orvyn/README.md) runs separately and includes five database tests. The shipped portfolio needs no database, account or backend service.
@@ -46,8 +48,10 @@ Running `python art/resume.py` regenerates the included one-page résumé. It us
 - Open **Star map**. The multiverse contains 256 fictional destinations. **Real systems** contains eight Solar System planets and eight known exoplanets. Use **Random world** to jump through a wormhole to a different fictional destination. Choosing a specific map entry takes you straight there.
 - Try Gemini Drift for crossed rings, The Hollow for a contact binary and Vesper Tide for a flattened ice giant. Open **Living worlds** and land on Serein to watch glasswings above the forest. Six fictional destinations have wildlife and field notes.
 - In free flight, drag to look around and use the joystick or W, A, S, D. Arrow keys turn the camera. Space and C change altitude. Hold Shift while moving or press and hold **Boost** to accelerate. Tap a planet or approach it head-on to enter orbit. **Wormhole** brings you into free flight near a random fictional world. **Skip** completes the jump immediately. Escape cancels it before arrival. The system reduced-motion setting skips the tunnel and floating particles.
-- Land to open the portfolio menu. Use **Visual style** to choose Realistic, Earthrise or Eclipse. Escape closes a panel or leaves the scene. The orbital symbol returns home. Sound starts muted. Settings, last destination and discoveries are saved only in the current browser.
-- Append `#classic`, `#projects/game`, `#lab/moth`, `#about`, `#contact`, `#world/16`, `#fly/2` or `#land/32` to a deployed URL to open a section or destination directly.
+- On Saturn or another ringed world choose **Fly rings**. Drag to steer and cross the plane. Use the slider or W/S to change radius. Arrow keys steer and adjust altitude. Choose **Back to orbit** to return. Inactive flight controls reappear on input.
+- Use the scan icon or **I** in orbit or free flight. Inspect the active render passes, view the source, or compare the measured draw count and frame times as you change layers. Close the inspector to restore the original settings.
+- Land to open the portfolio menu. Select **Watch sky** to see the local observation log. **Next event** advances the sky. New sightings are saved on this device. Use **Visual style** to choose Realistic, Earthrise or Eclipse. Escape closes a panel or leaves the scene. The orbital symbol returns home. Sound starts muted. Settings, last destination and discoveries are saved only in the current browser.
+- Append `#classic`, `#projects/game`, `#lab/moth`, `#about`, `#contact`, `#world/16`, `#fly/2`, `#rings/5` or `#land/32` to a deployed URL to open a section or destination directly.
 
 ## Build the optional assets
 

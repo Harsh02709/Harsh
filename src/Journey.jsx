@@ -1,14 +1,15 @@
+import {cameraMove,reliefPass} from './dive'
 import React,{useEffect,useRef} from 'react'
 import {FastForward} from 'lucide-react'
 import {clamp,smooth,engine,initEngine} from './worlds.js'
 import {streams,projectTrail,makeLens,filaments,vein} from './optics.js'
-import {atlasURL,cell,tileSize} from './atlas'
 import {Moth} from './Moth'
 import './journey.css'
 
-export const durations={launch:3750,warp:3850,land:3820}
+export const durations={launch:4920,warp:3850,land:5120,approach:2100}
 const progress=(v,a,b)=>smooth(clamp((v-a)/(b-a),0,1))
 let panorama,iris,cloud,cachedCylinder
+const wisps=[]
 export function prepareLens(){
   if(panorama||matchMedia('(prefers-reduced-motion: reduce)').matches)return
   panorama=new Image()
@@ -32,6 +33,20 @@ export function prepareLens(){
   panorama.onerror=()=>{panorama=null}
   panorama.src='./cinema/cosmos.webp'
   cloud=new Image()
+  cloud.onload=()=>{
+    for(let i=0;i<4;i++){
+      const sheet=document.createElement('canvas')
+      sheet.width=768;sheet.height=512
+      const c=sheet.getContext('2d')
+      c.drawImage(cloud,(i%2)*cloud.width*.45,Math.floor(i/2)*cloud.height*.32,cloud.width*.53,cloud.height*.68,0,0,768,512)
+      c.globalCompositeOperation='destination-in'
+      c.scale(384,256)
+      const g=c.createRadialGradient(1,1,.16,1,1,1)
+      g.addColorStop(0,'black');g.addColorStop(.55,'#000b');g.addColorStop(1,'#0000')
+      c.fillStyle=g;c.fillRect(0,0,2,2)
+      wisps.push(sheet)
+    }
+  }
   cloud.src='./maps/clouds.webp'
 }
 
@@ -56,7 +71,7 @@ function bloom(ctx,x,y,size,stops){
   ctx.fillStyle=grad
   ctx.fillRect(x-size,y-size,size*2,size*2)
 }
-function tunnel(ctx,w,h,t,dust,projection,glow,atlas,id){
+function tunnel(ctx,w,h,t,dust,projection,glow){
   const ds=Math.min(w,h),radius=Math.hypot(w,h)*.63
   const dive=progress(t,.1,.52),exit=progress(t,.67,.94),accel=progress(t,.04,.91)
   const x=Math.sin(7*t)*w*.063*dive,y=Math.cos(9*t)*h*.058*dive
@@ -131,11 +146,6 @@ function tunnel(ctx,w,h,t,dust,projection,glow,atlas,id){
     ctx.globalAlpha=progress(t,.46,.65)
     bloom(ctx,0,0,hole,[[0,'#000'],[.77,'#000'],[1,'#0000']])
     ctx.globalCompositeOperation='source-over'
-    if(atlas.naturalWidth){
-      const [col,row]=cell(id),size=hole*1.12
-      ctx.globalAlpha=progress(t,.47,.61)*(1-progress(t,.66,.82))
-      ctx.drawImage(atlas,col*tileSize,row*tileSize,tileSize,tileSize,-size/2,-size/2,size,size)
-    }
     ctx.globalCompositeOperation='screen'
     ctx.globalAlpha=(1-f)*.55
     // Split only the edge of the aperture to model off-axis dispersion.
@@ -146,43 +156,48 @@ function tunnel(ctx,w,h,t,dust,projection,glow,atlas,id){
   }
   ctx.globalCompositeOperation='source-over'
 }
-function descent(ctx,w,h,t,dust,world){
+function descent(ctx,w,h,t,dust,world,relief){
+  ctx.save()
   const R=Math.max(w,h),fire=progress(t,.15,.43)*(1-progress(t,.58,.82))
   const lower=progress(t,.24,.9)
   ctx.rotate(.32*(1-progress(t,.15,.83)))
   // A curved strip of atmosphere sweeps up across the camera.
-  const base=h*(.92-1.78*progress(t,.06,.59))
-  const sky=ctx.createLinearGradient(0,base-.62*h,0,base+.65*h)
+  const base=h*(.98-1.89*progress(t,.09,.59))
+  const curve=2.6*R
+  const sky=ctx.createRadialGradient(0,base+curve,curve+.65*h,0,base+curve,curve-.62*h)
   const air=world.id===2?'#669fce':world.sky
-  for(const [p,color] of [[0,'#00000000'],[.30,air+'73'],[.47,'#ffdeb7'],[.49,'#fff3ce'],[.51,air],[1,'#142747']])sky.addColorStop(p,color)
-  ctx.globalAlpha=progress(t,.12,.36)*(1-progress(t,.57,.87))
+  for(const [p,color] of [[0,'#00000000'],[.30,air+'58'],[.44,air+'bf'],[.484,'#ffdeb7'],[.49,'#fff3ce'],[.508,air],[.87,'#193555'],[1,'#10223d']])sky.addColorStop(p,color)
+  ctx.globalAlpha=progress(t,.18,.4)*(1-progress(t,.54,.78))
   ctx.fillStyle=sky
-  ctx.beginPath();ctx.moveTo(-R,base+.08*h)
-  ctx.quadraticCurveTo(0,base-.46*h,R,base+.08*h)
-  ctx.lineTo(R,R);ctx.lineTo(-R,R);ctx.closePath();ctx.fill()
+  ctx.fillRect(-R,-R,R*2,R*2)
+  ctx.restore()
+  relief(ctx,w,h,t)
   ctx.globalCompositeOperation='screen'
-  if(cloud?.naturalWidth){
-    // Pass through staggered layers rather than scaling the landing poster.
-    for(let i=0;i<6;i++){
-      const age=(t-.17-.064*i)*2.8
+  // Project feathered cloud billboards on offset paths past the lens.
+  // Each near puff occludes only its portion of the mountain silhouette.
+  if(wisps.length){
+    for(let i=0;i<9;i++){
+      const age=(t-.245-.036*i)*2.95
       if(age<=0||age>=1)continue
-      const size=R*(.83/(1.05-age))
-      ctx.globalAlpha=Math.sin(Math.PI*age)*.78
-      ctx.drawImage(cloud,-size*(.28+i*.079),-size*.22+(1-age)*h*.4,size,size*.5)
+      const distance=1.17-age,size=R*.94/distance
+      const x=Math.cos(i*2.4)*w*.26/distance,y=Math.sin(i*2.4)*h*.18/distance+h*(.49-age*.75)
+      ctx.globalAlpha=Math.sin(Math.PI*age)**2*.66
+      ctx.drawImage(wisps[i%4],x-size*.5,y-size/3,size,size*.667)
     }
   }
   ctx.lineCap='round'
-  for(const p of dust){
+  for(let j=0;j<dust.length;j+=4){
+    const p=dust[j]
     const z=1-((p.z+lower*1.6*p.speed)%1)
     const len=p.length*(.4+fire*1.8)
     const x=Math.cos(p.angle)*p.radius*w*.13,y=Math.sin(p.angle)*p.radius*h*.11
     const a=.13+z,b=a+len
-    ctx.globalAlpha=fire*.74*(1-z)
+    ctx.globalAlpha=fire*.39*(1-z)
     ctx.lineWidth=clamp(.8*p.weight/a,.4,3)
     ctx.strokeStyle=p.weight>.7?'#fffcd4':'#ff9b58'
     ctx.beginPath();ctx.moveTo(x/a,y/a);ctx.lineTo(x/b,y/b);ctx.stroke()
   }
-  ctx.globalAlpha=fire
+  ctx.globalAlpha=fire*.56
   bloom(ctx,0,h*.08,R*.44,[[0,'#ffe5c3d0'],[.33,'#ff7f321f'],[1,'#ff7f3200']])
   ctx.globalCompositeOperation='source-over'
 }
@@ -227,9 +242,10 @@ export function Journey({trip,skip,skipRef}){
   const duration=durations[kind]
   useEffect(()=>{
     const destination=new Image()
-    if(kind==='launch')destination.src='./maps/earth.webp'
-    else if(!land)destination.src=atlasURL
-    if(kind!=='launch')prepareLens()
+    const reset=cameraMove(trip,duration)
+    const relief=land?reliefPass(world):null
+    if(kind==='launch'&&!trip.plane)destination.src='./maps/earth.webp'
+    if(kind==='warp'||trip.plane)prepareLens()
     const canvas=ref.current,ctx=canvas.getContext('2d')
     const dust=streams(world.seed,innerWidth<680?680:1380)
     const glow=document.createElement('canvas')
@@ -247,22 +263,32 @@ export function Journey({trip,skip,skipRef}){
       last=now
       ctx.setTransform(1,0,0,1,w/2,h/2)
       ctx.globalAlpha=1;ctx.clearRect(-w/2,-h/2,w,h)
-      if(kind==='launch')ascent(ctx,w,h,t,destination,dust)
-      else if(land)descent(ctx,w,h,t,dust,world)
+      if(kind==='approach'){
+        ctx.globalAlpha=progress(t,.36,.6)*(1-progress(t,.64,.97))
+        const air=world.id===2?'#347abc':world.sky
+        const g=ctx.createLinearGradient(0,-h*.5,0,h*.5)
+        g.addColorStop(0,'#040916');g.addColorStop(.37,air);g.addColorStop(.44,'#e1edf4')
+        g.addColorStop(.49,air);g.addColorStop(.76,'#101a2b');g.addColorStop(1,'#020611')
+        ctx.fillStyle=g;ctx.fillRect(-w,-h,w*2,h*2)
+      }
+      else if(kind==='launch'&&!trip.plane)ascent(ctx,w,h,t,destination,dust)
+      else if(land)descent(ctx,w,h,t,dust,world,relief)
       else{
         if(!projection&&t>.16)projection=cachedCylinder
-        tunnel(ctx,w,h,t,dust,projection,glow,destination,world.id)
+        // Enter the ray-mapped throat only after crossing the homepage photon ring.
+        const u=trip.plane?.29+Math.max(0,t-.29)*.925:t
+        if(!trip.plane||t>.29)tunnel(ctx,w,h,u,dust,projection,glow)
       }
     }
     resize()
     const ro=new ResizeObserver(resize);ro.observe(canvas)
     raf=requestAnimationFrame(draw)
-    return ()=>{cancelAnimationFrame(raf);ro.disconnect()}
+    return ()=>{reset();cancelAnimationFrame(raf);ro.disconnect()}
   },[trip])
-  return <div className={'transit '+kind} style={{'--duration':duration+'ms'}}>
+  return <div className={'transit '+kind+(trip.plane?' gravity-dive':'')} style={{'--duration':duration+'ms'}}>
     <canvas aria-hidden="true" ref={ref} className="tunnel"/>
-    <div className="travelling"><Moth action="fly"/></div>
-    <div className="passage" role="status"><span>{land?'Atmospheric entry':kind==='launch'?'Leaving the ridge':'Wormhole transit'}</span>{world.name}</div>
+    {kind!=='approach'&&<div className="travelling"><Moth action="fly"/></div>}
+    <div className="passage" role="status"><span>{land?'Atmospheric entry':trip.plane?'Event horizon':kind==='approach'?'Capturing orbit':kind==='launch'?'Leaving the ridge':'Wormhole transit'}</span>{world.name}</div>
     <button ref={skipRef} className="skip" onClick={skip}><FastForward size={16}/>Skip</button>
   </div>
 }

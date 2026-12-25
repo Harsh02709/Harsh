@@ -1,3 +1,4 @@
+import {Exhibition} from './Exhibition'
 import React,{useRef,useState} from 'react'
 import {ArrowLeft,ArrowRight,ArrowUpRight,ChevronLeft,ChevronRight,Globe2,Orbit} from 'lucide-react'
 import {projects,experiments} from './showcase'
@@ -73,7 +74,7 @@ export function Projects({lab,go,initial,onSelect}){
         <button aria-label="Next project" onClick={()=>choose((active+1)%data.length)}><ChevronRight size={19}/></button>
       </div>
       <div key={p.art} className="story-copy">
-        <ProjectImage art={p.art}/>
+        <Exhibition project={p}><ProjectImage art={p.art}/></Exhibition>
         <h3 aria-live="polite">{p.name}</h3>
         <p>{p.summary}</p>
         <Actions project={p} go={go}/>

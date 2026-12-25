@@ -14,6 +14,8 @@ The inscription uses the same original vector outlines for its initial paint, re
 
 `Projects.jsx` shares the same cover component between the gallery and dialog. Art IDs belong in `data-cover` attributes. Using them as classes would apply full-scene rules such as `.moth` to a thumbnail. The list and story share one selection. At widths up to 760 pixels the story replaces the list and the back button restores focus to the active row.
 
+The project drawer imports `exhibits.js` on demand. Each of the four studies has four camera marks keyed to the case study's steps. Closing or changing studies tears down the scene. Reduced motion draws the requested stage directly.
+
 ## Rendering paths
 
 The entry image loads first. The 3D library, glTF loader and space controls load in separate chunks. Moth is a jointed Blender model with expression keys on both eyebrows and the mouth. WebGL 2 animates the model. The alternate path uses transparent renders from the same model, crossfades expressions, and cycles a twelve-pose flight atlas.
@@ -28,13 +30,21 @@ The orbital shader in `lighting.js` reads slopes, roughness and cloud opacity fr
 
 ## Motion
 
-Launch, wormhole transit and atmospheric entry last 3.75, 3.85 and 3.82 seconds. All three have a skip control. Reduced motion takes visitors directly to the destination. The destination mounts during the transition to warm its textures. The flight canvas continues to draw while steering is locked.
+Launch, wormhole transit, orbital capture and atmospheric entry last 4.92, 3.85, 2.1 and 5.12 seconds. Each has a skip control. The camera in `dive.js` follows the live disc from its measured screen position. Capture uses the selected body's projected centre and radius. During entry a perspective height-field pass uses the landing seed and occludes distant samples behind nearer ridges. Reduced motion takes visitors directly to the destination. The destination mounts during the transition to warm its textures. The flight canvas continues to draw while steering is locked.
 
 The lens first bends the local sky logarithmically. The C++ `lens` function precomputes cylindrical ray intersections. `traverse` samples the star map with different linear and angular speeds and writes RGBA pixels directly into WebAssembly memory. Both the 1024 × 512 input and the output of up to 655,360 pixels are separate from the terrain scratch buffer. Projected particles follow curved paths along the tunnel. An additive layer scatters light from the brightest filaments. The JavaScript lens and trails can run without WebAssembly.
 
+## Ring flight and diagnostics
+
+`belt.js` puts a perspective camera in the primary ring's local frame. The disc and its particles use the same density profile and gaps. Angular velocities follow the inverse three-halves power of radius in artistic units. A camera constrained to the annulus controls orbital angle, radius and signed height. `#rings/5` opens Saturn. Bookmarks for bodies without rings resolve to orbit.
+
+`Inspector.jsx` reads presentation intervals from completed renderer calls on the active canvas. The 700 ms sample windows reset when the canvas changes or a frame has been absent for 1.5 seconds. The values include scheduling delay. Draw counts exclude the separate character and DOM. The Canvas fallback exposes source and timing. WebGL also supports changing the mesh and lighting layers. The cloud shell samples the same opacity phase used to project the surface shadows.
+
+`audio.js` creates the score, effects, filter and stereo panning nodes after opt-in. A 40-second crossfaded score runs beneath the existing ambience. The mix changes with scene, bank, thrust and transit. Backgrounding the page pauses playback.
+
 ## Landing views
 
-`field.js` assigns terrain, coordinates, weather, wind and sky events deterministically. Earth, Gemini Drift, Vesper Tide, Cinderfall, Serein, Iris Gate and Cyra I select individual landscape plates. Missing plates fall back to the shared terrain renderer. `Veil.jsx` draws independent fog banks and wave highlights. Weather and wildlife sit between the horizon and the foreground. The foreground shelf moves with the camera. Its upper and lower steps correspond to the seated coat and boots. The previous voxel strip is excluded from the scene.
+`field.js` assigns terrain, coordinates, weather, wind and sky events deterministically. Earth, Gemini Drift, Vesper Tide, Cinderfall, Serein, Iris Gate and Cyra I select individual landscape plates. Missing plates fall back to the shared terrain renderer. `Veil.jsx` draws independent fog banks and wave highlights. Weather and wildlife sit between the horizon and the foreground. The foreground shelf moves with the camera. Its upper and lower steps correspond to the seated coat and boots. The moving height-field pass ends as the final plate resolves. `phenomena.js` schedules sightings in 22-second intervals. Observation records are scoped to world and event in browser storage. Reduced motion leaves sky changes under manual control.
 
 The offline C++ renderer walks a height field from the camera to the horizon and evaluates shadows, reflected sky and atmospheric haze. Each view has a 1920 × 1080 colour image and a 480 × 270 companion image containing inverse distance in red and a liquid or gas mask in green. On WebGL 2 a displaced grid responds to pointer movement. The fallback uses the colour view alone. Only the selected scene loads. Landing families map to the twelve shared views in `ecology.js`. Earthrise and Eclipse keep the original artwork. Wildlife and notes are limited to six fictional sites.
 

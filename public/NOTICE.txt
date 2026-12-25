@@ -35,6 +35,11 @@ generated worlds are illustrations. The star map is for navigation.
 Orbital positions, distances, planet sizes, colours and landings are artistic.
 The artists and data providers do not endorse this portfolio.
 
+AUDIO
+
+Periapsis is an original ambient cue created for this project. The local
+40-second edit crossfades the end into the opening and is loaded on opt-in.
+
 OPEN SOURCE NOTICES
 
 The MIT License

@@ -1,3 +1,5 @@
+import {Inspector} from './Inspector'
+import {RingFlight} from './RingFlight'
 import {Sky} from './Sky'
 import {survey} from './field'
 import React,{useState,useRef,useEffect} from 'react'
@@ -93,21 +95,23 @@ export function Globe({world,jump,busy,art,go,land,landing,showMap}){
       <button className="ghost" onClick={()=>go('fly',world.id)}><Navigation/>Free flight</button>
     </div>
    </section>
+   <Inspector world={world}/>
+   {body.ring>0&&<button className="ghost enter-rings" onClick={()=>go('rings',world.id)}><Orbit/>Fly rings</button>}
    <div className="zoom-controls">
      <button className="round" aria-label="Zoom in" onClick={()=>setZoom(z=>clamp(z+.14,.68,1.48))}><Plus/></button>
      <button className="round" aria-label="Zoom out" onClick={()=>setZoom(z=>clamp(z-.14,.68,1.48))}><Minus/></button>
    </div>
    <button className="ghost map-button" onClick={showMap}><Orbit/>Star map</button>
-   <div className="discover"><button onClick={jump}><Shuffle size={17}/>Random world</button>
+   <div className="discover"><button aria-label="Random world" onClick={jump}><Shuffle size={17}/><span>Random world</span></button>
      <span className="drag-note">Drag to rotate</span></div>
  </main>
 }
-export function Flight({world,jump,busy,go,showMap,art}){
+export function Flight({world,jump,busy,approach,showMap,art}){
  const canvas=useRef(),stick=useRef(),layer=useRef(),pilot=useRef(),steering=useRef({})
  const [info,setInfo]=useState([world.id,0]),[reset,resetView]=useState(0)
  useEffect(()=>{
    steering.current={pilot:pilot.current,bank:0,pitch:0,boost:false}
-   return flight(canvas.current,stick.current,id=>go('space',id),
+   return flight(canvas.current,stick.current,approach,
      (id,d)=>setInfo(prev=>prev[0]===id&&prev[1]===d?prev:[id,d]),world.id,art,layer.current,steering)
  },[world.id,reset,art])
  const boost=on=>{steering.current.boost=on}
@@ -116,6 +120,7 @@ export function Flight({world,jump,busy,go,showMap,art}){
    <canvas className="near-field" ref={layer} aria-hidden="true"/>
    <div ref={pilot} className="pilot"><div className="wake"/><Moth air={info[0]===2?'#71afff':worlds[info[0]].sky} action="fly" steering={steering}/></div>
    <span className="reticle"/>
+   <Inspector world={world} flying/>
    <div className="flight-actions">
      <button className="ghost" onClick={showMap}><Orbit/>Star map</button>
      <button className="ghost jump-flight" onClick={jump}><Eclipse/>Wormhole</button>
@@ -133,12 +138,34 @@ export function Flight({world,jump,busy,go,showMap,art}){
    </div>
    <div className="target">
      <span className="overline">In sight</span>
-     <button className="primary" onClick={()=>go('space',info[0])}><Globe2/>Orbit {worlds[info[0]].name}</button>
+     <button className="primary" onClick={()=>approach(info[0],steering.current.targets?.find(p=>p.id===info[0]))}><Globe2/>Orbit {worlds[info[0]].name}</button>
    </div>
  </main>
 }
 
 // Keep one lazy boundary so flight to orbit doesn't flash a loading screen.
-export function Explorer({flying,...props}){
+export function Explorer({flying,rings,...props}){
+  useEffect(()=>{
+    if(!flying&&!rings)return
+    const shell=document.querySelector('.shell'),held=new Set()
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    let timer
+    const wake=e=>{
+      if(e?.type==='pointerdown')held.add(e.pointerId)
+      if(e?.type==='pointerup'||e?.type==='pointercancel')held.delete(e.pointerId)
+      if(e?.type==='blur')held.clear()
+      shell.classList.remove('quiet')
+      clearTimeout(timer)
+      timer=setTimeout(()=>{
+        if(!held.size&&!shell.querySelector(':focus-visible,[aria-expanded=true],dialog[open],.transit'))shell.classList.add('quiet')
+        else wake()
+      },5400)
+    }
+    const events=['pointermove','pointerdown','pointerup','pointercancel','keydown','focusin','blur']
+    wake()
+    events.forEach(k=>window.addEventListener(k,wake,{passive:true}))
+    return ()=>{clearTimeout(timer);shell.classList.remove('quiet');events.forEach(k=>window.removeEventListener(k,wake))}
+  },[flying,rings])
+  if(rings)return <RingFlight {...props}/>
   return flying?<Flight {...props}/>:<Globe {...props}/>
 }

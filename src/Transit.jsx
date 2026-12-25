@@ -1,9 +1,10 @@
+import {paintSky} from './phenomena'
 import React,{useEffect,useRef} from 'react'
 import {rng} from './worlds.js'
 import './transit.css'
 // Translucent particles cross the static terrain at different depths. A
 // phone needs no motion permission. Touch or mouse movement shifts the eye.
-export function Atmosphere({world,art,site}){
+export function Atmosphere({world,art,site,event,started}){
   const ref=useRef()
   useEffect(()=>{
     const still=matchMedia('(prefers-reduced-motion: reduce)')
@@ -18,6 +19,7 @@ export function Atmosphere({world,art,site}){
       const scale=Math.min(devicePixelRatio,1.5)
       w=canvas.clientWidth;h=canvas.clientHeight
       canvas.width=w*scale;canvas.height=h*scale;ctx.setTransform(scale,0,0,scale,0,0)
+      if(still.matches)paintSky(ctx,w,h,event,9,world.seed,true)
     }
     const point=e=>{tx=e.clientX/innerWidth-.5;ty=e.clientY/innerHeight-.5}
     const drift=now=>{
@@ -27,26 +29,7 @@ export function Atmosphere({world,art,site}){
       ctx.clearRect(0,0,w,h)
       if(still.matches)return
       x+=(tx-x)*.108;y+=(ty-y)*.108
-      if(!site.plate&&site.event==='Meteor shower'){
-        const age=(time*.5+site.sun)%1
-        const u=w*(.86-age*.45),v=h*(.08+age*.26)
-        ctx.globalAlpha=Math.pow(Math.sin(Math.PI*age),6)*.86
-        const streak=ctx.createLinearGradient(u,v,u+w*.088,v-h*.051)
-        streak.addColorStop(0,'#fff9d9');streak.addColorStop(1,'#9abbff00')
-        ctx.strokeStyle=streak;ctx.lineWidth=1.25
-        ctx.beginPath();ctx.moveTo(u,v);ctx.lineTo(u+w*.088,v-h*.051);ctx.stroke()
-      }
-      if(!site.plate&&site.event==='Aurora'){
-        ctx.globalCompositeOperation='screen'
-        for(let i=0;i<75;i++){
-          const u=i/75,v=.14+.04*Math.sin(u*9+site.sun*7+time*.24)+.024*Math.sin(u*17-time*.18)
-          const g=ctx.createLinearGradient(0,(v-.14)*h,0,(v+.035)*h)
-          g.addColorStop(0,'#2f68b600');g.addColorStop(.8,'#59e9c887');g.addColorStop(1,'#4393fa00')
-          ctx.fillStyle=g;ctx.globalAlpha=.18+.07*Math.sin(i*2.61+time)
-          ctx.fillRect(u*w,(v-.14)*h,w/73,h*.18)
-        }
-        ctx.globalCompositeOperation='source-over'
-      }
+      paintSky(ctx,w,h,event,(now-started)/1000,world.seed,false)
       if(site.weather==='Vacuum')return
       ctx.fillStyle=hot?'#ffb270':snow?'#d2eaff':'#ffe3c1'
       for(const p of dust){
@@ -67,10 +50,11 @@ export function Atmosphere({world,art,site}){
       cancelAnimationFrame(af)
       ctx.clearRect(0,0,w,h)
       if(!still.matches)af=requestAnimationFrame(drift)
+      else paintSky(ctx,w,h,event,9,world.seed,true)
     }
     window.addEventListener('pointermove',point,{passive:true})
     still.addEventListener('change',play);play()
     return ()=>{cancelAnimationFrame(af);ro.disconnect();window.removeEventListener('pointermove',point);still.removeEventListener('change',play)}
-  },[world,art,site])
+  },[world,art,site,event,started])
   return <canvas className="air" ref={ref} aria-hidden="true"/>
 }

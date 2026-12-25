@@ -1,6 +1,10 @@
 :root{--ledge:url('/field/ledge-medium.webp')}
 @media(min-width:1550px),(min-resolution:1.7dppx) and (min-width:950px){:root{--ledge:url('/field/ledge.webp')}}
-@media(max-width:760px){.gravity .sky-plane{background-image:url('/cinema/horizon-medium.webp')}}
+.gravity .sky-plane{background-image:image-set(url('/cinema/horizon.avif') type('image/avif'),url('/cinema/horizon.webp') type('image/webp'))}
+@media(max-width:760px){.gravity .sky-plane{
+  background-image:url('/cinema/horizon-medium.webp');
+  background-image:image-set(url('/cinema/horizon-medium.avif') type('image/avif'),url('/cinema/horizon-medium.webp') type('image/webp'))
+}}
 /* The rock and its contact patch share the rig's local coordinates. */
 .home-mode .hero-model,.surface .ground-guide{isolation:isolate}
 .home-mode .hero .hero-model .moth,.surface .ground-guide .moth{animation:none;filter:none}

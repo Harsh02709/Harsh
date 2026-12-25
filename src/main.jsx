@@ -14,13 +14,14 @@ import {LiveSky,Scenes,Work} from './Exhibit'
 import {landingImage} from './field'
 import {atlasURL} from './atlas.js'
 import {read,save,worlds,selectWorld,initEngine,randomWorld} from './worlds'
-import {cue,surface,toggle,endPassage} from './audio'
+import {cue,mixPhase,toggle,endPassage} from './audio'
 import "./style.css"
 import "./panels.css"
 import "./cinema.css"
 import "./studio.css"
 import "./edition.css"
 import "./finish.css"
+import "./director.css"
 const part=name=>lazy(()=>import('./Explore').then(m=>({default:m[name]})))
 const Explorer=part('Explorer'), Catalog=part('Catalog')
 
@@ -163,29 +164,30 @@ function App(){
    writeRoute({scene,id,page:key,initial:project,parent:page?history.state?.parent:true},!!page)
    setInitial(project);setPage(key)
  }
- function travel(kind,destination){
+ function travel(kind,destination,target){
    if(trip)return
-   const next=kind==='land'?'land':'fly'
+   const next=kind==='land'?'land':kind==='approach'?'space':'fly'
    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return go(next,destination)
    if(next==='fly'){
      import('./Explore').catch(()=>{})
      const atlas=new Image()
      atlas.src=atlasURL
    }
-   else if(!art){
+   else if(next==='land'&&!art){
      import('./Landing').catch(()=>{})
      const photo=new Image()
      photo.src=landingImage(world,surfaceView)
    }
-   if(kind!=='launch')prepareLens()
+   const plane=kind==='launch'&&scene==='home'&&view==='gravity'?document.querySelector('.gravity .sky-plane'):null
+   if(kind!=='approach')prepareLens()
    setPage(null)
-   setTrip({kind,next,world:selectWorld(destination),started:performance.now()})
-   cue(kind==='land'?'entry':'jump')
+   setTrip({kind,next,target,plane,world:selectWorld(destination),started:performance.now()})
+   if(kind!=='approach')cue(kind==='land'?'entry':'jump')
    if(kind==='launch')cue('step')
    const ms=durations[kind]
    clock.current=[
-     setTimeout(()=>{if(kind==='warp')cue('portal')},410),
-     setTimeout(()=>arrive(next,destination),ms*(next==='land'?.55:.68)),
+     setTimeout(()=>{if(kind==='warp'||plane)cue('portal')},410),
+     setTimeout(()=>arrive(next,destination),ms*(kind==='land'?.51:kind==='approach'?.61:plane?.56:.59)),
      setTimeout(stop,ms)
    ]
  }
@@ -196,14 +198,14 @@ function App(){
    const timer=setTimeout(prepareLens,300)
    return ()=>clearTimeout(timer)
  },[scene])
- useEffect(()=>{surface(scene==='land')},[scene])
+ useEffect(()=>{mixPhase(scene)},[scene])
  useEffect(()=>{
    // Direct links and browser history bypass arrive().
    if(scene==='land'&&!visited.includes(id)){
      const ids=[...visited,id]
      setVisited(ids);save('visited',ids)
    }
-   if(['space','fly','land'].includes(scene)&&id!==last){setLast(id);save('last',id)}
+   if(['space','fly','rings','land'].includes(scene)&&id!==last){setLast(id);save('last',id)}
  },[scene,id,visited,last])
  useEffect(()=>{
    const navigate=()=>{
@@ -222,9 +224,9 @@ function App(){
    function key(e){
      if(e.key==='Escape'&&!page&&!document.querySelector('header [aria-expanded=true],.scenes [aria-expanded=true]')){
        if(trip)stop()
-       else if(scene!=='home')go(scene==='fly'?'space':'home')
+       else if(scene!=='home')go(scene==='fly'||scene==='rings'?'space':'home')
      }
-     if(scene==='space'&&!page&&!trip&&!e.target.closest('header')){
+     if(scene==='space'&&!page&&!trip&&!e.target.closest('header,.engine-panel')){
        if(e.key==='ArrowRight'||e.key==='ArrowLeft')go('space',(id+worlds.length+(e.key==='ArrowRight'?1:-1))%worlds.length)
      }
    }
@@ -239,8 +241,8 @@ function App(){
    {scene==='home'&&!trip&&<Work open={open} go={go}><Clock/>{resume}</Work>}
    <SceneBoundary key={scene+'/'+id} back={()=>go('classic',2)}>
    <Suspense fallback={<div className="loading">Loading orbit…</div>}>
-    {(scene==='space'||scene==='fly')&&<Explorer flying={scene==='fly'} jump={wormhole} busy={!!trip} key={world.id}
-      world={world} art={art} go={go} landing={trip?.kind==='land'} land={()=>travel('land',id)} showMap={()=>open('map')}/>}
+    {(scene==='space'||scene==='fly'||scene==='rings')&&<Explorer rings={scene==='rings'} flying={scene==='fly'} jump={wormhole} busy={!!trip} key={world.id}
+      world={world} art={art} go={go} approach={(i,p)=>travel('approach',i,p)} landing={trip?.kind==='land'} land={()=>travel('land',id)} showMap={()=>open('map')}/>}
    </Suspense>
    {scene==='land'&&<Suspense fallback={<div className="loading">Preparing the surface…</div>}><Surface key={world.id} view={surfaceView} busy={!!trip} world={world} art={art} go={go} visitCount={visited.length} open={open}/></Suspense>}
    </SceneBoundary>

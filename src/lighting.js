@@ -3,10 +3,10 @@
 // a fitted ACES curve only to the scene, never to UI or text.
 export const surface=`
 uniform sampler2D dayMap,lightMap,materialMap,bands;
-uniform bool night,ink,sea,ringed,moon,twin,detailed;
+uniform bool cloudsOn,reliefOn,lightsOn,night,ink,sea,ringed,moon,twin,detailed;
 uniform vec3 tint,sibling,localSun,keyLight;
 uniform float spin,pitch,ringAngle,outer,flatness,weather,density;
-varying vec3 point,axis;
+varying vec3 point,axis,toEye;
 const float pi=3.14159265;
 vec3 film(vec3 x){
   x=max(x,vec3(0.));
@@ -16,7 +16,8 @@ void main(){
   vec3 n=normalize(axis),p=normalize(point);
   vec3 sun=normalize(keyLight);
   float mu=dot(n,sun);
-  float edge=1.-clamp(n.z,0.,1.);
+  vec3 view=normalize(toEye);
+  float edge=1.-clamp(dot(n,view),0.,1.);
   float c=cos(pitch),s=sin(pitch);
   vec2 st=vec2(.5+spin+atan(p.x,p.z*c-p.y*s)/(2.*pi),.5+asin(clamp(p.y*c+p.z*s,-1.,1.))/pi);
   vec3 base=texture2D(dayMap,st).rgb;
@@ -26,10 +27,10 @@ void main(){
     vec3 east=normalize(vec3(n.z,0.,-n.x)+vec3(.00001,0.,0.));
     vec3 north=cross(n,east);
     vec2 slope=detail.rg*2.-1.;
-    n=normalize(n+east*slope.x+north*slope.y);
+    if(reliefOn)n=normalize(n+east*slope.x+north*slope.y);
     rough=detail.b;
-    if(sea){
-      vec2 air=st+vec2(weather+.00075*n.x,.0012*n.y);
+    if(sea&&cloudsOn){
+      vec2 air=st+vec2(weather,0.);
       cloud=texture2D(materialMap,air).a;
       vec2 offset=vec2(dot(sun,east),dot(sun,north))*.0033/max(.36,mu);
       float umbra=texture2D(materialMap,air+offset).a;
@@ -58,15 +59,22 @@ void main(){
   float irradiance=daylight*max(0.,dot(n,sun))*shadow;
   if(ink)irradiance=floor(irradiance*5.)/5.;
   vec3 radiance=pow(base,vec3(2.2))*(.009+1.18*irradiance);
-  if(night&&!moon)radiance+=pow(texture2D(lightMap,st).rgb,vec3(1.55))*(1.-smoothstep(-.16,.08,mu))*.76;
+  if(lightsOn&&night&&!moon)radiance+=pow(texture2D(lightMap,st).rgb,vec3(1.55))*(1.-smoothstep(-.16,.08,mu))*.87*(1.-cloud*.81);
   if(sea&&!moon){
-    float spec=pow(max(dot(n,normalize(sun+vec3(0.,0.,1.0001))),0.),mix(175.,23.,rough));
-    radiance+=vec3(1.,.84,.61)*spec*daylight*(1.-smoothstep(.22,.64,rough))*shadow;
-    radiance=mix(radiance,vec3(.95,.98,1.)*(.01+max(0.,mu+.032)),cloud*.91);
+    // GGX sea glint, with Fresnel reflectance for an air-water boundary.
+    vec3 halfway=normalize(sun+view);
+    float nh=max(dot(n,halfway),0.),nv=max(dot(n,view),.004);
+    float a2=pow(.063+.24*rough,2.);
+    float den=nh*nh*(a2-1.)+1.;
+    float D=a2/(pi*den*den);
+    float F=.021+.979*pow(1.-max(dot(view,halfway),0.),5.);
+    float k=.14;
+    float G=nv/(nv*(1.-k)+k)*max(.0,mu)/(max(.0,mu)*(1.-k)+k);
+    radiance+=vec3(1.,.91,.73)*F*D*G/(4.*nv)*daylight*(1.-smoothstep(.22,.64,rough))*shadow;
   }
   // Optical path length rises near the limb. RGB coefficients weight the
   // shorter wavelengths more, with a warmer twilight band at the terminator.
-  float path=1./sqrt(.018+max(0.,axis.z)*max(0.,axis.z));
+  float path=1./sqrt(.018+pow(1.-edge,2.));
   float visibility=smoothstep(-.22,.43,mu);
   vec3 optical=vec3(.014,.029,.066)*density*path;
   vec3 trans=exp(-optical);
@@ -100,4 +108,23 @@ void main(){
   float ripple=sin(980.*u+1.7*sin(u*76.))*(1.-smoothstep(.001,.006,width));
   float alpha=(1.-pow(max(0.,1.-ring.a),.49/max(.18,ringAngle)))*gap;
   gl_FragColor=vec4(ring.rgb*tint*shade*(1.19-.35*u+.09*ripple),alpha);
+}`
+// An independent shell permits real parallax at the limb. Its density map
+// moves in lockstep with the projected cloud shadows on the lower surface.
+export const cloudShader=`
+uniform sampler2D materialMap;
+uniform float weather,spin,pitch;
+uniform vec3 keyLight;
+varying vec3 point,axis;
+void main(){
+  vec3 n=normalize(axis),p=normalize(point);
+  float c=cos(pitch),s=sin(pitch);
+  vec2 uv=vec2(.5+spin+weather+atan(p.x,p.z*c-p.y*s)/6.2831853,
+    .5+asin(clamp(p.y*c+p.z*s,-1.,1.))/3.14159265);
+  float tau=texture2D(materialMap,uv).a;
+  float alpha=1.-exp(-2.1*tau*tau/max(.46,n.z));
+  float mu=dot(n,keyLight);
+  vec3 warmth=mix(vec3(1.,.61,.34),vec3(.95,.985,1.),smoothstep(-.036,.19,mu));
+  vec3 white=vec3(.032,.05,.086)+warmth*pow(clamp((mu+.085)*1.65,0.,1.),.53)*.91;
+  gl_FragColor=vec4(white,alpha);
 }`
