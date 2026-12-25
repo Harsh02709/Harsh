@@ -18,7 +18,9 @@ test('every world gets a repeatable local programme with a distinct description 
     if(site.plate==='tides')assert.ok(!events.includes('Eclipse'))
   }
   const earth=programme(worlds[2],survey(worlds[2]))
-  assert.equal(earth.length,9)
+  assert.equal(earth.length,18)
+  assert.ok(earth.length*seconds>360)
+  assert.equal(programme(worlds[2],survey(worlds[2]),false).length,9)
   assert.deepEqual(earth.slice(0,2),['Lunar relay','Ring passage'])
 })
 
@@ -89,4 +91,18 @@ test('diagonal flight has one speed limit and boost respects reverse and keyboar
   assert.deepEqual(propulsion(0,0,0,true,false),[0,0,0])
   assert.deepEqual(propulsion(.02,0,0,true),[460,0,0])
   assert.deepEqual(propulsion(-1,0,0,true),[-460,0,0])
+})
+test('only a deliberate single touch aims the camera or ripples the lake',()=>{
+  const hits=[]
+  const node=Object.assign(new EventTarget(),{clientWidth:400,clientHeight:600,setPointerCapture(){},
+    getBoundingClientRect:()=>({left:10,top:20,width:400,height:600})})
+  const stop=bindLens(node,{zoom:1,x:0,y:0},(x,y)=>hits.push([x,y]))
+  const finger=(pointerId,clientX)=>({pointerId,clientX,clientY:470,button:0})
+  node.onpointerdown(finger(1,210));node.onpointerup(finger(1,210))
+  node.onpointerdown(finger(2,100));node.onpointermove(finger(2,140));node.onpointerup(finger(2,140))
+  node.onpointerdown(finger(3,100));node.onpointerdown(finger(4,115))
+  node.onpointerup(finger(3,100));node.onpointerup(finger(4,115))
+  node.onpointerdown(finger(5,110));node.onpointercancel(finger(5,110));node.onpointerup(finger(5,110))
+  assert.deepEqual(hits,[[.5,.75]])
+  stop()
 })

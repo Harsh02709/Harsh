@@ -18,9 +18,10 @@ export function SkyWatch({world,site,active,busy,close}){
 }
 
 function Station({world,site,active,busy,close}){
-  const events=useMemo(()=>(active?programme:skyCycle)(world,site),[active,world,site])
+  const [extended,enable]=useState(false)
+  const events=useMemo(()=>active?programme(world,site,extended):skyCycle(world,site),[active,world,site,extended])
   const [mode,shot]=useState(0),[clean,hide]=useState(false)
-  const [index,select]=useState(0),event=events[index]
+  const [index,select]=useState(0),event=events[index]??events[0]
   const [playing,play]=useState(()=>!motion().matches)
   const [book,record]=useState(()=>read('sightings',{}))
   const [zoom,setZoom]=useState(1)
@@ -54,16 +55,24 @@ function Station({world,site,active,busy,close}){
     const node=sky.current
     let ended=false
     const lost=()=>{
+      enable(false);select(0)
       stage.current?.dispose();stage.current=null;node.hidden=true;delete node.dataset.preparing
       paper.current?.dispatchEvent(new Event('refresh'))
     }
     node.addEventListener('webglcontextlost',lost)
-    const release=bindLens(field.current,lens.current)
+    const release=bindLens(field.current,lens.current,(x,y)=>{
+      const eye=lens.current
+      if(stage.current?.touchWater(x,y,clock.current.time))return
+      if(y>.61)return
+      eye.x=clamp(eye.x+(.5-x)/eye.zoom,-.26,.26)
+      eye.y=clamp(eye.y+(.34-y)/eye.zoom,-.129,.129)
+    })
     if(node.getContext('webgl2',{alpha:true,antialias:true})){
       node.dataset.preparing='true'
       import('./skyShow').then(({observatory})=>{
         if(!ended){
           stage.current=observatory(node,world,site)
+          enable(true)
           delete node.dataset.preparing
         }
       }).catch(lost)
@@ -127,7 +136,8 @@ function Station({world,site,active,busy,close}){
         const delta=lens.current[k]-eye[k]
         if(Math.abs(delta)>.0002)moving=true
         const pace=k==='travel'||k==='rise'?.0036:.014
-        eye[k]+=delta*(pref.matches?1:1-Math.exp(-dt*pace))
+        if(Math.abs(delta)<=.0002)eye[k]=lens.current[k]
+        else eye[k]+=delta*(pref.matches?1:1-Math.exp(-dt*pace))
       }
       const t=current.time,renderer=stage.current
       if(previous===t&&!moving&&!renderer?.dirty)return
@@ -144,7 +154,7 @@ function Station({world,site,active,busy,close}){
       let rendered=false
       if(renderer){
         try{rendered=renderer.draw(event,t,eye,w,h,dt,mode)}
-        catch{renderer.dispose();stage.current=null;sky.current.hidden=true}
+        catch{renderer.dispose();stage.current=null;sky.current.hidden=true;enable(false);select(0)}
       }
       // A single presentation layer avoids an old poster ghosting over the first GPU frame.
       canvas.style.visibility=rendered?'hidden':'visible'
@@ -164,7 +174,7 @@ function Station({world,site,active,busy,close}){
     }
     frame=requestAnimationFrame(draw)
     return ()=>{cancelAnimationFrame(frame);ro.disconnect();canvas.removeEventListener('refresh',refresh);postersReady.removeEventListener('load',refresh)}
-  },[active,busy,event,playing,world,mode])
+  },[active,busy,event,playing,world,mode,events])
   const count=events.filter(seen).length
   return <>
     <div className={active?'scope observing':'scope'} ref={field} aria-hidden="true">
@@ -211,7 +221,7 @@ function Station({world,site,active,busy,close}){
           {events.map((e,i)=><button key={e} aria-current={i===index} onClick={()=>choose(i)}>
             <small>{number(i+1)}</small><span>{e}<em>{notes[e]}</em></span>{seen(e)&&<Check aria-label="Observed"/>}
           </button>)}
-          <p>Drag the sky to track an object. Pinch to zoom or use the lens controls. Scrub to freeze time.</p>
+          <p>Tap the sky to aim or drag to track. Pinch to zoom. Scrub to freeze time. The camera switches viewpoints.</p>
         </div>
       </dialog>
     </>}

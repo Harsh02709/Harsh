@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {deepPasses} from './observation.js'
+import {exposure} from './deepSky.js'
 import {valley} from './valley.js'
 import {framing} from './horizon.js'
 import {rng} from './worlds.js'
@@ -8,6 +10,8 @@ import {corona,storm,curtain,rings,solarProbe,sphere} from './skyOptics.js'
 // Only the current exposure owns GPU geometry. Map decoding is deferred
 // until the visitor actually selects a pass that needs it.
 const maps={
+  ...Object.fromEntries(Object.keys(deepPasses).map(event=>[event,[]])),
+  'Copper moon':['moon'],'Dark lens':['cosmos'],
   'Lunar relay':['moon'],
   'Ring passage':['saturn','rings','moon'],
   'Twin transit':['neptune','mars'],
@@ -16,7 +20,7 @@ const maps={
 
 function dustStream(rand,time,shower){
   const geometry=new T.BufferGeometry(),spawn=[]
-  const count=shower?64:2600
+  const count=shower?39:2600
   for(let i=0;i<count;i++)spawn.push(rand(),rand(),rand(),rand())
   geometry.setAttribute('seed',new T.Float32BufferAttribute(spawn,4))
   geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(count*3),3))
@@ -29,18 +33,18 @@ function dustStream(rand,time,shower){
       varying float alpha;
       varying vec3 tint;
       void main(){
-        float t=fract(seed.x+time*(.16+.085*seed.y));
+        float t=fract(seed.x+time*(shower?.32+.22*seed.y:.16+.085*seed.y));
         vec3 p=vec3(0.);
         float size=1.;
         if(shower){
-          vec2 radiant=vec2(.72,1.28);
-          vec2 spread=vec2(-5.3+7.8*seed.z,-3.16+1.44*seed.w);
+          vec2 radiant=vec2(1.45,1.92)+vec2(seed.w-.5,seed.x-.5)*1.24;
+          vec2 spread=vec2(-6.3+6.33*seed.z,-4.05+1.63*seed.w);
           float d=.09+t*.89;
           #ifdef TRAIL
             d-=position.x*(.11+.19*seed.y);
             radiant+=normalize(vec2(spread.y,-spread.x))*position.y*.0049*(1.-position.x);
           #endif
-          p=vec3(radiant+spread*d,t*1.1-.5-seed.y*1.2);
+          p=vec3(radiant+spread*d,t*.89-.52-seed.y*1.2);
           alpha=pow(sin(3.14159*t),3.);
           #ifdef TRAIL
             alpha*=1.-position.x;
@@ -83,6 +87,7 @@ function dustStream(rand,time,shower){
 }
 function build(root,event,assets,seed){
   const spin={value:0},time={value:0},rand=rng(seed),phase=rand()*6.28
+  if(event in deepPasses)return exposure(root,event,assets,rand,time)
   if(event==='Lightning'){
     root.add(storm(time,phase))
     return t=>{time.value=t}
@@ -185,7 +190,7 @@ export function observatory(canvas,world,site){
   const sun=new T.DirectionalLight(0xffc387,3.8),rim=new T.DirectionalLight(0x92c2ff,2.2)
   sun.position.set(-4,2,-2);rim.position.set(2,1,2)
   scene.add(sun,rim,new T.HemisphereLight(0xbddcff,0x3f4161,.81),root)
-  const cache={},loader=new T.TextureLoader(),adapt=governor(.64)
+  const cache={},loader=new T.TextureLoader(),adapt=governor(.58)
   let last,animate,disposed=false,actor,previousEye=''
   function texture(name){
     if(cache[name])return cache[name]
@@ -206,10 +211,20 @@ export function observatory(canvas,world,site){
   }).catch(()=>{})
   const stage={
     dirty:true,
+    touchWater(x,y,t){
+      const ray=new T.Raycaster()
+      ray.setFromCamera(new T.Vector2(x*2-1,1-y*2),camera)
+      const hit=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3())
+      if(!hit||hit.z < -76||hit.z>0)return false
+      u.impact.value.set(hit.x,hit.z,t)
+      stage.dirty=true
+      return true
+    },
     draw(event,t,eye,w,h,dt,mode=0){
       const changed=event!==last||stage.dirty
       stage.dirty=false
       if(event!==last){
+        u.impact.value.z=-100
         release(root);last=event;animate=null
       }
       if(!maps[event])return false
@@ -224,7 +239,8 @@ export function observatory(canvas,world,site){
         renderer.clear()
         return false
       }
-      const dpr=Math.min(1.55,devicePixelRatio,1780/Math.max(w,h))*adapt(dt)
+      const quality=adapt(changed||dt>1000?0:Math.min(dt,145))
+      const dpr=Math.min(1.55,devicePixelRatio,1780/Math.max(w,h))*quality
       const cw=Math.round(w*dpr),ph=Math.round(h*dpr)
       if(canvas.width!==cw||canvas.height!==ph)renderer.setSize(cw,ph,false)
       const {fov,aspect,yaw,pitch,altitude,z}=framing(w,h,eye,mode)
@@ -240,13 +256,14 @@ export function observatory(canvas,world,site){
       root.position.set(0,wide?112:94,-365)
       root.visible=!!animate
       animate?.(t)
-      u.night.value=event==='Meteor shower'||event==='Aurora'?.8:event==='Eclipse'?.95*Math.exp(-(((t-11)*.37)**2)):.08
+      u.timelapse.value=event==='Star trails'?t*.061:0
+      u.night.value=event in deepPasses?.94:event==='Meteor shower'||event==='Aurora'?.8:event==='Eclipse'?.95*Math.exp(-(((t-11)*.37)**2)):.08
       platform.visible=eye.travel<.12&&mode===0&&!canvas.closest('.no-traveller')
       const base=Math.tan((aspect<.85?29:24)*Math.PI/180)
       platform.position.set((aspect<.85?.58:.46)*base*aspect*4.2,4.5-4.2*base*.36,-4.2)
       actor?.(t,eye.x)
-      const key=[eye.zoom,eye.x,eye.y,eye.travel,eye.rise,mode].join()
-      landscape.draw(renderer,camera,t,cw,ph,dpr,changed||key!==previousEye)
+      const key=[eye.zoom,eye.x,eye.y,eye.travel,eye.rise,mode].map(k=>k.toFixed(4)).join()
+      landscape.draw(renderer,camera,t,cw,ph,dpr,changed||key!==previousEye,quality)
       previousEye=key
       return true
     },

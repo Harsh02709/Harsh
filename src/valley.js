@@ -172,7 +172,17 @@ function ranges(scene,world,site,u,random){
     v.setXYZ(i,x,height(x,z),z)
   }
   geom.computeVertexNormals()
-  scene.add(new T.Mesh(geom,stone(u)))
+  const mountain=new T.Mesh(geom,stone(u))
+  scene.add(mountain)
+  // Thin out the distant mesh and the reflected landscape on slow GPUs.
+  // Sample the full-resolution normals so lighting survives a level change.
+  const low=new T.PlaneGeometry(1,1,100,79)
+  const small=low.attributes
+  for(let i=0;i<small.position.count;i++){
+    const source=Math.floor(i/101)*802+(i%101)*4
+    small.position.copyAt(i,v,source)
+    small.normal.copyAt(i,geom.attributes.normal,source)
+  }
   if(site.flora||world.id===2){
     const trees=new T.InstancedMesh(new T.ConeGeometry(1,1,6),new T.MeshBasicMaterial({color:0x0a1a26}),3300)
     const p=new T.Object3D()
@@ -201,6 +211,7 @@ function ranges(scene,world,site,u,random){
     rock.updateMatrix();rocks.setMatrixAt(i,rock.matrix)
   }
   scene.add(rocks)
+  return {mountain,geom,low}
 }
 
 function reservoir(scene,u){
@@ -213,6 +224,7 @@ function reservoir(scene,u){
       uniform sampler2D mirror,regolith;
       uniform mat4 reflection;
       uniform float clock,heat,biolume;
+      uniform vec3 impact;
       uniform vec3 haze,high,sunset;
       void main(){
         if(p.y<-.1)discard;
@@ -224,10 +236,16 @@ function reservoir(scene,u){
         vec2 a=texture2D(regolith,p.xz*vec2(.008,.035)+move).rg-.45;
         vec2 b=texture2D(regolith,p.zx*vec2(.094,.021)-move).gb-.45;
         float wave=a.r+b.r*.64+.13*sin(26.*p.z-clock*2.8+13.*a.x);
+        float age=clock-impact.z;
+        float radius=length(p.xz-impact.xy);
+        float ripple=radius-2.45*age-.42;
+        float swell=exp(-4.2*ripple*ripple-.58*max(0.,age))*step(0.,age);
+        wave+=.65*swell*cos(13.*ripple);
         vec3 reflected=texture2D(mirror,clamp(uv+vec2(b.x*.019,wave*.11)*min(1.,.25+up*5.),.002,.998)).rgb;
         vec3 deep=high*vec3(.052,.113,.162);
         vec3 color=mix(deep,reflected*vec3(.71,.84,.97),.44+.45*pow(1.-up,2.));
         color+=haze*(.04+.11*wave);
+        color+=vec3(.26,.62,.92)*swell*(.28+.21*cos(13.*ripple));
         color+=sunset*exp(-abs(eye.x-.27+wave*.08)*15.)*smoothstep(.07,.42,wave)*.65;
         color+=vec3(.06,.8,.92)*biolume*smoothstep(.16,.42,wave)*(.48+.42*sin(p.x*.7+p.z*.58+clock*.53));
         color+=vec3(1.,.21,.025)*heat*(.16+smoothstep(.03,.42,wave));
@@ -250,10 +268,11 @@ export function valley(scene,world,site,texture){
     high:{value:high},sunset:{value:sunset},haze:{value:haze},snow:{value:snow},
     frost:{value:Number(site.ice)},heat:{value:Number(world.landing==='lava')},
     biolume:{value:Number(site.ocean)},galaxy:{value:galaxy},regolith:{value:regolith},
+    impact:{value:new T.Vector3(0,0,-100)},
     mirror:{value:target.texture},reflection:{value:new T.Matrix4()}
   }
   atmosphere(scene,u,random)
-  ranges(scene,world,site,u,random)
+  const {mountain,geom,low}=ranges(scene,world,site,u,random)
   if(site.weather!=='Vacuum')mist(scene,u,texture('cirrus'))
   const lake=reservoir(scene,u)
   // Keep the foreground on its own layer so the lake cannot reflect the
@@ -268,13 +287,13 @@ export function valley(scene,world,site,texture){
   shelf.geometry.computeVertexNormals();shelf.position.set(1.16,-.93,.3)
   platform.add(shelf);scene.add(platform)
   let last=-Infinity
-  return {platform,u,dispose:()=>target.dispose(),
-    draw(renderer,camera,t,w,h,scale,refresh){
+  return {platform,u,dispose(){target.dispose();geom.dispose();low.dispose()},
+    draw(renderer,camera,t,w,h,scale,refresh,quality){
       u.clock.value=t;u.px.value=scale
       // Reflections use a smaller buffer and a bounded refresh rate.
-      const ratio=Math.min(.49,680/Math.max(w,h))
+      const ratio=Math.min(.44,540/Math.max(w,h))
       const tw=Math.round(w*ratio),th=Math.round(h*ratio)
-      if(refresh||Math.abs(t-last)>.067||target.width!==tw||target.height!==th){
+      if(refresh||Math.abs(t-last)>(quality<.8?.21:.082)||target.width!==tw||target.height!==th){
         target.setSize(tw,th)
         mirrored.copy(camera)
         mirrored.position.y*=-1
@@ -285,12 +304,14 @@ export function valley(scene,world,site,texture){
         u.reflection.value.multiplyMatrices(mirrored.projectionMatrix,mirrored.matrixWorldInverse)
         const show=platform.visible
         platform.visible=lake.visible=false
+        mountain.geometry=quality<.92?low:geom
         renderer.setRenderTarget(target)
         renderer.render(scene,mirrored)
         renderer.setRenderTarget(null)
         platform.visible=show;lake.visible=true
         last=t
       }
+      mountain.geometry=quality<.78?low:geom
       renderer.render(scene,camera)
     }
   }
