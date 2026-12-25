@@ -2,7 +2,7 @@ import * as T from 'three'
 import {aperture,blocking,divePose,elevations,station} from './composition'
 import {singularity,satellite} from './singularity'
 import {finish,loadRig,clothTail} from './puppet'
-import {governor} from './quality'
+import {governor,softwareGL} from './quality'
 import {recordFrame} from './instruments'
 import {rng,clamp} from './worlds'
 
@@ -91,8 +91,8 @@ function highlands(scene,bytes,map,u,step){
 
 // Instanced ejecta pass close to the camera during launch. No transparent planes.
 function fragments(scene){
-  const rand=rng(28354),count=126
-  const geo=new T.DodecahedronGeometry(1,1),v=geo.attributes.position
+  const rand=rng(28354),count=92
+  const geo=new T.DodecahedronGeometry(1,0),v=geo.attributes.position
   for(let i=0;i<v.count;i++){
     const x=v.getX(i),y=v.getY(i),z=v.getZ(i)
     const w=1+.15*Math.cos(7*x+8*y-z)+.08*Math.sin(5*z+4*y)
@@ -118,6 +118,7 @@ function fragments(scene){
 }
 
 export async function summit(canvas,state,reveal,poster,motion){
+  const gl=canvas.getContext('webgl2'),soft=softwareGL(gl)
   const small=canvas.clientWidth<=760,loader=new T.TextureLoader()
   const read=name=>loader.loadAsync('./cinema/'+name)
   const [map,bytes,disk,galaxy,moon]=await Promise.all([
@@ -135,15 +136,16 @@ export async function summit(canvas,state,reveal,poster,motion){
   const u={clock:{value:0},pulse:{value:1},extent:{value:new T.Vector2()},pole:{value:new T.Vector2()},
     sway:{value:new T.Vector2()},radius:{value:1},approach:{value:0},flash:{value:0},standing:{value:1}}
   singularity(scene,disk,galaxy,u)
-  highlands(scene,bytes,map,u,small?2:1)
+  highlands(scene,bytes,map,u,small||soft?2:1)
   const body=satellite(scene,moon,u),scatter=fragments(scene)
   const key=new T.DirectionalLight(0xffdbb8,2.23),rim=new T.DirectionalLight(0xffad61,7.85)
   key.position.set(-3,4,2);rim.position.set(-2,1.66,-4)
   scene.add(key,rim,new T.HemisphereLight(0xcde0ff,0x99765b,1.41))
   const assign=traveller(scene,u)
   let dead=false,actor,lost=false,frame=0,last=0,active=true,quality=1,f,w,h,first=false
-  loadRig().then(({scene:model})=>{if(!dead)actor=assign(model)}).catch(()=>{})
-  const adjust=governor(.6)
+  loadRig(small||soft).then(({scene:model})=>{if(!dead)actor=assign(model)}).catch(()=>{})
+  const adjust=governor(.58,soft?.73:1)
+  quality=adjust(0)
   function resize(){
     w=canvas.clientWidth;h=canvas.clientHeight
     if(!w||!h)return
@@ -157,7 +159,7 @@ export async function summit(canvas,state,reveal,poster,motion){
     frame=requestAnimationFrame(draw)
     if(document.querySelector('dialog[open]')){last=0;return}
     const gap=last?ms-last:16,dt=clamp(gap*.001,.001,.064);last=ms
-    const q=adjust(Math.min(145,gap))
+    const q=adjust(gap)
     if(q!==quality){quality=q;resize()}
     const t=u.clock.value+=dt
     const drift=u.sway.value,fall=state.start?Math.max(0,(ms-state.start)*.001):0

@@ -16,6 +16,9 @@ from mathutils import Vector
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
 random.seed(1879)
+# Preserve the authored silhouette at a distance. Reduce subpixel fibres,
+# chamfers and circular cross sections before the occlusion bake.
+distance = bool(os.environ.get('MOTH_DISTANCE'))
 tau=2*pi
 def empty(name, at, parent=None):
     ob=bpy.data.objects.new(name,None)
@@ -87,6 +90,7 @@ def band(par,z,x,y,w,h,m,bevel=.008):
     return loft(par,[(k,x*r,y*r,0,0) for k,r in
         [(z-w/2,.97),(z-w/2+bevel,1),(z+w/2-bevel,1),(z+w/2,.97)]],m,h)
 def ball(par,at,scale,m,n=14):
+    if distance:n=42 if n==76 else max(6,2*int(n*.35))
     vs=[(0,0,-1)]
     fs=[]
     rings=n//2+1
@@ -110,7 +114,7 @@ def box(par,at,dims,rad,m):
     bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
     mod=o.modifiers.new('Chamfer','BEVEL')
     mod.width=rad
-    mod.segments=2
+    mod.segments=1 if distance else 2
     bpy.ops.object.modifier_apply(modifier=mod.name)
     for f in o.data.polygons:f.use_smooth=True
     o.modifiers.new('Faces','WEIGHTED_NORMAL')
@@ -370,11 +374,11 @@ for s in [-1,1]:
         [(s*.44,.209,.52,.111),(s*.496,.189,.315,.114),(s*.564,.145,.176,.048),(s*.629,.105,.115,.002)]])
 for j,lock in enumerate(locks):
     lock=smooth(lock)
-    strand(head,lock,crown if j in (1,4,6,9,11) else hair,.8,10)
+    strand(head,lock,crown if j in (1,4,6,9,11) else hair,.8,7 if distance else 10)
     # Fine, tapered fibres follow each lock, lifting above it near the tip.
     # Vary root density, parting, length and curl across each hair bundle.
     groom=random.Random(421+j)
-    for k in range(17):
+    for k in range(2 if distance else 17):
         samples=[]
         offset=.14+k*.37+groom.uniform(-.16,.12)
         loose=k%4==0
@@ -390,7 +394,7 @@ for j,lock in enumerate(locks):
         strand(head,samples,streak if k%3==0 else hair if k%3==1 else crown,1,4)
 # Break the round crown outline with wind-combed locks and tapered wisps.
 groom=random.Random(571)
-for i in range(69):
+for i in range(9 if distance else 69):
     s=1 if i%2 else -1
     a=groom.uniform(-1.17,1.54)
     start=groom.uniform(.04,.63)
@@ -413,8 +417,8 @@ for i in range(12):
     for k,(z,rad,width) in enumerate([(1.387,.136,.049),(1.147,.498,.173),(.858,.645,.217),(.479,.639,.197),(.245,.59,.126),(.049,.598,.002)]):
         theta=a+.257*cos(.8*k)-.17*sin(i*.997+.91*k)+.02*i
         path.append((.946*rad*sin(theta),.075+rad*cos(theta),z+random.uniform(-.07,.069),width*.89))
-    strand(head,smooth(path),hair if i%3 else crown,.84,8)
-    for k in (-1.3,-1,-.5,0,.5,1,1.3):
+    strand(head,smooth(path),hair if i%3 else crown,.84,6 if distance else 8)
+    for k in (() if distance else (-1.3,-1,-.5,0,.5,1,1.3)):
         tuft=[]
         for j,(x,y,z,w) in enumerate(path):
             strand_dir=a+.51*k+.125*j
@@ -509,7 +513,9 @@ changed=bake()
 
 os.makedirs('public/poses',exist_ok=True)
 quick=os.environ.get('MOTH_PREVIEW')
-bpy.ops.export_scene.gltf(filepath=os.path.abspath('public/expedition.glb'),export_format='GLB',export_yup=True,export_animations=False,export_texcoords=False,export_vertex_color='ACTIVE',export_cameras=False,export_lights=False)
+bpy.ops.export_scene.gltf(filepath=os.path.abspath('public/expedition-low.glb' if distance else 'public/expedition.glb'),export_format='GLB',export_yup=True,export_animations=False,export_texcoords=False,export_vertex_color='ACTIVE',export_cameras=False,export_lights=False)
+
+if distance:sys.exit(0)
 
 for mesh,materials,indices in changed:
     for i,m in enumerate(materials):mesh.materials[i]=m

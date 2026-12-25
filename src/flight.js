@@ -1,7 +1,7 @@
 import {attachStick,propulsion} from './pilot.js'
 import {motionAudio} from './audio.js'
 import {recordFrame} from './instruments.js'
-import {governor} from './quality.js'
+import {governor,softwareGL} from './quality.js'
 import {cell,tileSize,atlasURL} from './atlas.js'
 import {worlds,rng,engine,clamp,smooth,fiction,firstFiction} from './worlds.js'
 import {flightAssets} from './flightAssets.js'
@@ -84,8 +84,9 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   const rand=rng(worlds[start].seed),sun=sunlight()
   const dots=Array.from({length:368},()=>[rand()*900-450,rand()*900-450,rand()*900-450,rand()])
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  const adapt=governor()
-  let quality=1
+  const gl=layer.getContext('webgl2',{alpha:true,antialias:false})
+  const adapt=governor(.6,softwareGL(gl)?.75:1)
+  let quality=adapt(0)
   let w,h,pixel,focus,old=0,raf,yaw=0,pitch=0,forward=0,side=0,frame=0,time=0
   let lift=0,rudder=0,lastTarget=null
   let capture,drag,found=[],target=start,joystick=[0,0],ux=0,uy=0,uz=0,bank=0,turn=0,manual=false
@@ -111,7 +112,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     view?.resize(w,h,pixel,focus)
   }
   resize()
-  if(layer.getContext('webgl2',{alpha:true,antialias:true})){
+  if(gl){
     import('./system.js').then(m=>{if(!ended)ready(m.flightView(layer,art))}).catch(()=>ready(null))
   }else ready(null)
   const offset=x=>((x+450)%900+900)%900-450
@@ -158,10 +159,11 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   function draw(ms){
     raf=requestAnimationFrame(draw)
     if(ms-old<15)return
-    const nextQuality=adapt(ms-old)
+    if(document.hidden||w<1||h<1||document.querySelector('dialog[open],header [aria-expanded=true]')){blur();old=0;return}
+    const nextQuality=adapt(old?ms-old:0)
     if(quality!==nextQuality){quality=nextQuality;resize()}
     const dt=Math.min(.05,(ms-old)*.001);old=ms
-    if(document.hidden||w<1||h<1||document.querySelector('dialog[open],header [aria-expanded=true]')){blur();return}
+
     // Keep drawing under the fading wormhole. Resizing clears both canvases,
     // and the worker can return the first detailed body during that fade.
     const paused=!!document.querySelector('.transit')

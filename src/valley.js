@@ -195,8 +195,9 @@ function ranges(scene,world,site,u,random){
     small.position.copyAt(i,v,source)
     small.normal.copyAt(i,geom.attributes.normal,source)
   }
+  let trees
   if(site.flora||world.id===2){
-    const trees=new T.InstancedMesh(site.flora?new T.DodecahedronGeometry(1):new T.ConeGeometry(1,1,6),new T.MeshLambertMaterial({color:site.flora?0x195242:0x102a31,flatShading:true}),3300)
+    trees=new T.InstancedMesh(site.flora?new T.DodecahedronGeometry(1):new T.ConeGeometry(1,1,6),new T.MeshLambertMaterial({color:site.flora?0x195242:0x102a31,flatShading:true}),3300)
     const p=new T.Object3D()
     let count=0
     for(let i=0;i<2000&&count<3298;i++){
@@ -211,7 +212,7 @@ function ranges(scene,world,site,u,random){
         p.updateMatrix();trees.setMatrixAt(count++,p.matrix)
       }
     }
-    trees.count=count;scene.add(trees)
+    trees.count=count;trees.userData.full=count;scene.add(trees)
   }
   const columns=site.terrain==='opal'||world.landing==='lava'||site.terrain==='ice'
   const rocks=new T.InstancedMesh(columns?new T.CylinderGeometry(.46,1,1,6):new T.DodecahedronGeometry(1,0),stone(u),136)
@@ -229,7 +230,7 @@ function ranges(scene,world,site,u,random){
     rock.updateMatrix();rocks.setMatrixAt(i,rock.matrix)
   }
   scene.add(rocks)
-  return {mountain,geom,low,rocks}
+  return {mountain,geom,low,rocks,trees}
 }
 
 function reservoir(scene,u){
@@ -303,7 +304,7 @@ export function valley(scene,world,site,texture){
     mirror:{value:target.texture},reflection:{value:new T.Matrix4()}
   }
   atmosphere(scene,u,random)
-  const {mountain,geom,low,rocks}=ranges(scene,world,site,u,random)
+  const {mountain,geom,low,rocks,trees}=ranges(scene,world,site,u,random)
   if(site.weather!=='Vacuum')mist(scene,u,texture('cirrus'))
   const lake=reservoir(scene,u)
   const sheets=site.weather!=='Vacuum'?cloudDeck(scene,u,texture('cirrus'),site):null
@@ -326,7 +327,7 @@ export function valley(scene,world,site,texture){
       // Reflections use a smaller buffer and a bounded refresh rate.
       const ratio=Math.min(.44,(quality<.83?328:498)/Math.max(w,h))
       const tw=Math.round(w*ratio),th=Math.round(h*ratio)
-      const interval=quality<.8?.214:.084
+      const interval=quality<.7?.32:quality<.8?.214:.084
       const now=performance.now()/1000
       if(!dry&&(Math.abs(t-last)>interval||(refresh&&now-prevMirror>.065)||target.width!==tw||target.height!==th)){
         prevMirror=now
@@ -341,6 +342,7 @@ export function valley(scene,world,site,texture){
         const show=platform.visible
         platform.visible=lake.visible=false
         mountain.geometry=low
+        if(trees)trees.visible=false
         if(sheets)sheets.visible=false
         if(motes)motes.visible=false
         rocks.visible=false
@@ -351,10 +353,12 @@ export function valley(scene,world,site,texture){
         if(sheets)sheets.visible=true
         if(motes)motes.visible=true
         rocks.visible=true
+        if(trees)trees.visible=true
         last=t
       }
+      if(trees)trees.count=Math.min(trees.userData.full,quality<.71?520:3300)
       mountain.geometry=quality<.76?low:geom
-      if(sheets)sheets.material.uniforms.samples.value=quality<.82?3:6
+      if(sheets)sheets.material.uniforms.samples.value=quality<.7?2:quality<.82?3:6
       renderer.render(scene,camera)
     }
   }

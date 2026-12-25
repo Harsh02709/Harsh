@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {buildSystem} from './system'
 import {rng,clamp} from './worlds'
-import {governor} from './quality'
+import {governor,softwareGL} from './quality'
 import {motionAudio} from './audio'
 
 // Normalised coordinates in the primary disc. The shader advances individual
@@ -45,8 +45,8 @@ export function mountBelt(canvas,world,art,maps,input){
   const worldSun=sun.clone(),normal=new T.Vector3(0,0,1)
   disc.updateWorldMatrix(true,false)
   normal.transformDirection(disc.matrixWorld)
-  const adapt=governor(.53),keys=new Set(),low=matchMedia('(prefers-reduced-motion: reduce)')
-  let frame,lastRadius,lastLift,lastAngle,last,angle=1.82,time=0,height=input.lift,radius=input.radius,quality=1,drag
+  const adapt=governor(.57,softwareGL(renderer.getContext())?.73:1),keys=new Set(),low=matchMedia('(prefers-reduced-motion: reduce)')
+  let frame,lastRadius,lastLift,lastAngle,last,angle=1.82,time=0,height=input.lift,radius=input.radius,quality=adapt(0),drag
   const resize=()=>{
     lastRadius=null
     const w=canvas.clientWidth,h=canvas.clientHeight

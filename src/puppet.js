@@ -4,15 +4,19 @@ import {companion} from './showcase.js'
 import {clamp} from './worlds.js'
 import {equip} from './outfit.js'
 
-let binary
-export function loadRig(){
+const rigs=new Map()
+export function loadRig(compact=false){
+  const url=compact?'./expedition-low.glb':companion.model
   // Scenes can overlap briefly during a transition. Share the immutable file,
   // then give each renderer its own geometry, joints and expression weights.
-  binary??=fetch(companion.model).then(r=>{
+  if(!rigs.has(url))rigs.set(url,fetch(url).then(r=>{
     if(!r.ok)throw new Error('Traveller model unavailable')
     return r.arrayBuffer()
-  }).catch(error=>{binary=null;throw error})
-  return binary.then(buffer=>new GLTFLoader().parseAsync(buffer,''))
+  }).catch(error=>{rigs.delete(url);throw error}))
+  return rigs.get(url).then(buffer=>new GLTFLoader().parseAsync(buffer,'')).catch(error=>{
+    if(compact)return loadRig()
+    throw error
+  })
 }
 
 // Procedural yarn in object space. Fade the weave above the pixel frequency
@@ -195,7 +199,7 @@ function grounding(){
 }
 
 export async function puppet(canvas,action,ready){
-  const {scene:model}=await loadRig()
+  const {scene:model}=await loadRig(canvas.clientWidth<280)
   if(!canvas.isConnected)return ()=>{}
   const scene=new T.Scene(),flying=action.current.mode==='fly'
   const cam=new T.PerspectiveCamera(flying?22.4:24.2,1,.1,32)
@@ -265,7 +269,7 @@ export async function puppet(canvas,action,ready){
     const {mode,smile,steering}=action.current
     const idle=mode==='idle',sit=mode==='seated',fly=mode==='fly'
     const walking=mode==='walk'||mode==='jump',calm=motion.matches
-    if((calm&&drawn&&mode===lastMode)||ms-prev<(idle||sit?31:15)||document.querySelector('dialog[open]'))return
+    if((calm&&drawn&&mode===lastMode)||ms-prev<(idle||sit||walking?31:15)||document.querySelector('dialog[open]'))return
     lastMode=mode
     const dt=clamp((ms-prev)/1000,.001,.05)
     prev=ms

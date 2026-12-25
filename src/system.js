@@ -1,7 +1,7 @@
 // A shared renderer for close encounters in free flight and the orbital viewer.
 import * as T from 'three'
 import {bodies,silhouette} from './geometry.js'
-import {governor} from './quality.js'
+import {governor,softwareGL} from './quality.js'
 import {fertile} from './ecology.js'
 
 const vertexShader=`
@@ -16,7 +16,7 @@ void main(){
 import {layers,recordFrame} from './instruments.js'
 import {surface,ringShader,cloudShader} from './lighting.js'
 
-export function buildSystem(world,{day,night,material,profile,companion},art){
+export function buildSystem(world,{day,night,material,profile,companion},art,compact=false){
   const root=new T.Group()
   const tex=new T.CanvasTexture(day),lights=night?new T.CanvasTexture(night):tex
   const other=companion?new T.CanvasTexture(companion):tex
@@ -42,7 +42,7 @@ export function buildSystem(world,{day,night,material,profile,companion},art){
     group.position.set(b.x,b.y,0)
     group.scale.setScalar(b.size)
     root.add(group)
-    const geo=new T.SphereGeometry(1,112,76)
+    const geo=new T.SphereGeometry(1,compact?64:108,compact?38:64)
     if(b.rough){
       const v=geo.attributes.position
       for(let n=0;n<v.count;n++){
@@ -75,7 +75,7 @@ export function buildSystem(world,{day,night,material,profile,companion},art){
       veil.renderOrder=1;group.add(veil);part.clouds=veil
     }
     if(b.ring&&rings){
-      const disc=new T.Mesh(new T.RingGeometry(1.08,b.ring,320,4),new T.ShaderMaterial({
+      const disc=new T.Mesh(new T.RingGeometry(1.08,b.ring,compact?128:256,1),new T.ShaderMaterial({
         vertexShader,fragmentShader:ringShader,side:T.DoubleSide,transparent:true,depthWrite:false,
         uniforms:{bands:{value:rings},outer:uniforms.outer,ringAngle:uniforms.ringAngle,localSun:uniforms.localSun,flatness:uniforms.flatness,tint:{value:new T.Vector3(...(i?[.88,.96,1.08]:[1.09,1.035,.94]))}}
       }))
@@ -83,7 +83,7 @@ export function buildSystem(world,{day,night,material,profile,companion},art){
       group.add(disc);part.disc=disc
     }
     if(!b.rough&&world.kind!=='lunar'){
-      const atmosphere=new T.Mesh(new T.SphereGeometry(1.018,88,54),new T.ShaderMaterial({
+      const atmosphere=new T.Mesh(new T.SphereGeometry(1.018,compact?64:108,compact?32:48),new T.ShaderMaterial({
         side:T.BackSide,depthWrite:false,transparent:true,blending:T.AdditiveBlending,
         vertexShader,uniforms:{keyLight,tint:{value:tint}},
         fragmentShader:`uniform vec3 tint,keyLight;varying vec3 axis,toEye;
@@ -120,7 +120,7 @@ export function buildSystem(world,{day,night,material,profile,companion},art){
 
 export function orbitView(canvas,maps,world,art){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
-  const budget=governor(.66)
+  const soft=softwareGL(renderer.getContext()),budget=governor(.68,soft?.8:1)
   let last=0,pixels=0
   function resolution(){
     const now=performance.now()
@@ -132,7 +132,7 @@ export function orbitView(canvas,maps,world,art){
   resolution()
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-1.2,1.2,1.2,-1.2,.1,10)
   cam.position.z=4
-  const system=buildSystem(world,maps,art)
+  const system=buildSystem(world,maps,art,soft)
   scene.add(system.root)
   return {
     paint(yaw,tilt,drift){resolution();system.update(yaw,tilt,null,drift);renderer.render(scene,cam);recordFrame(canvas,renderer.info.render)},
@@ -149,7 +149,7 @@ export function flightView(canvas,art){
     has:id=>models.has(id),
     add(world,maps){
       if(models.size>=6)clear(models.keys().next().value)
-      const system=buildSystem(world,maps,art)
+      const system=buildSystem(world,maps,art,softwareGL(renderer.getContext())||maps.day.width<1024)
       scene.add(system.root);models.set(world.id,system)
     },
     resize(w,h,pixel,focus){

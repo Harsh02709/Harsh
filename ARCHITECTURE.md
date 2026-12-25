@@ -57,3 +57,9 @@ The offline C++ renderer walks a height field from the camera to the horizon and
 ## Authoring
 
 Keep search labels and technical claims in sync with the project data. A new world family needs a shape specification, a palette, a display label and at least one landing environment. The same geometry controls orbit, flight thumbnails and the character path. Run the geometry tests after changing radius or tilt. Solar maps, the star field, music and the model ship locally. No visitor accounts, cookies or external analytics are required.
+
+## Frame budgets
+
+An isolated stall does not change resolution. Two consecutive frames over 150 ms reduce it immediately. Four or more slow frames can trigger a drop after 320 ms. Recovery still needs three fast windows. Software WebGL starts with a smaller buffer and a lighter mesh budget. The observatory refreshes the lake reflection at a lower rate and skips subpixel trees in that pass.
+
+The distance rig retains the facial morphs, articulated joints, vertex colours and cloth. Blender reduces the fibre count and radial segments at authoring time before baking occlusion. Regenerate it after editing Moth with `MOTH_DISTANCE=1 npm run expedition`. Small canvases, mobile or software summits and the lookout use it. The full model remains the fallback if loading the smaller file fails.

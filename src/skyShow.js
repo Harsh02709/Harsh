@@ -5,7 +5,7 @@ import {valley} from './valley.js'
 import {framing} from './horizon.js'
 import {rng} from './worlds.js'
 import {recordFrame} from './instruments'
-import {governor} from './quality.js'
+import {governor,softwareGL} from './quality.js'
 import {corona,storm,curtain,rings,solarProbe,sphere} from './skyOptics.js'
 
 // Only the current exposure owns GPU geometry. Map decoding is deferred
@@ -192,7 +192,9 @@ export function observatory(canvas,world,site){
   const sun=new T.DirectionalLight(0xffc387,3.8),rim=new T.DirectionalLight(0x92c2ff,2.2)
   sun.position.set(-4,2,-2);rim.position.set(2,1,2)
   scene.add(sun,rim,new T.HemisphereLight(0xbddcff,0x3f4161,.81),root)
-  const cache={},loader=new T.TextureLoader(),adapt=governor(.58)
+  const gl=renderer.getContext(),soft=softwareGL(gl)
+  const cache={},loader=new T.TextureLoader(),adapt=governor(.5,soft?.64:1)
+  let lastDraw=0
   let last,animate,disposed=false,actor,previousEye=''
   function texture(name){
     if(cache[name])return cache[name]
@@ -225,6 +227,7 @@ export function observatory(canvas,world,site){
     draw(event,t,eye,w,h,dt,mode=0,menu=0,step=0){
       const changed=event!==last||stage.dirty
       stage.dirty=false
+      const now=performance.now()
       if(event!==last){
         u.impact.value.z=-100
         release(root);last=event;animate=null
@@ -241,7 +244,8 @@ export function observatory(canvas,world,site){
         renderer.clear()
         return false
       }
-      const quality=adapt(changed||dt>1000?0:Math.min(dt,145))
+      const quality=adapt(changed||dt>1500||!lastDraw?0:now-lastDraw)
+      lastDraw=now
       const dpr=Math.min(1.55,devicePixelRatio,1780/Math.max(w,h))*quality
       const cw=Math.round(w*dpr),ph=Math.round(h*dpr)
       if(canvas.width!==cw||canvas.height!==ph)renderer.setSize(cw,ph,false)

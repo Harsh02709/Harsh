@@ -3,7 +3,7 @@ import {loadRig,clothTail,finish} from './puppet.js'
 
 // Feet, shadow and ledge share an origin in the valley's coordinate system.
 export async function lookout(platform,site){
-  const {scene:traveller}=await loadRig()
+  const {scene:traveller}=await loadRig(true)
   const wind=site.wind||.16,flow=new T.Vector4(),blue=new T.Color('#acd3ff')
   const materials=new Set()
   traveller.traverse(n=>{if(n.material)materials.add(n.material)})
