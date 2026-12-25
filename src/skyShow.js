@@ -1,3 +1,4 @@
+import {clearance} from './scout.js'
 import * as T from 'three'
 import {deepPasses} from './observation.js'
 import {exposure} from './deepSky.js'
@@ -268,7 +269,12 @@ export function observatory(canvas,world,site){
       camera.projectionMatrix.elements[9]=(aspect<.85?-.19:.012)*menu
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
       camera.position.set(-eye.x*2.1+menu*.56,altitude+.076*menu,z+.084*menu)
-      camera.rotation.set(pitch,yaw,0,'YXZ')
+      if(eye.scout){
+        const p=camera.position
+        p.x+=eye.east;p.z-=eye.forward;p.y+=eye.lift
+        p.y=Math.max(p.y,clearance(p.x,p.z,p.y,landscape.height,world.id===20)*eye.scout)
+      }
+      camera.rotation.set(pitch-.153*(eye.scout||0),yaw,0,'YXZ')
       // Every celestial body is farther away than the intervening ridge.
       const scale=Math.min(.103,.18*aspect)*365*(event==='Lunar relay'?1.12:1)
       const wide=event==='Meteor shower'||event==='Aurora'||event==='Lightning'
@@ -288,7 +294,7 @@ export function observatory(canvas,world,site){
       const base=Math.tan((aspect<.85?29:24)*Math.PI/180)
       platform.position.set((aspect<.85?.58:.46)*base*aspect*4.2-(aspect<.85?.041:.38)*menu,4.5-4.2*base*(.36+(aspect<.85?.27:.056)*menu),-4.2)
       actor?.(t,eye.x,menu,step,!canvas.closest('.no-traveller'),flash)
-      const key=[eye.zoom,eye.x,eye.y,eye.travel,eye.rise,mode].map(k=>k.toFixed(4)).join()
+      const key=[eye.zoom,eye.x,eye.y,eye.travel,eye.rise,mode,eye.scout,eye.east,eye.forward,eye.lift].map(k=>k.toFixed(4)).join()
       landscape.draw(renderer,camera,t,cw,ph,dpr,changed||key!==previousEye,quality)
       recordFrame(canvas,renderer.info.render)
       previousEye=key

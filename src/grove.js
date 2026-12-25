@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {islandSites} from './scout.js'
 import {rng} from './worlds.js'
 import {fieldNote} from './ecology.js'
 
@@ -175,7 +176,7 @@ export function skyIslands(scene,u,seed){
     fragmentShader:`varying float lit;uniform float night;
       void main(){gl_FragColor=vec4((vec3(.023,.081,.087)+vec3(.32,.44,.11)*lit*lit)*(1.-.42*night),1.);}`
   })
-  for(const [x,y,z,size] of [[-17,9,-44,4.6],[12.7,8,-36,3.7],[-5,8,-32,1.37],[2,15,-57,2],[25,15,-59,3.8],[-26,17,-62,3.4]]){
+  for(const [x,y,z,size] of islandSites){
     const group=new T.Group(),v=[],idx=[]
     const steps=32,rows=[[.0,.18],[.46,.14],[.87,.035],[1,-.16],[.86,-.4],[.51,-.72],[.18,-.86],[.01,-1.16]]
     const split=Array.from({length:steps},()=>.72+.34*random())

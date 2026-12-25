@@ -228,7 +228,7 @@ function ranges(scene,world,site,u,random){
     rock.updateMatrix();rocks.setMatrixAt(i,rock.matrix)
   }
   scene.add(rocks)
-  return {mountain,geom,low,rocks,trees}
+  return {mountain,geom,low,rocks,trees,height}
 }
 
 function reservoir(scene,u){
@@ -307,7 +307,7 @@ export function valley(scene,world,site,texture){
     mirror:{value:target.texture},reflection:{value:new T.Matrix4()}
   }
   atmosphere(scene,u,random)
-  const {mountain,geom,low,rocks,trees}=ranges(scene,world,site,u,random)
+  const {mountain,geom,low,rocks,trees,height}=ranges(scene,world,site,u,random)
   if(site.weather!=='Vacuum')mist(scene,u,texture('cirrus'))
   const life=inhabitants(scene,world,u)
   const drift=world.id===20?skyIslands(scene,u,world.seed):null
@@ -326,7 +326,7 @@ export function valley(scene,world,site,texture){
   shelf.geometry.computeVertexNormals();shelf.position.set(1.16,-.93,.3)
   platform.add(shelf);scene.add(platform)
   let last=-Infinity,prevMirror=-Infinity
-  return {platform,u,life,dry,dispose(){target.dispose();geom.dispose();low.dispose()},
+  return {platform,u,life,dry,height,dispose(){target.dispose();geom.dispose();low.dispose()},
     draw(renderer,camera,t,w,h,scale,refresh,quality){
       u.clock.value=t;u.px.value=scale;drift?.(t)
       // Reflections use a smaller buffer and a bounded refresh rate.

@@ -103,3 +103,15 @@ dialog.sky-list{width:min(375px,92vw);border-radius:16px;background:#080e18;max-
 @media(orientation:portrait){
  .surface.immersive:not(.scenic) .scope:after{background:linear-gradient(90deg,#02061195,transparent 71%),linear-gradient(transparent 29%,#02061445 42%,#05091140 58%,transparent 70%)}
 }
+.survey-pad{position:absolute;right:var(--gutter);bottom:calc(var(--bottom) + 73px);display:grid;grid-template-columns:94px 44px;align-items:center;gap:7px 10px;color:#e8eef5;z-index:2}
+.survey-pad>span{white-space:nowrap;display:flex;align-items:center;gap:5px;grid-column:1/-1;font:500 .67rem var(--mono);text-shadow:0 1px 4px #000}
+.survey-pad>span svg{color:#ffc98e}
+.survey-stick,.elevation button{border:1px solid #e1eeff70;background:#091325b3;touch-action:none;user-select:none;box-shadow:0 4px 12px #0004}
+.survey-stick{height:94px;border-radius:50%;cursor:grab;display:grid;place-items:center;box-shadow:inset 0 0 0 6px #c5eaff14}
+.survey-stick i{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#fff,#9faec6)}
+.survey-stick.held i{background:#ffc58a}
+.elevation{display:grid;gap:4px}
+.elevation button{border-radius:12px}
+.elevation button:active{background:#965326}
+@media(max-width:760px){.survey-pad{bottom:calc(var(--bottom) + 172px)}.survey-pad>span span{display:none}}
+@media(max-height:510px){.survey-pad{bottom:calc(var(--bottom) + 54px)}.survey-pad>span{display:none}}

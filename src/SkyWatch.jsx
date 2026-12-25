@@ -1,5 +1,7 @@
+import {startingPoint,moveScout} from './scout'
+import {attachStick} from './pilot'
 import React,{useEffect,useMemo,useRef,useState} from 'react'
-import {Camera,Maximize,Minimize,Check,ChevronLeft,ChevronRight,List,Minus,Pause,Play,Plus,Scan,X} from 'lucide-react'
+import {Navigation,ArrowUp,ArrowDown,Camera,Maximize,Minimize,Check,ChevronLeft,ChevronRight,List,Minus,Pause,Play,Plus,Scan,X} from 'lucide-react'
 import {read,save,clamp} from './worlds'
 import {skyCycle,logEvent,paintSky} from './phenomena'
 import {bindLens,notes,programme,seconds,tick} from './observation'
@@ -8,7 +10,7 @@ import './watch.css'
 
 const motion=()=>matchMedia('(prefers-reduced-motion: reduce)')
 const home=()=>({x:0,y:0,zoom:1})
-const shots=['Lookout','Waterline','High pass']
+const shots=['Lookout','Waterline','High pass','Survey']
 const startTime=paused=>({time:paused?10:0,seen:0,last:null})
 const number=i=>String(i).padStart(2,'0')
 
@@ -24,15 +26,42 @@ export function SkyWatch({world,site,active,busy,close,live,onStage,walking}){
   const [book,record]=useState(()=>read('sightings',{}))
   const [zoom,setZoom]=useState(1)
   const field=useRef(),paper=useRef(),sky=useRef(),range=useRef(),list=useRef(),stage=useRef()
-  const lens=useRef({...home(),travel:0,rise:0}),clock=useRef(startTime(!playing)),readout=useRef(1)
+  const survey=useRef(),drive=useRef({side:0,ahead:0,climb:0}),keys=useRef(new Set())
+  const lens=useRef({...home(),travel:0,rise:0,scout:0,...startingPoint()}),clock=useRef(startTime(!playing)),readout=useRef(1)
   const position=useRef({...lens.current})
   const blend=useRef(active?0:1)
   const approach=useRef(0)
   const step=useRef(0)
   useEffect(()=>{step.current=walking?performance.now():0},[walking])
   useEffect(()=>{
-    if(!active){hide(false);shot(0);Object.assign(lens.current,home(),{travel:0,rise:0})}
+    if(!active)hide(false)
   },[active])
+  function viewpoint(next){
+    Object.assign(lens.current,home(),startingPoint(),{
+      travel:Number(next!==0),rise:next===3?.44:Number(next===2),scout:Number(next===3)
+    })
+    shot(next)
+  }
+  useEffect(()=>{
+    if(!active||(!extended&&mode===3))viewpoint(0)
+  },[active,extended,mode])
+  useEffect(()=>{
+    if(!active||mode!==3||!extended||clean)return
+    const held=keys.current,lever=drive.current
+    const pad=attachStick(survey.current,(side,ahead)=>Object.assign(lever,{side,ahead}))
+    const stop=()=>{pad.release();held.clear();lever.climb=0}
+    const down=e=>{
+      if(e.metaKey||e.altKey||e.ctrlKey||document.querySelector('dialog[open],header [aria-expanded=true]'))return
+      if(/^Key[WASDQE]$/.test(e.code)){held.add(e.code);e.preventDefault()}
+    }
+    const up=e=>held.delete(e.code)
+    window.addEventListener('keydown',down);window.addEventListener('keyup',up)
+    window.addEventListener('blur',stop);document.addEventListener('visibilitychange',stop)
+    return ()=>{
+      stop();pad.dispose();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up)
+      window.removeEventListener('blur',stop);document.removeEventListener('visibilitychange',stop)
+    }
+  },[active,mode,extended,clean])
   const previousMode=useRef(shared)
   useEffect(()=>{
     if(previousMode.current!==shared){select(0);clock.current=startTime(!playing);previousMode.current=shared}
@@ -45,7 +74,7 @@ export function SkyWatch({world,site,active,busy,close,live,onStage,walking}){
     select((i+events.length)%events.length)
   }
   function adjust(by){
-    if(!by)Object.assign(lens.current,home())
+    if(!by)Object.assign(lens.current,home(),startingPoint())
     else lens.current.zoom=clamp(lens.current.zoom+by,.7,1.6)
   }
   useEffect(()=>{
@@ -150,11 +179,16 @@ export function SkyWatch({world,site,active,busy,close,live,onStage,walking}){
         const update=logEvent(read('sightings',{}),world.id,event,Date.now())
         logged=true;record(update);save('sightings',update)
       }
+      if(mode===3&&extended){
+        const axis=(a,b)=>Number(keys.current.has('Key'+a))-Number(keys.current.has('Key'+b))
+        const d=drive.current
+        moveScout(lens.current,{side:d.side+axis('D','A'),ahead:d.ahead+axis('W','S'),climb:d.climb+axis('E','Q')},dt*.001)
+      }
       let moving=false
       for(const k in eye){
         const delta=lens.current[k]-eye[k]
         if(Math.abs(delta)>.0002)moving=true
-        const pace=k==='travel'||k==='rise'?.0036:.014
+        const pace=k==='travel'||k==='rise'||k==='scout'?.0036:.014
         if(Math.abs(delta)<=.0002)eye[k]=lens.current[k]
         else eye[k]+=delta*(pref.matches?1:1-Math.exp(-dt*pace))
       }
@@ -204,7 +238,7 @@ export function SkyWatch({world,site,active,busy,close,live,onStage,walking}){
     }
     frame=requestAnimationFrame(draw)
     return ()=>{cancelAnimationFrame(frame);ro.disconnect();canvas.removeEventListener('refresh',refresh);postersReady.removeEventListener('load',refresh)}
-  },[active,busy,event,playing,world,mode,events,live,site,onStage])
+  },[active,busy,event,playing,world,mode,events,live,site,onStage,extended])
   const count=events.filter(seen).length
   return <>
     <div className={active?'scope observing':'scope'} ref={field} aria-hidden="true">
@@ -214,13 +248,22 @@ export function SkyWatch({world,site,active,busy,close,live,onStage,walking}){
     {active&&<>
       <div className="shots" data-quiet={clean}>
         <button className="camera-shot" onClick={()=>{
-          const next=(mode+1)%shots.length
-          Object.assign(lens.current,home(),{travel:Number(next!==0),rise:Number(next===2)})
-          shot(next)
+          viewpoint((mode+1)%(extended?shots.length:3))
         }} aria-label={shots[mode]+' · Change viewpoint'} title="Change viewpoint"><Camera/><span>{shots[mode]}</span></button>
         <button className="clean-sky" aria-label={clean?'Show controls':'Hide controls'} title={clean?'Show controls':'Hide controls'}
           onClick={()=>hide(!clean)}>{clean?<Minimize/>:<Maximize/>}</button>
       </div>
+      {mode===3&&extended&&!clean&&<div className="survey-pad" role="group" aria-label="Survey flight. Use WASD to move, E to rise and Q to descend.">
+        <span><Navigation size={15}/>Survey<span> · WASD · Q / E</span></span>
+        <div className="survey-stick" ref={survey} aria-hidden="true"><i/></div>
+        <div className="elevation">{[1,-1].map(sign=>{
+          const Icon=sign===1?ArrowUp:ArrowDown
+          return <button key={sign} aria-label={sign===1?'Rise':'Descend'}
+            onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);drive.current.climb=sign}}
+            onLostPointerCapture={()=>{drive.current.climb=0}}
+            onClick={e=>{if(!e.detail)lens.current.lift=clamp(lens.current.lift+sign*2,-2,17)}}><Icon size={19}/></button>
+        })}</div>
+      </div>}
       <div className="lens" role="group" aria-label="Telescope">
         <button aria-label="Zoom out" onClick={()=>adjust(-.15)}><Minus/></button>
         <button aria-label={zoom.toFixed(1)+'× · Centre sky and reset zoom'} onClick={()=>adjust(0)}><Scan/><span>{zoom.toFixed(1)}×</span></button>
