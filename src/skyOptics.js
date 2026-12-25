@@ -4,10 +4,12 @@ import * as T from 'three'
 // Project the sunlight ray onto its equatorial plane for the ring shadow.
 const vertexShader=`
   varying vec3 n,local,toEye;
+  varying float elevation;
   varying vec2 st;
   void main(){
     st=uv;
     local=position;
+    elevation=normalize((modelMatrix*vec4(position,1.)).xyz-cameraPosition).y;
     n=normalMatrix*normal;
     vec4 p=modelViewMatrix*vec4(position,1.);
     toEye=-p.xyz;
@@ -17,6 +19,7 @@ const vertexShader=`
 const fragmentShader=`
   varying vec3 n,local,toEye;
   varying vec2 st;
+  varying float elevation;
   uniform sampler2D globe,bands;
   uniform float spin,relief,air;
   uniform vec3 sun,tint;
@@ -44,6 +47,9 @@ const fragmentShader=`
     vec3 col=rock*(key+vec3(.049,.078,.14)*(.7+.3*mu));
     col+=vec3(.012,.023,.05);
     col+=tint*pow(1.-mu,3.8)*(.05+air*smoothstep(-.5,.6,light));
+    // Atmospheric extinction is stronger for the long path over the ridge.
+    float path=exp(-4.3*max(elevation,0.));
+    col=mix(col,vec3(.28,.34,.46)+vec3(.26,.09,.01)*path,.82*path);
     gl_FragColor=vec4(col,1.);
   }
 `
@@ -70,7 +76,7 @@ export function rings(bands){
         float d=max(0.,-dot(p,sun));
         float lit=smoothstep(.94,1.04,length(p+sun*d));
         vec4 b=texture2D(bands,vec2((length(p)-1.18)/1.09,.5));
-        gl_FragColor=vec4((b.rgb*vec3(1.27,1.14,.94)+.1)*mix(.17,1.,lit),min(.96,b.a*1.28));
+        gl_FragColor=vec4((b.rgb*vec3(1.27,1.14,.94)+.1)*mix(.17,1.,lit),min(.88,b.a*1.19));
       }`
   }))
   disc.rotation.x=-Math.PI/2

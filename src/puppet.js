@@ -5,7 +5,7 @@ import {clamp} from './worlds.js'
 import {equip} from './outfit.js'
 
 let binary
-function loadRig(){
+export function loadRig(){
   // Scenes can overlap briefly during a transition. Share the immutable file,
   // then give each renderer its own geometry, joints and expression weights.
   binary??=fetch(companion.model).then(r=>{

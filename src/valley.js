@@ -1,0 +1,297 @@
+import * as T from 'three'
+import {rng} from './worlds.js'
+import {relief} from './horizon.js'
+
+const vertexShader=`
+  varying vec3 p,n;
+  void main(){
+    vec4 v=vec4(position,1.);
+    vec3 N=normal;
+    #ifdef USE_INSTANCING
+      v=instanceMatrix*v;
+      N=mat3(instanceMatrix)*N;
+    #endif
+    p=(modelMatrix*v).xyz;
+    n=mat3(modelMatrix)*N;
+    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+  }
+`
+
+// Colours here and in the sky optics are display-referred. Render the mirror
+// in the same space so the sunset and its reflection share one exposure.
+function colours(world,site){
+  if(site.weather==='Vacuum')return [[.085,.092,.135],[.16,.15,.18],[.31,.35,.42],[.36,.33,.32]]
+  if(world.landing==='lava')return [[.62,.16,.067],[1,.53,.19],[.31,.14,.16],[.32,.19,.19]]
+  if(site.flora)return [[.13,.45,.45],[.94,.63,.35],[.18,.33,.38],[.13,.29,.23]]
+  if(site.ice||world.id===2)return [[.23,.46,.64],[1,.58,.33],[.21,.35,.53],[.63,.78,.88]]
+  if(site.ocean)return [[.22,.34,.57],[.94,.48,.41],[.23,.33,.49],[.28,.28,.37]]
+  return [[.29,.24,.43],[.96,.56,.32],[.35,.22,.32],[.62,.38,.26]]
+}
+
+function atmosphere(scene,u,random){
+  const dome=new T.Mesh(new T.SphereGeometry(780,48,28),new T.ShaderMaterial({
+    side:T.BackSide,depthWrite:false,uniforms:u,vertexShader,
+    fragmentShader:`
+      varying vec3 p;
+      uniform sampler2D galaxy;
+      uniform float clock,offset,night,timelapse;
+      uniform vec3 high,sunset;
+      void main(){
+        vec3 d=normalize(p-cameraPosition);
+        float a=atan(d.x,-d.z),e=asin(d.y);
+        float y=max(0.,d.y);
+        float arc=.54+.16*sin(a*1.14+offset+.5*timelapse);
+        vec2 coords=vec2(.63+a*.241+timelapse*.16,.265+(e-arc)*.41);
+        vec3 stars=texture2D(galaxy,coords).rgb;
+        float dusk=exp(-8.*y);
+        float band=exp(-4.7*abs(a+.27));
+        vec3 haze=mix(high,sunset,band*.89+.11);
+        vec3 sky=vec3(.004,.009,.021)+stars*vec3(.43,.51,.64)*(.67+.28*night);
+        sky+=high*.14*exp(-3.45*y);
+        sky=mix(sky,haze*(.87+.21*band),min(.98,dusk*(1.05+band*.33))*(1.-night*.65));
+        sky+=sunset*exp(-length(vec2(a+.26,3.2*(e-.12)))*5.7)*.72*(1.-night);
+        gl_FragColor=vec4(sky,1.);
+      }`
+  }))
+  dome.renderOrder=-100;scene.add(dome)
+  const pos=[],attr=[]
+  for(let i=0;i<4500;i++){
+    const a=(random()-.5)*3.9,e=random()*1.25
+    const d=520+random()*150
+    pos.push(d*Math.sin(a)*Math.cos(e),d*Math.sin(e),-d*Math.cos(a)*Math.cos(e))
+    attr.push(random(),random(),random())
+  }
+  const geometry=new T.BufferGeometry()
+  geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  geometry.setAttribute('variation',new T.Float32BufferAttribute(attr,3))
+  const stars=new T.Points(geometry,new T.ShaderMaterial({
+    uniforms:u,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    vertexShader:`
+      attribute vec3 variation;uniform float clock,px,timelapse;varying vec4 c;
+      void main(){
+        vec3 v=position;
+        float a=timelapse*.91;
+        v.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*v.xy;
+        float visibility=smoothstep(.07,.39,normalize(v).y);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(v,1.);
+        float power=pow(variation.x,7.);
+        gl_PointSize=(1.2+3.6*power)*px;
+        c=vec4(mix(vec3(.6,.79,1.),vec3(1.,.83,.66),variation.y),visibility*(.28+power)*(.87+.13*sin(clock*2.+variation.z*64.)));
+      }`,
+    fragmentShader:`varying vec4 c;void main(){gl_FragColor=vec4(c.rgb,c.a*pow(max(0.,1.-2.*length(gl_PointCoord-.5)),2.));}`
+  }))
+  stars.frustumCulled=false;scene.add(stars)
+}
+
+function mist(scene,u,cirrus){
+  cirrus.wrapS=cirrus.wrapT=T.RepeatWrapping
+  for(let i=0;i<2;i++){
+    const layer=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
+      uniforms:{...u,cirrus:{value:cirrus},layer:{value:i}},depthWrite:false,transparent:true,
+      vertexShader:`varying vec2 q;void main(){
+        q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+      fragmentShader:`
+        varying vec2 q;
+        uniform sampler2D cirrus;
+        uniform vec3 high,sunset;
+        uniform float clock,layer,night;
+        void main(){
+          float swirl=sin(q.x*32.+clock*.14);
+          float reach=q.y-.075*swirl;
+          float a=texture2D(cirrus,vec2(q.x*1.18+clock*.0014,.4+reach*.23)).r;
+          float b=texture2D(cirrus,vec2(q.x*.8-clock*.0018,.57+reach*.17)).r;
+          float feather=smoothstep(.0,.27,q.y)*(1.-smoothstep(.58,.99,q.y));
+          float v=(.11+.54*a+.38*b)*feather*(.82-.24*layer);
+          vec3 c=mix(high,sunset,exp(-abs(q.x-.417)*12.))*(.74-.32*night);
+          gl_FragColor=vec4(c,v);
+        }`
+    }))
+    layer.position.set(0,i===0?39:3,i===0?-157:-56)
+    layer.scale.set(i===0?551:227,i===0?38:8,1)
+    layer.renderOrder=4+i;scene.add(layer)
+  }
+}
+
+function stone(u,foreground=false){
+  return new T.ShaderMaterial({
+    uniforms:u,side:T.DoubleSide,vertexShader,
+    defines:foreground?{LEDGE:1}:{},
+    fragmentShader:`
+      varying vec3 p,n;
+      uniform sampler2D regolith,stoneMap;
+      uniform vec3 high,haze,snow,sunset;
+      uniform float frost,night;
+      void main(){
+        if(p.y<-.004)discard;
+        vec3 normal=normalize(n);
+        vec3 w=abs(normal);
+        w=w*w*w;w/=max(.01,w.x+w.y+w.z);
+        #ifdef LEDGE
+          vec3 q=p*.31;
+        #else
+          vec3 q=p*.021;
+        #endif
+        vec2 k=vec2(.86,.23);
+        vec2 o=vec2(.1,.015);
+        float grain=dot(w,vec3(
+          texture2D(stoneMap,o+k*fract(q.zy)).g,
+          texture2D(stoneMap,o+k*fract(q.xz)).g,
+          texture2D(stoneMap,o+k*fract(q.xy)).g));
+        float strata=texture2D(regolith,q.xz*.47+q.y*.39).g;
+        float relief=clamp(grain*5.+strata*.67,.09,1.7);
+        float dist=length(p-cameraPosition);
+        float face=clamp(dot(normal,normalize(vec3(-.87,.14,.19)))+.35*(relief-.68),0.,1.);
+        float cap=smoothstep(.32,.64,normal.y+min(.4,p.y*.023)+.22*relief-.39);
+        vec3 rock=vec3(.022,.036,.047)+high*.055;
+        vec3 albedo=mix(rock,snow*.61,cap);
+        vec3 color=albedo*vec3(.19,.29,.39)*(.48+.65*relief);
+        float summit=smoothstep(5.,19.,p.y+2.*strata);
+        color+=albedo*face*(.22+.86*summit)*mix(vec3(.52,.71,.95),vec3(1.78,1.09,.84),summit)*relief;
+        color+=sunset*face*summit*(.15+cap*.26)*(1.-night);
+        #ifdef LEDGE
+          color=mix(rock,high*.2,cap)*relief;
+          color+=vec3(.24,.36,.47)*face*relief*.29;
+        #else
+          float fog=1.-exp(-.0041*dist);
+          color=mix(color,haze*(.72+face*.39),fog);
+          color+=high*.24*exp(-abs(p.y)*.61)*smoothstep(14.,105.,dist);
+        #endif
+        gl_FragColor=vec4(color*(1.-night*.42),1.);
+      }`
+  })
+}
+
+function ranges(scene,world,site,u,random){
+  const height=relief(world.seed,site)
+  const geom=new T.PlaneGeometry(1,1,400,158)
+  const v=geom.attributes.position
+  for(let i=0;i<v.count;i++){
+    const t=.5+v.getY(i),z=-4-207*Math.pow(t,1.41)
+    const x=v.getX(i)*(58-z*2.9)
+    v.setXYZ(i,x,height(x,z),z)
+  }
+  geom.computeVertexNormals()
+  scene.add(new T.Mesh(geom,stone(u)))
+  if(site.flora||world.id===2){
+    const trees=new T.InstancedMesh(new T.ConeGeometry(1,1,6),new T.MeshBasicMaterial({color:0x0a1a26}),3300)
+    const p=new T.Object3D()
+    let count=0
+    for(let i=0;i<2000&&count<3298;i++){
+      const x=(random()-.5)*138,z=-random()*74-10
+      const y=height(x,z)
+      if(y<.09||y>7.5)continue
+      const scale=(.44+random()*1.05)*(site.flora?2:1)
+      for(let tip=0;tip<2;tip++){
+        const w=scale*(tip?.11:.17)
+        p.scale.set(w,scale*.77,w)
+        p.position.set(x,y+scale*(.29+.28*tip),z)
+        p.updateMatrix();trees.setMatrixAt(count++,p.matrix)
+      }
+    }
+    trees.count=count;scene.add(trees)
+  }
+  const rocks=new T.InstancedMesh(new T.DodecahedronGeometry(1,1),stone(u),136)
+  const rock=new T.Object3D()
+  for(let i=0;i<136;i++){
+    const z=-10-random()*55,s=.052+random()**3*.8
+    rock.position.set((i%2?1:-1)*(.6+random()*.75)*(-z*.33+1),-.07*s,z)
+    rock.rotation.set(random()*.23,random()*6.28,random()*.14)
+    rock.scale.set(s*(1+random()),s*(site.ice?.66:.36),s)
+    rock.updateMatrix();rocks.setMatrixAt(i,rock.matrix)
+  }
+  scene.add(rocks)
+}
+
+function reservoir(scene,u){
+  const plane=new T.PlaneGeometry(540,240)
+  plane.rotateX(-Math.PI*.5)
+  const lake=new T.Mesh(plane,new T.ShaderMaterial({
+    uniforms:u,vertexShader,
+    fragmentShader:`
+      varying vec3 p;
+      uniform sampler2D mirror,regolith;
+      uniform mat4 reflection;
+      uniform float clock,heat,biolume;
+      uniform vec3 haze,high,sunset;
+      void main(){
+        if(p.y<-.1)discard;
+        vec4 q=reflection*vec4(p,1.);
+        vec2 uv=q.xy/q.w*.5+.5;
+        vec3 eye=normalize(cameraPosition-p);
+        float up=abs(eye.y);
+        vec2 move=vec2(clock*.007,clock*.018);
+        vec2 a=texture2D(regolith,p.xz*vec2(.008,.035)+move).rg-.45;
+        vec2 b=texture2D(regolith,p.zx*vec2(.094,.021)-move).gb-.45;
+        float wave=a.r+b.r*.64+.13*sin(26.*p.z-clock*2.8+13.*a.x);
+        vec3 reflected=texture2D(mirror,clamp(uv+vec2(b.x*.019,wave*.11)*min(1.,.25+up*5.),.002,.998)).rgb;
+        vec3 deep=high*vec3(.052,.113,.162);
+        vec3 color=mix(deep,reflected*vec3(.71,.84,.97),.44+.45*pow(1.-up,2.));
+        color+=haze*(.04+.11*wave);
+        color+=sunset*exp(-abs(eye.x-.27+wave*.08)*15.)*smoothstep(.07,.42,wave)*.65;
+        color+=vec3(.06,.8,.92)*biolume*smoothstep(.16,.42,wave)*(.48+.42*sin(p.x*.7+p.z*.58+clock*.53));
+        color+=vec3(1.,.21,.025)*heat*(.16+smoothstep(.03,.42,wave));
+        gl_FragColor=vec4(color,1.);
+      }`
+  }))
+  lake.position.z=-102;scene.add(lake)
+  return lake
+}
+
+export function valley(scene,world,site,texture){
+  const random=rng(world.seed^7192)
+  const [high,sunset,haze,snow]=colours(world,site).map(c=>new T.Vector3(...c))
+  const mirrored=new T.PerspectiveCamera()
+  const target=new T.WebGLRenderTarget(320,180)
+  const galaxy=texture('cosmos'),regolith=texture('moon')
+  galaxy.wrapS=galaxy.wrapT=regolith.wrapS=regolith.wrapT=T.RepeatWrapping
+  const u={
+    stoneMap:{value:texture('basalt')},clock:{value:0},offset:{value:random()*1.3},timelapse:{value:0},night:{value:0},px:{value:1},
+    high:{value:high},sunset:{value:sunset},haze:{value:haze},snow:{value:snow},
+    frost:{value:Number(site.ice)},heat:{value:Number(world.landing==='lava')},
+    biolume:{value:Number(site.ocean)},galaxy:{value:galaxy},regolith:{value:regolith},
+    mirror:{value:target.texture},reflection:{value:new T.Matrix4()}
+  }
+  atmosphere(scene,u,random)
+  ranges(scene,world,site,u,random)
+  if(site.weather!=='Vacuum')mist(scene,u,texture('cirrus'))
+  const lake=reservoir(scene,u)
+  // Keep the foreground on its own layer so the lake cannot reflect the
+  // underside of the overhang, and the probe cannot reflect the lake itself.
+  const platform=new T.Group()
+  const shelf=new T.Mesh(new T.DodecahedronGeometry(1,6),stone(u,true))
+  const position=shelf.geometry.attributes.position
+  for(let i=0;i<position.count;i++){
+    const x=position.getX(i),y=position.getY(i),z=position.getZ(i)
+    position.setXYZ(i,x*2.05,Math.min(.46,y)*2+.014*Math.sin(39*x+22*z)+.011*Math.cos(63*x-23*z),z*1.04)
+  }
+  shelf.geometry.computeVertexNormals();shelf.position.set(1.16,-.93,.3)
+  platform.add(shelf);scene.add(platform)
+  let last=-Infinity
+  return {platform,u,dispose:()=>target.dispose(),
+    draw(renderer,camera,t,w,h,scale,refresh){
+      u.clock.value=t;u.px.value=scale
+      // Reflections use a smaller buffer and a bounded refresh rate.
+      const ratio=Math.min(.49,680/Math.max(w,h))
+      const tw=Math.round(w*ratio),th=Math.round(h*ratio)
+      if(refresh||Math.abs(t-last)>.067||target.width!==tw||target.height!==th){
+        target.setSize(tw,th)
+        mirrored.copy(camera)
+        mirrored.position.y*=-1
+        const look=camera.getWorldDirection(new T.Vector3())
+        look.y*=-1
+        mirrored.lookAt(look.add(mirrored.position))
+        mirrored.updateMatrixWorld()
+        u.reflection.value.multiplyMatrices(mirrored.projectionMatrix,mirrored.matrixWorldInverse)
+        const show=platform.visible
+        platform.visible=lake.visible=false
+        renderer.setRenderTarget(target)
+        renderer.render(scene,mirrored)
+        renderer.setRenderTarget(null)
+        platform.visible=show;lake.visible=true
+        last=t
+      }
+      renderer.render(scene,camera)
+    }
+  }
+}

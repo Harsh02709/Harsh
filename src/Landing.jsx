@@ -27,13 +27,15 @@ export default function Surface({world,art,view,go,open,visitCount,busy}){
     return ()=>clearTimeout(t)
   },[walking])
   return <main inert={busy} data-covering={site.flora?'moss':rig==='embers'?'cinder':null} data-light={rig} className={'scene surface'+(clear?' scenic':'')} style={{'--air':world.sky}}>
+    {!clear&&<>
     {view==='vista'&&site.plate&&unavailable!==world.id?<img className={'landscape scenic-plate '+site.plate} alt="" src={landingImage(world,view)} onError={()=>setUnavailable(world.id)}/>:<Landscape view={view} world={world} art={art}/>}
     {view==='vista'&&<Veil site={site} world={world}/>}
     <Atmosphere world={world} art={art} site={site}/>
+    </>}
     <SkyWatch world={world} site={site} active={clear} close={()=>setClear(false)} busy={busy}/>
     <button className="scenic-switch" aria-pressed={clear} onClick={()=>setClear(!clear)}>{clear?<EyeOff size={17}/>:<Eye size={17}/>}{clear?'Show menu':'Watch sky'}</button>
-    <div className="ground-guide"><Moth wind={site.wind} source={rig==='embers'||cold||site.plate==='halo'?1:-1} air={air} rig={rig} action={walking?'walk':'seated'}/></div>
-    {fieldNote(world.id)&&<Wildlife world={world}/>}
+    {!clear&&<div className="ground-guide"><Moth wind={site.wind} source={rig==='embers'||cold||site.plate==='halo'?1:-1} air={air} rig={rig} action={walking?'walk':'seated'}/></div>}
+    {!clear&&fieldNote(world.id)&&<Wildlife world={world}/>}
     <div className="land-title" hidden={clear}>
       <span className="overline"><MapPin size={16}/>{world.zone} · {visitCount} {visitCount===1?'world':'worlds'} visited</span>
       <h1>{world.name}<span>.</span></h1>

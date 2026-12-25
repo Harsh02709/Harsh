@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {valley} from './valley.js'
+import {framing} from './horizon.js'
 import {rng} from './worlds.js'
 import {governor} from './quality.js'
 import {corona,storm,curtain,rings,solarProbe,sphere} from './skyOptics.js'
@@ -14,7 +16,7 @@ const maps={
 
 function dustStream(rand,time,shower){
   const geometry=new T.BufferGeometry(),spawn=[]
-  const count=shower?32:3200
+  const count=shower?64:2600
   for(let i=0;i<count;i++)spawn.push(rand(),rand(),rand(),rand())
   geometry.setAttribute('seed',new T.Float32BufferAttribute(spawn,4))
   geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(count*3),3))
@@ -31,19 +33,19 @@ function dustStream(rand,time,shower){
         vec3 p=vec3(0.);
         float size=1.;
         if(shower){
-          vec2 radiant=vec2(1.1,.96);
-          vec2 spread=vec2(-6.+10.*seed.z,-2.6+1.76*seed.w);
-          float d=.18+t*.87;
+          vec2 radiant=vec2(.72,1.28);
+          vec2 spread=vec2(-5.3+7.8*seed.z,-3.16+1.44*seed.w);
+          float d=.09+t*.89;
           #ifdef TRAIL
-            d-=position.x*(.038+.13*seed.y);
-            radiant+=normalize(vec2(spread.y,-spread.x))*position.y*.006*(1.-position.x);
+            d-=position.x*(.11+.19*seed.y);
+            radiant+=normalize(vec2(spread.y,-spread.x))*position.y*.0049*(1.-position.x);
           #endif
-          p=vec3(radiant+spread*d,t*4.-1.-seed.y*4.);
+          p=vec3(radiant+spread*d,t*1.1-.5-seed.y*1.2);
           alpha=pow(sin(3.14159*t),3.);
           #ifdef TRAIL
             alpha*=1.-position.x;
           #endif
-          size=5.+seed.y*6.;
+          size=7.+seed.y*9.;
         }else{
           float fan=seed.y+seed.w-1.;
           p=vec3(.085+t*3.,.02+t*(.85+fan*.48)+t*t*(.22+fan*.53),t*(seed.z-.5)*1.2);
@@ -53,7 +55,7 @@ function dustStream(rand,time,shower){
         tint=mix(vec3(.46,.75,1.),vec3(1.,.85,.61),step(.8,seed.z));
         vec4 eye=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*eye;
-        gl_PointSize=size*10./-eye.z;
+        gl_PointSize=size*340./-eye.z;
       }`,
     fragmentShader:`
       varying float alpha;
@@ -137,11 +139,12 @@ function build(root,event,assets,seed){
     root.add(lunar,craft)
     return t=>{
       spin.value=.216+.0019*t
-      lunar.position.set(.11-t*.015,.08*Math.sin(.13*t),0)
+      lunar.position.set(-.53+t*.045,-.87+1.24*Math.sin(.078*t),0)
       lunar.rotation.z=.21
+      lunar.material.uniforms.sun.value.set(-.86,.54,-.11).normalize()
       craft.position.set((t-10)*.093,.46-.038*t,2.7+1.62*Math.sin(t*.145))
       craft.rotation.set(.23*Math.sin(t*.29)-.2,Math.cos(.33*t)*.59,.36*Math.cos(.22*t))
-      craft.scale.setScalar(.324)
+      craft.scale.setScalar(.073)
     }
   }
   if(event==='Twin transit'){
@@ -159,7 +162,8 @@ function build(root,event,assets,seed){
   moons[0].scale.setScalar(.133);moons[1].scale.setScalar(.084);gas.add(...moons)
   return t=>{
     spin.value=t*.014
-    gas.rotation.set(.32+.12*Math.sin(t*.23),0,.34,'ZXY')
+    gas.position.y=-.57+.57*Math.sin(t*.114)
+    gas.rotation.set(.34+.08*Math.sin(t*.23),0,.27,'ZXY')
     moons.forEach((m,i)=>{
       const u=.31+t*(i?.24:.39)+3.14*i,r=i?2.57:1.92
       m.position.set(Math.cos(u)*r,Math.sin(u)*(.74-i*1.1),Math.sin(u)*r)
@@ -172,60 +176,82 @@ function release(group){
   group.traverse(n=>{if(n.geometry)resources.add(n.geometry);if(n.material)resources.add(n.material)})
   resources.forEach(r=>r.dispose());group.clear()
 }
-export function observatory(canvas,seed,home=false){
+export function observatory(canvas,world,site){
+  const {seed}=world
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
-  const camera=new T.PerspectiveCamera(40,1,.1,80),scene=new T.Scene(),root=new T.Group()
-  // A seeded orbital inclination and phase give each station a repeatable
-  // viewpoint. Leave the Earth shot aligned with the Himalayan ridge.
-  const random=rng(seed^0xc038),tilt=home?0:(random()-.5)*.43
-  const longitude=home?0:(random()-.5)*.32
-  const sun=new T.DirectionalLight(0xffecd0,3.8),rim=new T.DirectionalLight(0x8abfff,3)
-  sun.position.set(-4,3,2);rim.position.set(2,1,-2)
-  scene.add(sun,rim,new T.HemisphereLight(0xbddcff,0x3f4161,1.42),root)
-  const cache={},loader=new T.TextureLoader(),adapt=governor(.62)
-  let last,animate,disposed=false
+  const camera=new T.PerspectiveCamera(48,1,.06,1030),scene=new T.Scene(),root=new T.Group()
+  const random=rng(seed^0xc038),tilt=world.id===2?0:(random()-.5)*.32
+  const longitude=world.id===2?0:(random()-.5)*.28
+  const sun=new T.DirectionalLight(0xffc387,3.8),rim=new T.DirectionalLight(0x92c2ff,2.2)
+  sun.position.set(-4,2,-2);rim.position.set(2,1,2)
+  scene.add(sun,rim,new T.HemisphereLight(0xbddcff,0x3f4161,.81),root)
+  const cache={},loader=new T.TextureLoader(),adapt=governor(.64)
+  let last,animate,disposed=false,actor,previousEye=''
   function texture(name){
     if(cache[name])return cache[name]
-    const map=loader.load('./maps/'+name+(name==='rings'?'.png':'.webp'),()=>{
+    const url=name==='basalt'?'./basalt.webp':name==='cosmos'?'./cinema/cosmos.webp':'./maps/'+name+(name==='rings'?'.png':'.webp')
+    const map=loader.load(url,()=>{
       if(!disposed)stage.dirty=true
-    })
+    },undefined,()=>{map.userData.failed=true;stage.dirty=true})
     map.name=name
     return cache[name]=map
   }
+  const landscape=valley(scene,world,site,texture)
+  const {platform,u}=landscape
+  import('./lookout').then(async({lookout})=>{
+    if(disposed)return
+    actor=await lookout(platform,site)
+    if(disposed)release(platform)
+    else stage.dirty=true
+  }).catch(()=>{})
   const stage={
     dirty:true,
-    draw(event,t,eye,w,h,dt){
+    draw(event,t,eye,w,h,dt,mode=0){
+      const changed=event!==last||stage.dirty
       stage.dirty=false
       if(event!==last){
         release(root);last=event;animate=null
-        renderer.clear()
       }
       if(!maps[event])return false
       if(!animate){
         const loaded=maps[event].map(texture)
-        if(loaded.some(m=>!m.image))return false
-        animate=build(root,event,cache,seed)
-        root.rotation.set(0,longitude,tilt)
+        if(loaded.every(m=>m.image)){
+          animate=build(root,event,cache,seed)
+          root.rotation.set(0,longitude,tilt)
+        }
       }
-      const dpr=Math.min(1.8,devicePixelRatio,2048/Math.max(w,h))*adapt(dt)
-      const ch=Math.round(.66*h),cw=Math.round(w*dpr),ph=Math.round(ch*dpr)
-      if(canvas.width!==cw||canvas.height!==ph){
-        renderer.setSize(cw,ph,false)
-        canvas.style.height=ch+'px'
+      if(maps[event].some(name=>cache[name].userData.failed)){
+        renderer.clear()
+        return false
       }
-      const r=Math.min(h*.154,w*.274)
-      const x=w*(.5+eye.x),y=h*((w<h&&h<725?.351:.316)+eye.y)
-      // A view offset puts the optical axis above the landscape horizon.
-      camera.setViewOffset(w,h,w/2-x,h/2-y,w,ch)
-      const distance=h*.5/(r*Math.tan(20*Math.PI/180))
-      camera.position.set(-eye.x*2,eye.y*2,distance/eye.zoom)
-      camera.lookAt(0,0,0)
-      animate(t)
-      renderer.render(scene,camera)
+      const dpr=Math.min(1.55,devicePixelRatio,1780/Math.max(w,h))*adapt(dt)
+      const cw=Math.round(w*dpr),ph=Math.round(h*dpr)
+      if(canvas.width!==cw||canvas.height!==ph)renderer.setSize(cw,ph,false)
+      const {fov,aspect,yaw,pitch,altitude,z}=framing(w,h,eye,mode)
+      camera.fov=T.MathUtils.radToDeg(fov)
+      camera.aspect=aspect
+      camera.updateProjectionMatrix()
+      camera.position.set(-eye.x*2.1,altitude,z)
+      camera.rotation.set(pitch,yaw,0,'YXZ')
+      // Every celestial body is farther away than the intervening ridge.
+      const scale=Math.min(.093,.177*aspect)*365
+      const wide=event==='Meteor shower'||event==='Aurora'||event==='Lightning'
+      root.scale.setScalar(wide?68:scale)
+      root.position.set(0,wide?112:94,-365)
+      root.visible=!!animate
+      animate?.(t)
+      u.night.value=event==='Meteor shower'||event==='Aurora'?.8:event==='Eclipse'?.95*Math.exp(-(((t-11)*.37)**2)):.08
+      platform.visible=eye.travel<.12&&mode===0&&!canvas.closest('.no-traveller')
+      const base=Math.tan((aspect<.85?29:24)*Math.PI/180)
+      platform.position.set((aspect<.85?.58:.46)*base*aspect*4.2,4.5-4.2*base*.36,-4.2)
+      actor?.(t,eye.x)
+      const key=[eye.zoom,eye.x,eye.y,eye.travel,eye.rise,mode].join()
+      landscape.draw(renderer,camera,t,cw,ph,dpr,changed||key!==previousEye)
+      previousEye=key
       return true
     },
     dispose(){
-      disposed=true;release(root);Object.values(cache).forEach(tex=>tex.dispose())
+      disposed=true;release(scene);landscape.dispose();Object.values(cache).forEach(tex=>tex.dispose())
       renderer.dispose()
       if(!canvas.isConnected)renderer.forceContextLoss()
     }
