@@ -1,3 +1,4 @@
+import {exposure,horizon,insertion} from './capture.js'
 import {attachStick,propulsion} from './pilot.js'
 import {motionAudio} from './audio.js'
 import {recordFrame} from './instruments.js'
@@ -117,15 +118,20 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     import('./system.js').then(m=>{if(!ended)ready(m.flightView(layer,art,sky))}).catch(()=>ready(null))
   }else ready(null)
   const offset=x=>((x+450)%900+900)%900-450
+  // A full key press or pointer tap can fall between two rendered frames.
+  function takeOver(){
+    const guide=steering.current
+    if(guide.path){guide.path=null;guide.track(false)}
+  }
   const keydown=e=>{
     if(document.querySelector('dialog[open],.transit,header [aria-expanded=true]')||e.target.closest('input,textarea,select,.engine-panel'))return
     if(!/^(Key[WASDC]|Arrow(Up|Right|Down|Left)|Space|Shift(Left|Right))$/.test(e.code))return
     if(e.code==='Space'&&e.target.closest('button,a'))return
     e.preventDefault()
-    manual=true;keys.add(e.code)
+    takeOver();manual=true;keys.add(e.code)
   }
   const keyup=e=>keys.delete(e.code)
-  const pad=attachStick(stick,(x,y)=>{manual=true;joystick=[x,y]})
+  const pad=attachStick(stick,(x,y)=>{takeOver();manual=true;joystick=[x,y]})
   function blur(){
     steering.current.boost=false;steering.current.boostId=null
     keys.clear();pad.release();drag=null
@@ -133,6 +139,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   }
   canvas.onpointerdown=e=>{
     if(drag||e.button!==0){if(drag)drag.d=Infinity;return}
+    takeOver()
     const wakeOnly=!!canvas.closest('.quiet')
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,d:wakeOnly?Infinity:0};canvas.setPointerCapture(e.pointerId)
   }
@@ -184,7 +191,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     let pathSpeed=0,pathBank=0
     if(guide.path){
       if(keys.size||drag||stick.classList.contains('held')||boost||paused){
-        guide.path=null;guide.track(false)
+        takeOver()
       }else{
         manual=true
         const pose=guide.path(guide.elapsed)
@@ -262,16 +269,24 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     found=sightlines(found,focus)
     if(capture){
       const {target:chosen,start,duration}=capture
-      const t=smooth(clamp((ms-start)/duration,0,1))
-      const zoom=Math.pow(clamp(focus*.94/chosen.r,1.08,17),t)
-      // Travel along the target ray, keeping centre and silhouette coupled.
-      const dx=(chosen.x-w*.5)*t,dy=(chosen.y-h*.5)*t
+      capture.limb??=horizon(chosen.id)
+      const time=clamp((ms-start)/duration,0,1)
+      // Never enlarge a 128px atlas tile to fill the display while a
+      // worker or the fallback projector is still baking its first map.
+      const detailed=view?.has(chosen.id)||assets?.tile(chosen.id)
+      if(!detailed)assets?.load(chosen.id,420)
+      const pose=insertion(chosen,capture.limb,w,h,detailed?time:Math.min(.17,time))
       for(const p of found){
-        p.x=w*.5+(p.x-w*.5-dx)*zoom
-        p.y=h*.5+(p.y-h*.5-dy)*zoom
-        p.r*=zoom
-        if(p.id===chosen.id){p.fade=1;p.d=Math.min(p.d,1200)}
+        p.x=pose.x+(p.x-chosen.x)*pose.zoom
+        p.y=pose.y+(p.y-chosen.y)*pose.zoom
+        p.r*=pose.zoom
+        if(p.id===chosen.id){
+          p.x=pose.x;p.y=pose.y;p.r=chosen.r*pose.zoom
+          p.phase+=.067*time*time
+          p.fade=1;p.d=Math.min(p.d,1200)
+        }
       }
+      capture.ready=!!detailed&&time>=.8
     }
     target=null
     for(const {x,y,d,id,fade} of found){
@@ -305,7 +320,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
         // The atlas remains in front until the first real mesh is ready.
         if(!arrivals.has(id))arrivals.set(id,ms)
         const reveal=smooth(clamp((ms-arrivals.get(id))/330,0,1))
-        if(reduced.matches||reveal===1)continue
+        if(reduced.matches||reveal===1||capture?.target.id===id&&r>180)continue
         ctx.globalAlpha*=1-reveal
       }else arrivals.delete(id)
       const tile=assets?.tile(id)
@@ -320,6 +335,9 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     const forwardSun=-.87*sy-.29*cy
     view?.draw(found,w,h,focus,reduced.matches?0:time,[-.87*cy+.29*sy,.47*cp-forwardSun*sp,-forwardSun*cp-.47*sp],
       {yaw,pitch,ux,uy,uz,speed:velocity,pixel,still:reduced.matches,offset:start===2?0:(worlds[start].seed%37)/37})
+    if(capture?.ready&&capture.gate&&!capture.gate.plate){
+      capture.gate.plate=exposure(canvas,view?layer:null)
+    }
     // Foreground ice crystals have finite exposure. No rock sprites.
     if(!view&&!reduced.matches){
       const dx=vx*focus*.024,dy=vy*focus*.024

@@ -133,6 +133,7 @@ export function Flight({world,jump,busy,approach,showMap,art}){
  const boost=(on,id='key')=>{
    const control=steering.current
    if(id!=null&&control.boostId!=null&&control.boostId!==id)return
+   if(on&&control.path){control.path=null;track(false)}
    control.boostId=on?id:null;control.boost=on
  }
  return <main inert={busy} className="scene flight">

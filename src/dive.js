@@ -4,7 +4,7 @@ const ease=(x,a,b)=>smooth(clamp((x-a)/(b-a),0,1))
 
 // Compose against the live sky and flight renderers. Keep their centre of
 // projection fixed on the chosen object while the camera changes focal length.
-export function cameraMove({kind,plane,target},duration){
+export function cameraMove({kind,plane,target},duration,gate){
   const animations=[]
   if(plane){
     const rect=plane.getBoundingClientRect()
@@ -21,7 +21,7 @@ export function cameraMove({kind,plane,target},duration){
     // selected mesh rasterized at framebuffer resolution even at 14x zoom.
     const field=document.querySelector('.flight-field')
     if(field){
-      field.dispatchEvent(new CustomEvent('capture-orbit',{detail:{target,start:performance.now(),duration:duration*.64}}))
+      field.dispatchEvent(new CustomEvent('capture-orbit',{detail:{target,gate,start:performance.now(),duration:duration*.64}}))
       return ()=>field.dispatchEvent(new CustomEvent('capture-orbit',{detail:null}))
     }
   }

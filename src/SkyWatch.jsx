@@ -117,7 +117,7 @@ export function SkyWatch({world,site,active,busy,close,live,onStage,walking}){
     return ()=>window.removeEventListener('keydown',onKey,true)
   })
   useEffect(()=>{
-    if(busy)return
+    if(busy&&!live)return
     const canvas=paper.current,c=canvas.getContext('2d'),pref=motion()
     clock.current.last=null
     let w=0,h=0,last=0,frame,previous,eye=position.current
@@ -137,12 +137,16 @@ export function SkyWatch({world,site,active,busy,close,live,onStage,walking}){
     function draw(now){
       frame=requestAnimationFrame(draw)
       if(now-last<(active?15:32))return
-      const blocked=document.hidden||!w||!h||!!document.querySelector('dialog[open],header [aria-expanded=true],.transit')
+      // Compile and present a settled landing behind the entry clouds.
+      // No playback or discovery credit until the visitor can see the sky.
+      if(busy&&(!stage.current||previous!=null&&!stage.current.dirty))return
+      const blocked=document.hidden||!w||!h||!!document.querySelector('dialog[open],header [aria-expanded=true]')||
+        (!busy&&!!document.querySelector('.transit'))
       const current=clock.current
-      if(tick(current,now,blocked,playing)){choose(index+1);return}
+      if(tick(current,now,blocked||busy,playing)){choose(index+1);return}
       if(blocked)return
       const dt=now-last;last=now
-      if(!logged&&current.seen>=1.1&&(active||!live||stage.current)){
+      if(!busy&&!logged&&current.seen>=1.1&&(active||!live||stage.current)){
         const update=logEvent(read('sightings',{}),world.id,event,Date.now())
         logged=true;record(update);save('sightings',update)
       }

@@ -10,7 +10,7 @@ import {Classic} from './Profile'
 import {readRoute,routeHash} from './routes'
 import {Panel} from './Portfolio'
 const Surface=lazy(()=>import('./Landing'))
-import {Journey,prepareLens,durations} from './Journey'
+import {Journey,prepareLens,prepareClouds,durations} from './Journey'
 import {Moth} from './Moth'
 import {LiveSky,Scenes,Work} from './Exhibit'
 import {landingImage} from './field'
@@ -184,7 +184,8 @@ function App(){
      photo.src=landingImage(world,surfaceView)
    }
    const plane=kind==='launch'&&scene==='home'&&view==='gravity'?document.querySelector('.gravity .sky-plane'):null
-   if(kind!=='approach')prepareLens()
+   if(kind==='warp'||plane)prepareLens()
+   if(kind==='land')prepareClouds()
    setPage(null)
    setTrip({kind,next,target,plane,world:selectWorld(destination),started:performance.now()})
    if(kind!=='approach')cue(kind==='land'?'entry':'jump')
@@ -200,8 +201,6 @@ function App(){
  useEffect(()=>{
    if(scene==='home'||scene==='classic')return
    initEngine()
-   const timer=setTimeout(prepareLens,300)
-   return ()=>clearTimeout(timer)
  },[scene])
  useEffect(()=>{mixPhase(scene)},[scene])
  useEffect(()=>{

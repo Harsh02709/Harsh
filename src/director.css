@@ -19,7 +19,7 @@
   .exhibition .enter-scene{bottom:6px;right:6px;min-height:37px;font-size:.75rem}
 }
 @media(prefers-reduced-motion:reduce){.art-controls .pause-scene{display:none}}
-.transit.approach{background:transparent}
+.transit.approach{background:transparent;animation:none;opacity:0}
 .transit.gravity-dive .tunnel{animation:through var(--duration) both}
 @keyframes through{0%,29%{opacity:0}44%,100%{opacity:1}}
 .transit.gravity-dive .travelling{animation-name:crossing}
@@ -130,3 +130,4 @@
  .space:not(:has(.enter-rings)) .discover{top:65px}
 }
 .engine-panel>small{display:block;line-height:1.55}
+.enroute .flight :is(.pilot,.inspect-trigger){opacity:0;transition:opacity .4s}

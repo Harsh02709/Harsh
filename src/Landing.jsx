@@ -21,7 +21,7 @@ export default function Surface({world,art,view,go,open,visitCount,busy}){
   const [clear,setClear]=useState(false)
   const live=view==='vista'
   const [rendering,setRendering]=useState(false)
-  const present=live&&rendering&&!busy
+  const present=live&&rendering
   const [walking,setWalking]=useState(null)
   useEffect(()=>{
     if(walking===null)return

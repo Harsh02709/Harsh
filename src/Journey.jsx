@@ -32,6 +32,10 @@ export function prepareLens(){
   }
   panorama.onerror=()=>{panorama=null}
   panorama.src='./cinema/cosmos.webp'
+}
+
+export function prepareClouds(){
+  if(cloud)return
   cloud=new Image()
   cloud.onload=()=>{
     for(let i=0;i<4;i++){
@@ -242,12 +246,13 @@ export function Journey({trip,skip,skipRef}){
   const duration=durations[kind]
   useEffect(()=>{
     const destination=new Image()
-    const reset=cameraMove(trip,duration)
+    const gate={}
+    const reset=cameraMove(trip,duration,gate)
     const relief=land?reliefPass(world):null
     if(kind==='launch'&&!trip.plane)destination.src='./maps/earth.webp'
     if(kind==='warp'||trip.plane)prepareLens()
     const canvas=ref.current,ctx=canvas.getContext('2d')
-    const dust=streams(world.seed,innerWidth<680?680:1380)
+    const dust=kind==='approach'?null:streams(world.seed,innerWidth<680?680:1380)
     const glow=document.createElement('canvas')
     glow.width=glow.height=innerWidth<680?192:304
     let raf,w,h,projection,last=0
@@ -264,12 +269,35 @@ export function Journey({trip,skip,skipRef}){
       ctx.setTransform(1,0,0,1,w/2,h/2)
       ctx.globalAlpha=1;ctx.clearRect(-w/2,-h/2,w,h)
       if(kind==='approach'){
-        ctx.globalAlpha=progress(t,.36,.6)*(1-progress(t,.64,.97))
-        const air=world.id===2?'#347abc':world.sky
-        const g=ctx.createLinearGradient(0,-h*.5,0,h*.5)
-        g.addColorStop(0,'#040916');g.addColorStop(.37,air);g.addColorStop(.44,'#e1edf4')
-        g.addColorStop(.49,air);g.addColorStop(.76,'#101a2b');g.addColorStop(1,'#020611')
-        ctx.fillStyle=g;ctx.fillRect(-w,-h,w*2,h*2)
+        canvas.parentElement.style.opacity=String(progress(t,0,.13)*(1-progress(t,.8,1)))
+        const fade=1-progress(t,.65,.98)
+        const lift=progress(t,.49,.95)
+        if(gate.plate){
+          const zoom=1+lift*.245
+          ctx.save()
+          ctx.globalAlpha=fade
+          ctx.translate(-lift*w*.047,-lift*h*.047)
+          ctx.rotate(-lift*.041)
+          ctx.drawImage(gate.plate,-w*zoom/2,-h*zoom/2,w*zoom,h*zoom)
+          ctx.restore()
+        }else if(t>.51){
+          ctx.globalAlpha=progress(t,.51,.605)*fade
+          ctx.fillStyle='#030710';ctx.fillRect(-w/2,-h/2,w,h)
+        }
+        // First light breaks over the measured horizon. Keep the terrain
+        // visible through the flare while the orbit renderer takes over.
+        const air=world.id===2?'#4ca5ff':world.sky
+        const shine=progress(t,.39,.565)*(1-progress(t,.61,.89))
+        const reach=Math.hypot(w,h)
+        ctx.save()
+        ctx.globalCompositeOperation='screen'
+        ctx.globalAlpha=shine
+        ctx.translate(w*(.13-.02*lift),-h*(.17+.095*lift))
+        ctx.rotate(-lift*.041)
+        bloom(ctx,0,0,reach*.31,[[0,'#fff'],[.021,'#fff1d2'],[.06,'#ffcd9ad9'],[.19,air+'7a'],[.54,air+'21'],[1,air+'00']])
+        ctx.scale(1,.013)
+        bloom(ctx,0,0,reach*.46,[[0,'#fff'],[.11,'#ffd9aba1'],[.36,air+'55'],[1,air+'00']])
+        ctx.restore()
       }
       else if(kind==='launch'&&!trip.plane)ascent(ctx,w,h,t,destination,dust)
       else if(land)descent(ctx,w,h,t,dust,world,relief)
