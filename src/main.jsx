@@ -22,6 +22,7 @@ import "./studio.css"
 import "./edition.css"
 import "./finish.css"
 import "./director.css"
+import "./touch.css"
 const part=name=>lazy(()=>import('./Explore').then(m=>({default:m[name]})))
 const Explorer=part('Explorer'), Catalog=part('Catalog')
 
@@ -222,7 +223,7 @@ function App(){
  },[page])
  useEffect(()=>{
    function key(e){
-     if(e.key==='Escape'&&!page&&!document.querySelector('header [aria-expanded=true],.scenes [aria-expanded=true]')){
+     if(e.key==='Escape'&&!page&&!document.querySelector('dialog[open],header [aria-expanded=true],.scenes [aria-expanded=true]')){
        if(trip)stop()
        else if(scene!=='home')go(scene==='fly'||scene==='rings'?'space':'home')
      }

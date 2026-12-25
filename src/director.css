@@ -90,11 +90,6 @@
  .belt-pilot{bottom:28%}
 }
 @media(prefers-reduced-motion:reduce){.shell.quiet :is(header,.sound,.flight-actions,.flight-guide,.throttle,.reticle,.inspect-trigger,.target,.belt-info,.belt-deck,.belt .return-space){opacity:1;pointer-events:auto;transition:none}}
-.observatory{position:absolute;left:var(--gutter);bottom:calc(var(--bottom) + 74px);padding:14px 17px 4px;background:#040911c9;display:grid;gap:4px;border-left:2px solid #ffad70;border-radius:0 7px 7px 0;z-index:2}
-.observatory small{color:#dae7f6;font-size:.74rem;letter-spacing:.065em}
-.observatory strong{font-size:1.07rem}
-.observatory button{font-size:.79rem;justify-content:flex-start;gap:8px;min-height:42px;color:#ffc398}
-@media(max-height:460px){.observatory{bottom:64px;padding:8px 10px 0}}
 @media(max-width:760px) and (orientation:portrait){
  .space:has(.enter-rings) .discover{top:max(71px,9svh);left:calc(var(--gutter) + 52px);bottom:auto;transform:none}
  .space:has(.enter-rings) .discover button{border:1px solid #ffffff50;width:44px;height:44px;border-radius:50%;background:#070b14bf}

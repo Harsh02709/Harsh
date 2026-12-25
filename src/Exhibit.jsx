@@ -2,6 +2,7 @@ import React,{useRef,useEffect,useState} from 'react'
 import {ArrowUp,Eye,EyeOff,BookOpen,ChevronDown,Check,Github,Linkedin} from 'lucide-react'
 import {ProjectImage} from './Projects'
 import {person,projects,experiments} from './showcase'
+import {mountDepth} from './depth'
 import {skyMotion} from './radiance'
 
 export function LiveSky({mode}){
@@ -63,6 +64,7 @@ export function Work({open,children,go}){
   const [more,setMore]=useState(false)
   const [near,setNear]=useState(false)
   const gallery=useRef()
+  useEffect(()=>mountDepth(gallery.current.parentElement),[more])
   useEffect(()=>{
     if(!window.IntersectionObserver){setNear(true);return}
     const observer=new IntersectionObserver(([entry])=>{

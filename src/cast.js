@@ -48,9 +48,9 @@ void main(){
 
 export function cast(canvas){
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
- const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,1,2000)
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(20,1,1,2000)
  const plate=new T.Group()
- camera.position.z=900;scene.add(plate)
+ camera.position.z=1100;scene.add(plate)
  const pointer=new T.Vector2(),target=new T.Vector2()
  const phase={value:-1.3},make=ember=>new T.ShaderMaterial({vertexShader,fragmentShader,
    uniforms:{phase,pointer:{value:pointer},ember:{value:ember}}})
@@ -70,7 +70,9 @@ export function cast(canvas){
    renderer.setSize(Math.round(w*d),Math.round(h*d),false)
    const {items,width,height}=layout(mode)
    const frustum=Math.max(width+12,(height+12)*w/h)
-   camera.left=-frustum/2;camera.right=frustum/2;camera.top=frustum*h/(2*w);camera.bottom=-camera.top;camera.updateProjectionMatrix()
+   camera.aspect=w/h
+   camera.fov=T.MathUtils.radToDeg(2*Math.atan(1.029*frustum/(2*camera.aspect*camera.position.z)))
+   camera.updateProjectionMatrix()
    if(mode===compact)return
    reset();compact=mode
    const samples=[],rand=rng(8434)
@@ -80,10 +82,18 @@ export function cast(canvas){
      const geometry=new T.ExtrudeGeometry(shape,{curveSegments:12,depth:9.3,bevelEnabled:true,bevelThickness:1.65,bevelSize:1.25,bevelSegments:3})
      const mesh=new T.Mesh(geometry,item.accent?copper:silver)
      mesh.position.set(item.x-width/2,height/2-item.y,-3)
-     plate.add(mesh)
      for(const point of shape.getSpacedPoints(48)){
        samples.push(point.x+mesh.position.x,point.y+mesh.position.y,8,rand())
      }
+     // Rotate each glyph about its own centre. Preserve the typographic
+     // advance and baseline, including counters and the separate dot.
+     geometry.computeBoundingBox()
+     const centre=geometry.boundingBox.getCenter(new T.Vector3())
+     geometry.translate(-centre.x,-centre.y,-centre.z)
+     mesh.position.add(centre)
+     mesh.userData.rest=mesh.position.clone()
+     mesh.userData.screen=new T.Vector3()
+     plate.add(mesh)
    }
    const geo=new T.BufferGeometry()
    geo.setAttribute('samplePoint',new T.Float32BufferAttribute(samples,4))
@@ -103,20 +113,51 @@ export function cast(canvas){
    }))
    cloud.frustumCulled=false;scene.add(cloud)
  }
+ let contact=-Infinity,held=false,hover=false,pressure=0,travel=0
  const move=e=>{
    const rect=canvas.getBoundingClientRect()
+   hover=rect.left<=e.clientX&&e.clientX<=rect.right&&rect.top<=e.clientY&&e.clientY<=rect.bottom
    target.set(T.MathUtils.clamp((e.clientX-rect.left)/rect.width*2-1,-1,1),T.MathUtils.clamp(1-(e.clientY-rect.top)/rect.height*2,-1,1))
  }
+ const press=e=>{
+   move(e)
+   held=hover
+   if(held)contact=performance.now()
+ }
+ const release=()=>{held=false;hover=false}
  const draw=t=>{
    if(!active||document.hidden||motion.matches||lost)return
    frame=requestAnimationFrame(draw)
    if(t-last<30||document.querySelector('dialog[open]'))return
+   const dt=Math.min(100,t-last)
    last=t
-   pointer.lerp(target,.11)
+   const spring=1-Math.exp(-dt*.015)
+   pointer.lerp(target,spring)
+   const touch=canvas.parentElement
+   const stamp=Number(touch.dataset.pulse)
+   if(stamp>contact){
+     contact=stamp
+     target.set(Number(touch.dataset.x),Number(touch.dataset.y))
+   }
+   const age=(t-contact)*.001
+   pressure+=((held?1:hover?.54:0)-pressure)*spring
+   travel+=(Math.min(1,window.scrollY/(innerHeight*.56))-travel)*spring
    const time=(t-start)*.001
    phase.value=Math.min(1.8,(time%10)*1.36-1.3)
-   plate.rotation.y=.074+pointer.x*.081
-   plate.rotation.x=-.125-pointer.y*.072+.014*Math.sin(time)
+   plate.rotation.y=.056+pointer.x*.061
+   plate.rotation.x=-.135-pointer.y*.058+.014*Math.sin(time)+travel*.118
+   camera.updateMatrixWorld()
+   for(const glyph of plate.children){
+     const {rest,screen}=glyph.userData
+     const projected=screen.copy(rest).project(camera)
+     const dx=projected.x-pointer.x,dy=projected.y-pointer.y
+     const radius=Math.hypot(dx,dy/camera.aspect)
+     const wave=age>=0&&age<1.2?Math.exp(-((radius-2.55*age)**2)*22-age*2.4):0
+     const lift=pressure*Math.exp(-radius*radius*9)+wave
+     glyph.position.z=rest.z+lift*13+travel*Math.sin(3*projected.x+travel*3)*6
+     glyph.position.y=rest.y+lift*1.65
+     glyph.rotation.set(-.11*lift,.19*lift*Math.tanh(7*dx),-.023*wave)
+   }
    renderer.render(scene,camera)
    canvas.parentElement.classList.add('cast-live')
  }
@@ -129,6 +170,10 @@ export function cast(canvas){
  const observer=new ResizeObserver(resize)
  const eye=new IntersectionObserver(([e])=>{active=e.isIntersecting;play()})
  resize();observer.observe(canvas);eye.observe(canvas)
+ window.addEventListener('pointerdown',press,{passive:true})
+ window.addEventListener('pointerup',release)
+ window.addEventListener('pointercancel',release)
+ window.addEventListener('blur',release)
  canvas.addEventListener('webglcontextlost',lose)
  window.addEventListener('pointermove',move,{passive:true})
  document.addEventListener('visibilitychange',play)
@@ -137,6 +182,10 @@ export function cast(canvas){
    cancelAnimationFrame(frame);eye.disconnect();observer.disconnect()
    motion.removeEventListener('change',play);document.removeEventListener('visibilitychange',play)
    window.removeEventListener('pointermove',move);canvas.removeEventListener('webglcontextlost',lose)
+   window.removeEventListener('pointerdown',press)
+   window.removeEventListener('pointerup',release)
+   window.removeEventListener('pointercancel',release)
+   window.removeEventListener('blur',release)
    reset();silver.dispose();copper.dispose();renderer.dispose()
    if(!canvas.isConnected)renderer.forceContextLoss()
  }

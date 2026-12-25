@@ -114,11 +114,15 @@ export function Flight({world,jump,busy,approach,showMap,art}){
    return flight(canvas.current,stick.current,approach,
      (id,d)=>setInfo(prev=>prev[0]===id&&prev[1]===d?prev:[id,d]),world.id,art,layer.current,steering)
  },[world.id,reset,art])
- const boost=on=>{steering.current.boost=on}
+ const boost=(on,id='key')=>{
+   const control=steering.current
+   if(id!=null&&control.boostId!=null&&control.boostId!==id)return
+   control.boostId=on?id:null;control.boost=on
+ }
  return <main inert={busy} className="scene flight">
-   <canvas className="flight-field" ref={canvas} tabIndex={0} aria-label="Free flight. Drag the sky to turn. Use WASD or the joystick to move. Tap any planet to approach it."/>
+   <canvas className="flight-field" ref={canvas} tabIndex={0} aria-label="Free flight. Drag the sky to turn. Move the stick up or down to fly, left or right to steer. Use WASD to move and arrow keys to turn. Tap any planet to approach it."/>
    <canvas className="near-field" ref={layer} aria-hidden="true"/>
-   <div ref={pilot} className="pilot"><div className="wake"/><Moth air={info[0]===2?'#71afff':worlds[info[0]].sky} action="fly" steering={steering}/></div>
+   <div ref={pilot} className="pilot"><div className="wake"/><Moth air={info[0]===2?'#71afff':worlds[info[0]??world.id].sky} action="fly" steering={steering}/></div>
    <span className="reticle"/>
    <Inspector world={world} flying/>
    <div className="flight-actions">
@@ -128,18 +132,18 @@ export function Flight({world,jump,busy,approach,showMap,art}){
    </div>
    <div className="flight-guide"><span className="desktop-only">WASD to fly · Shift to boost · </span>Drag to turn · Tap a planet</div>
    <div className="throttle">
-     <div className="stick" ref={stick} aria-hidden="true"><span/></div>
+     <div className="stick" ref={stick} aria-hidden="true"><span/><i/><i/></div>
      <button className="boost" aria-label="Hold to boost forward" title="Hold to boost forward"
-       onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);boost(true)}}
-       onLostPointerCapture={()=>boost(false)} onPointerCancel={()=>boost(false)}
-       onKeyDown={e=>{if(e.key===' '||e.key==='Enter')boost(true)}} onKeyUp={()=>boost(false)} onBlur={()=>boost(false)}>
+       onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);boost(true,e.pointerId)}}
+       onPointerUp={e=>boost(false,e.pointerId)} onLostPointerCapture={e=>boost(false,e.pointerId)} onPointerCancel={e=>boost(false,e.pointerId)}
+       onKeyDown={e=>{if(e.key===' '||e.key==='Enter')boost(true)}} onKeyUp={()=>boost(false)} onBlur={()=>boost(false,null)}>
        <ChevronsUp size={19}/><span>{info[1]>150?info[1]+' km/s':'Boost'}</span>
      </button>
    </div>
-   <div className="target">
+   {info[0]!=null&&<div className="target">
      <span className="overline">In sight</span>
      <button className="primary" onClick={()=>approach(info[0],steering.current.targets?.find(p=>p.id===info[0]))}><Globe2/>Orbit {worlds[info[0]].name}</button>
-   </div>
+   </div>}
  </main>
 }
 

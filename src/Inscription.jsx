@@ -26,7 +26,13 @@ export function Inscription(){
     const cancel=enhance(node,850,init)
     return()=>{cancelled=true;cancel();release?.()}
   },[])
-  return <h1 aria-label="Harsh Khatri." className="inscription">
+  function press(e){
+    const node=e.currentTarget,b=node.getBoundingClientRect()
+    node.dataset.x=2*(e.clientX-b.left)/b.width-1
+    node.dataset.y=1-2*(e.clientY-b.top)/b.height
+    node.dataset.pulse=performance.now()
+  }
+  return <h1 onPointerDown={press} aria-label="Harsh Khatri." className="inscription">
     <span className="sr-name">Harsh Khatri.</span>
     <Drawing compact={false}/><Drawing compact/>
     <canvas ref={canvas} aria-hidden="true"/>

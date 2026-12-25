@@ -1,10 +1,9 @@
-import {paintSky} from './phenomena'
 import React,{useEffect,useRef} from 'react'
 import {rng} from './worlds.js'
 import './transit.css'
 // Translucent particles cross the static terrain at different depths. A
 // phone needs no motion permission. Touch or mouse movement shifts the eye.
-export function Atmosphere({world,art,site,event,started}){
+export function Atmosphere({world,art,site}){
   const ref=useRef()
   useEffect(()=>{
     const still=matchMedia('(prefers-reduced-motion: reduce)')
@@ -19,7 +18,6 @@ export function Atmosphere({world,art,site,event,started}){
       const scale=Math.min(devicePixelRatio,1.5)
       w=canvas.clientWidth;h=canvas.clientHeight
       canvas.width=w*scale;canvas.height=h*scale;ctx.setTransform(scale,0,0,scale,0,0)
-      if(still.matches)paintSky(ctx,w,h,event,9,world.seed,true)
     }
     const point=e=>{tx=e.clientX/innerWidth-.5;ty=e.clientY/innerHeight-.5}
     const drift=now=>{
@@ -29,7 +27,6 @@ export function Atmosphere({world,art,site,event,started}){
       ctx.clearRect(0,0,w,h)
       if(still.matches)return
       x+=(tx-x)*.108;y+=(ty-y)*.108
-      paintSky(ctx,w,h,event,(now-started)/1000,world.seed,false)
       if(site.weather==='Vacuum')return
       ctx.fillStyle=hot?'#ffb270':snow?'#d2eaff':'#ffe3c1'
       for(const p of dust){
@@ -50,11 +47,10 @@ export function Atmosphere({world,art,site,event,started}){
       cancelAnimationFrame(af)
       ctx.clearRect(0,0,w,h)
       if(!still.matches)af=requestAnimationFrame(drift)
-      else paintSky(ctx,w,h,event,9,world.seed,true)
     }
     window.addEventListener('pointermove',point,{passive:true})
     still.addEventListener('change',play);play()
     return ()=>{cancelAnimationFrame(af);ro.disconnect();window.removeEventListener('pointermove',point);still.removeEventListener('change',play)}
-  },[world,art,site,event,started])
+  },[world,art,site])
   return <canvas className="air" ref={ref} aria-hidden="true"/>
 }

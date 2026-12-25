@@ -1,0 +1,88 @@
+/* The pilot banks inside the rig. Keep the second, screen-space lean small. */
+.flight .pilot{transform:translate(calc(-50% + var(--bank)*14%),calc(-12% * var(--thrust))) rotate(calc(var(--bank)*5deg))}
+.flight .pilot .glide{transform:rotate(calc(var(--bank)*14deg))}
+.flight .throttle .stick{
+ width:clamp(96px,14vmin,128px);height:auto;aspect-ratio:1;
+ background:radial-gradient(circle,#23334977 0 36%,#b6d4ff57 37%,#050a14b3 39% 85%);
+ border:1px solid #d7e8ff85;box-shadow:inset 0 0 0 4px #ccdfff10,0 3px 20px #0005;
+ touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:grab
+}
+.stick i{position:absolute;inset:9%;pointer-events:none}
+.stick i+i{rotate:90deg}
+.stick i:before,.stick i:after{content:'';position:absolute;left:calc(50% - 3px);top:1px;width:6px;height:6px;rotate:45deg;border:solid #dcecffbf;border-width:1.5px 0 0 1.5px}
+.stick i:after{top:auto;bottom:1px;rotate:225deg}
+.flight .stick span{z-index:1;background:radial-gradient(circle at 36% 24%,white,#bacde3 75%);box-shadow:0 3px 9px #0009;transition:transform .15s ease-out}
+.flight .stick.held{cursor:grabbing;border-color:var(--orange)}
+.flight .stick.held span{transition:none;background:radial-gradient(circle at 39% 22%,#fff2d6,#ff9749 70%)}
+.flight .boost{font-variant-numeric:tabular-nums;background:#081426ad;border:1px solid #fff5;border-radius:12px;min-width:104px;min-height:51px;padding:0 10px}
+.flight .boost:active{background:#482516cc;border-color:#ffaf72;box-shadow:inset 0 0 16px #ff925333}
+@media(max-width:760px),(pointer:coarse){
+ .flight{--controls:max(calc(var(--bottom) + 58px),env(safe-area-inset-bottom))}
+ .flight .throttle{inset:0;position:absolute;pointer-events:none;display:block}
+ .shell:not(.quiet) .flight .throttle>*{pointer-events:auto}
+ .flight .throttle .stick{position:absolute;left:max(var(--gutter),env(safe-area-inset-left));bottom:var(--controls);width:clamp(82px,24vw,112px)}
+ .flight .boost{position:absolute;bottom:calc(var(--controls) + 4px);right:max(var(--gutter),env(safe-area-inset-right));min-width:0;width:clamp(71px,20vw,88px);aspect-ratio:1;flex-direction:column;border-radius:50%;gap:1px;font-size:.73rem;white-space:nowrap;backdrop-filter:blur(9px)}
+ .flight .boost svg{color:var(--orange);width:24px;height:24px}
+ .shell .flight .target{right:50%;bottom:calc(var(--controls) + 8px);transform:translateX(50%);align-items:center;max-width:min(41vw,255px);gap:5px}
+ .shell .flight .target .primary{min-height:46px;height:auto;padding:7px 12px;white-space:normal;line-height:1.2;text-wrap:balance}
+ .flight .target .overline{font-size:.65rem;white-space:nowrap}
+ .flight .flight-guide{font-size:.76rem}
+}
+@media(max-width:480px){
+ .shell .flight .target{max-width:37vw}
+ .shell .flight .target .primary{padding:6px 8px;font-size:.79rem;overflow-wrap:anywhere}
+ .flight .target svg{display:none}
+}
+@media(orientation:landscape) and (max-height:510px){
+ .flight{--controls:max(14px,env(safe-area-inset-bottom))}
+ .flight .throttle .stick{width:76px;bottom:calc(var(--controls) + 45px)}
+ .flight .boost{width:68px}
+ .shell .flight .target{right:calc(var(--gutter) + 84px);max-width:27vw;bottom:var(--controls);transform:none}
+ .flight .target .overline{display:none}
+ .shell .flight .target .primary{font-size:.77rem;min-height:40px}
+ .flight .flight-guide{display:none}
+}
+/* Native scrolling, with the image farther back than its caption. */
+.inscription{pointer-events:auto;touch-action:pan-y pinch-zoom;user-select:none;-webkit-touch-callout:none}
+@media(prefers-reduced-motion:no-preference){
+ .inscription:not(.cast-live):active{transform:perspective(800px) rotateX(6deg) translateZ(-9px);filter:drop-shadow(0 2px 8px #ffac6c52)}
+ .exhibit .project-thumb,.trips button{transform:perspective(1050px) rotateX(calc(var(--depth,0)*-5deg - var(--dy,0)*3deg)) rotateY(calc(var(--dx,0)*3.5deg));transition:transform .17s ease-out}
+ .exhibit .project-thumb img,.trips button img{translate:calc(var(--dx,0)*-1.6%) calc(var(--depth,0)*-3.5% - var(--dy,0)*1.5%);scale:1.104;transition:translate .16s ease-out,transform .52s}
+ .exhibit .project-thumb:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at calc(50% + var(--dx,0)*50%) calc(50% + var(--dy,0)*50%),#d4eaff23,transparent 66%);opacity:0;transition:opacity .22s}
+ .exhibit:is(:hover,:active,:focus-visible) .project-thumb:after{opacity:1}
+ .trips button :is(strong,small),.exhibit-copy{translate:calc(var(--dx,0)*3px) calc(var(--depth,0)*4px);transition:translate .2s ease-out}
+ .work-title h2{transform-origin:0 50%;transform:perspective(870px) rotateX(calc(var(--depth,0)*-9deg)) rotateY(calc(var(--dx,0)*4deg));transition:transform .18s ease-out;text-shadow:0 1px 0 #92a0b9,0 2px 0 #5b6980,0 3px 0 #2f404e,0 calc(8px + var(--depth,0)*5px) 16px #0009}
+ .exhibit:active .project-thumb,.trips button:active{transform:perspective(900px) translateZ(-17px)}
+ .watch button:active,.lens button:active,.flight button:active,.scenic-switch:active{scale:.96}
+}
+@media(hover:none){
+ .exhibit:hover img,.trips button:hover img{transform:none}
+}
+.shell:is(.land-mode,.fly-mode) .scene{min-height:min(100svh,320px)}
+@media(max-height:610px) and (orientation:portrait){
+ .shell.home-mode{--opening:max(550px,100svh)}
+ .home-mode .hero-copy{top:70px}
+ .home-mode .hero-copy p{font-size:.91rem;line-height:1.38}
+ .home-mode .hero-copy h1.inscription{margin-block:12px}
+ .home-mode .hero-copy .group{margin-top:12px}
+ .home-mode .hero-copy .group button{min-height:42px}
+ .scenic .lens,.scenic .scenic-switch{top:max(62px,calc(env(safe-area-inset-top) + 54px))}
+ .flight .pilot{top:51%;width:24vw}
+ .flight .flight-actions{top:62px}
+}
+@media(min-width:650px) and (max-width:970px) and (orientation:landscape) and (min-height:510px){
+ .home-mode .hero-copy h1.inscription{max-width:46vw}
+ .home-mode .hero-copy p{max-width:44vw}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .home-mode .sky-touch{left:72%;top:45%;width:35svh}
+}
+/* Keep the interactive aperture distinct from the traveller and the links. */
+.home-mode .gravity .sky-touch{width:min(25vw,29svh);top:44%}
+@media(max-width:760px) and (orientation:portrait){
+ .home-mode .gravity .sky-touch{width:min(32vw,20svh);left:46%;top:65%}
+ .home-mode .gravity .sky-touch span{font-size:.7rem;white-space:nowrap}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .home-mode .gravity .sky-touch{width:min(21vw,26svh);left:73%;top:43%}
+}

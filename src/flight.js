@@ -1,3 +1,4 @@
+import {attachStick,propulsion} from './pilot.js'
 import {motionAudio} from './audio.js'
 import {recordFrame} from './instruments.js'
 import {governor} from './quality.js'
@@ -86,6 +87,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   const adapt=governor()
   let quality=1
   let w,h,pixel,focus,old=0,raf,yaw=0,pitch=0,forward=0,side=0,frame=0,time=0
+  let lift=0,rudder=0,lastTarget=null
   let capture,drag,found=[],target=start,joystick=[0,0],ux=0,uy=0,uz=0,bank=0,turn=0,manual=false
   let lastSector='',cluster=[],ended=false,view,assets
   const captureOrbit=e=>{capture=e.detail}
@@ -100,6 +102,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   }
   function resize(){
     const box=canvas.getBoundingClientRect()
+    if(w&&(w!==box.width||h!==box.height))blur()
     w=box.width;h=box.height;pixel=Math.min(devicePixelRatio,1.6,2080/Math.max(w,h))*quality
     if(!w||!h)return
     canvas.width=w*pixel;canvas.height=h*pixel;ctx.setTransform(pixel,0,0,pixel,0,0)
@@ -113,48 +116,43 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   }else ready(null)
   const offset=x=>((x+450)%900+900)%900-450
   const keydown=e=>{
-    if(document.querySelector('dialog[open],.transit')||e.target.closest('input,textarea,select,.engine-panel'))return
+    if(document.querySelector('dialog[open],.transit,header [aria-expanded=true]')||e.target.closest('input,textarea,select,.engine-panel'))return
     if(!/^(Key[WASDC]|Arrow(Up|Right|Down|Left)|Space|Shift(Left|Right))$/.test(e.code))return
     if(e.code==='Space'&&e.target.closest('button,a'))return
     e.preventDefault()
     manual=true;keys.add(e.code)
   }
   const keyup=e=>keys.delete(e.code)
-  const blur=()=>{
-    steering.current.boost=false;keys.clear();joystick=[0,0];drag=null
-    stick.firstChild.style.transform='none'
+  const pad=attachStick(stick,(x,y)=>{manual=true;joystick=[x,y]})
+  function blur(){
+    steering.current.boost=false;steering.current.boostId=null
+    keys.clear();pad.release();drag=null
+    lift=forward=side=turn=bank=rudder=0
   }
   canvas.onpointerdown=e=>{
+    if(drag||e.button!==0){if(drag)drag.d=Infinity;return}
     const wakeOnly=!!canvas.closest('.quiet')
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,d:wakeOnly?9:0};canvas.setPointerCapture(e.pointerId)
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,d:wakeOnly?Infinity:0};canvas.setPointerCapture(e.pointerId)
   }
   canvas.onpointermove=e=>{
     if(!drag||drag.id!==e.pointerId)return
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+    if(!drag.d&&Math.hypot(dx,dy)<5)return
+    manual=true
     yaw-=dx*.004;pitch=clamp(pitch+dy*.004,-1.48,1.48)
     turn=clamp(turn-dx*.026,-1,1)
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,d:drag.d+Math.hypot(dx,dy)}
   }
   canvas.onpointerup=e=>{
     if(drag?.id!==e.pointerId)return
-    if(drag.d<8){
+    if(drag.d<8&&!stick.classList.contains("held")&&!steering.current.boost){
       const bounds=canvas.getBoundingClientRect()
       const hit=found.find(p=>p.fade>.1&&Math.hypot(p.x-e.clientX+bounds.left,p.y-e.clientY+bounds.top)<Math.max(23,p.r+6))
       if(hit)navigate(hit.id,hit)
     }
     drag=null
   }
-  canvas.onpointercancel=()=>{drag=null}
-  function stickTo(e){
-    const b=stick.getBoundingClientRect()
-    const x=(e.clientX-b.left)/b.width*2-1,y=1-(e.clientY-b.top)/b.height*2
-    const len=Math.max(1,Math.hypot(x,y))
-    joystick=[x/len,y/len];manual=true
-    stick.firstChild.style.transform='translate('+joystick[0]*b.width*.29+'px,'+-joystick[1]*b.width*.29+'px)'
-  }
-  stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);stickTo(e)}
-  stick.onpointermove=e=>{if(stick.hasPointerCapture(e.pointerId))stickTo(e)}
-  stick.onlostpointercapture=()=>{joystick=[0,0];stick.firstChild.style.transform='none'}
+  canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(e.pointerId===drag?.id)drag=null}
   const input=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
   const approach=(v,input,dt)=>engine?.approach(v,input,dt)??(v+input*dt*9)/(1+dt*9)
   function draw(ms){
@@ -163,34 +161,41 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     const nextQuality=adapt(ms-old)
     if(quality!==nextQuality){quality=nextQuality;resize()}
     const dt=Math.min(.05,(ms-old)*.001);old=ms
-    if(document.hidden||w<1||h<1||document.querySelector('dialog[open]')){blur();return}
+    if(document.hidden||w<1||h<1||document.querySelector('dialog[open],header [aria-expanded=true]')){blur();return}
     // Keep drawing under the fading wormhole. Resizing clears both canvases,
     // and the worker can return the first detailed body during that fade.
     const paused=!!document.querySelector('.transit')
     if(paused)blur()
     else time+=dt
-    forward=approach(forward,clamp(input('KeyW','KeyS')+joystick[1]+Number(steering.current.boost),-1,1),dt)
-    side=approach(side,clamp(input('KeyD','KeyA')+joystick[0],-1,1),dt)
-    const rotate=input('ArrowRight','ArrowLeft')
+    const boost=keys.has('ShiftLeft')||keys.has('ShiftRight')||steering.current.boost
+    const [throttle,strafe,climb]=propulsion(
+      clamp(input('KeyW','KeyS')+joystick[1],-1,1),input('KeyD','KeyA'),input('Space','KeyC'),boost,!!steering.current.boost)
+    forward=approach(forward,throttle,dt)
+    side=approach(side,strafe,dt)
+    lift=approach(lift,climb,dt)
+    rudder=approach(rudder,joystick[0],dt*1.7)
+    const rotate=clamp(input('ArrowRight','ArrowLeft')+rudder,-1,1)
     yaw+=dt*1.36*rotate
     pitch=clamp(pitch+dt*1.36*input('ArrowUp','ArrowDown'),-1.48,1.48)
     const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch)
-    const boost=keys.has('ShiftLeft')||keys.has('ShiftRight')||steering.current.boost
-    const speed=boost?460:132
     const drift=paused||manual||reduced.matches?0:50*Math.exp(-time*.92)
-    const vz=forward*speed+drift,vx=side*speed,vy=input('Space','KeyC')*speed
+    const vz=forward+drift,vx=side,vy=lift
     if(!paused){
-      ux+=dt*(vz*sy*cp+vx*cy)
-      uy+=dt*(vz*sp+vy)
-      uz+=dt*(vz*cy*cp-vx*sy)
+      // Move on the camera's orthogonal axes even when looking up or down.
+      ux+=dt*((vz*cp-vy*sp)*sy+vx*cy)
+      uy+=dt*(vz*sp+vy*cp)
+      uz+=dt*((vz*cp-vy*sp)*cy-vx*sy)
     }
     const velocity=Math.hypot(vz,vx,vy)
     turn*=Math.exp(-6*dt)
-    bank=approach(bank,clamp(.72*side+.77*rotate+turn,-1,1),dt)
+    bank=approach(bank,clamp(.005*side+.88*rotate+turn,-1,1),dt)
     const guide=steering.current
-    guide.bank=bank;guide.pitch=pitch;guide.thrust=Math.min(1,velocity/220)
+    guide.bank=bank;guide.pitch=clamp(pitch*.65+vy/220-vz/680,-1.1,1.1);guide.thrust=Math.min(1,velocity/220)
     motionAudio(bank,guide.thrust)
-    if(!reduced.matches){
+    if(reduced.matches){
+      guide.pilot.style.removeProperty('--bank')
+      guide.pilot.style.removeProperty('--thrust')
+    }else{
       guide.pilot.style.setProperty('--bank',bank.toFixed(3))
       guide.pilot.style.setProperty('--thrust',Math.min(1,velocity/220).toFixed(3))
     }
@@ -244,8 +249,9 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
         if(p.id===chosen.id){p.fade=1;p.d=Math.min(p.d,1200)}
       }
     }
+    target=null
     for(const {x,y,d,id,fade} of found){
-      if(fade<.1)continue
+      if(fade<.1||x<0||x>w||y<0||y>h)continue
       const rank=Math.hypot(x-w/2,y-h/2)/focus+.00036*d
       if(rank<best){best=rank;target=id}
     }
@@ -306,17 +312,20 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     ctx.restore()
     guide.targets=found
     if(!view)recordFrame(canvas,null)
-    if(!(frame++%5))flyHUD(target,Math.round(velocity))
+    if(target!==lastTarget||!(frame++%5)){
+      lastTarget=target;flyHUD(target,Math.round(velocity))
+    }
     const close=found.find(p=>p.fade>.1&&p.d<p.radius*1.23&&Math.hypot(p.x-w/2,p.y-h/2)<focus*.82)
-    if(close&&forward>.22&&!paused)navigate(close.id,close)
+    if(close&&forward>29&&throttle>0&&!paused)navigate(close.id,close)
   }
   const ro=new ResizeObserver(resize);ro.observe(canvas);raf=requestAnimationFrame(draw)
-  window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',blur)
+  window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',blur);document.addEventListener('visibilitychange',blur)
   return ()=>{ended=true;assets?.dispose();cancelAnimationFrame(raf);ro.disconnect();window.removeEventListener('keydown',keydown)
     window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur)
     canvas.removeEventListener('capture-orbit',captureOrbit)
     canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=null
-    stick.onpointerdown=stick.onpointermove=stick.onlostpointercapture=null
+    canvas.onlostpointercapture=null;pad.dispose()
+    document.removeEventListener('visibilitychange',blur)
   }
 }
 // Draw the focus label first. Keep other names apart and out of the HUD.
