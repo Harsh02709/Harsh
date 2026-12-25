@@ -93,3 +93,13 @@ dialog.sky-list{width:min(375px,92vw);border-radius:16px;background:#080e18;max-
 @media(min-width:701px) and (max-width:760px){
  .scenic .shots{left:50%;transform:translateX(-50%)}
 }
+.ground-guide .arrival-stand{width:100%;height:auto;display:block}
+.no-traveller .ground-guide{display:none}
+.surface.immersive:not(.scenic) .scope:after{
+  position:absolute;content:"";inset:0;
+  background:linear-gradient(90deg,#02050be3,#03070d8c 35%,transparent 66%),linear-gradient(#03050b52,transparent 26%,transparent 77%,#020409b3)
+}
+.surface.immersive:not(.scenic) .scope{z-index:-1}
+@media(orientation:portrait){
+ .surface.immersive:not(.scenic) .scope:after{background:linear-gradient(90deg,#02061195,transparent 71%),linear-gradient(transparent 29%,#02061445 42%,#05091140 58%,transparent 70%)}
+}

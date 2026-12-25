@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {rng} from './worlds.js'
+import {cloudDeck,weather} from './weather'
 import {relief} from './horizon.js'
 
 const vertexShader=`
@@ -23,6 +24,8 @@ function colours(world,site){
   if(site.weather==='Vacuum')return [[.085,.092,.135],[.16,.15,.18],[.31,.35,.42],[.36,.33,.32]]
   if(world.landing==='lava')return [[.62,.16,.067],[1,.53,.19],[.31,.14,.16],[.32,.19,.19]]
   if(site.flora)return [[.13,.45,.45],[.94,.63,.35],[.18,.33,.38],[.13,.29,.23]]
+  if(site.terrain==='halo')return [[.29,.35,.62],[1,.69,.39],[.49,.36,.38],[.79,.65,.52]]
+  if(site.terrain==='opal')return [[.44,.26,.61],[1,.62,.33],[.38,.28,.58],[.6,.76,.95]]
   if(site.ice||world.id===2)return [[.23,.46,.64],[1,.58,.33],[.21,.35,.53],[.63,.78,.88]]
   if(site.ocean)return [[.22,.34,.57],[.94,.48,.41],[.23,.33,.49],[.28,.28,.37]]
   return [[.29,.24,.43],[.96,.56,.32],[.35,.22,.32],[.62,.38,.26]]
@@ -34,7 +37,7 @@ function atmosphere(scene,u,random){
     fragmentShader:`
       varying vec3 p;
       uniform sampler2D galaxy;
-      uniform float clock,offset,night,timelapse;
+      uniform float clock,offset,night,timelapse,air,flash;
       uniform vec3 high,sunset;
       void main(){
         vec3 d=normalize(p-cameraPosition);
@@ -43,13 +46,14 @@ function atmosphere(scene,u,random){
         float arc=.54+.16*sin(a*1.14+offset+.5*timelapse);
         vec2 coords=vec2(.63+a*.241+timelapse*.16,.265+(e-arc)*.41);
         vec3 stars=texture2D(galaxy,coords).rgb;
-        float dusk=exp(-8.*y);
+        float dusk=air*exp(-8.*y);
         float band=exp(-4.7*abs(a+.27));
         vec3 haze=mix(high,sunset,band*.89+.11);
         vec3 sky=vec3(.004,.009,.021)+stars*vec3(.43,.51,.64)*(.67+.28*night);
-        sky+=high*.14*exp(-3.45*y);
+        sky+=high*air*.14*exp(-3.45*y);
         sky=mix(sky,haze*(.87+.21*band),min(.98,dusk*(1.05+band*.33))*(1.-night*.65));
         sky+=sunset*exp(-length(vec2(a+.26,3.2*(e-.12)))*5.7)*.72*(1.-night);
+        sky+=vec3(.53,.71,1.)*flash*(.21+.5*dusk);
         gl_FragColor=vec4(sky,1.);
       }`
   }))
@@ -121,7 +125,7 @@ function stone(u,foreground=false){
       varying vec3 p,n;
       uniform sampler2D regolith,stoneMap;
       uniform vec3 high,haze,snow,sunset;
-      uniform float frost,night;
+      uniform float frost,night,flash,air,heat;
       void main(){
         if(p.y<-.004)discard;
         vec3 normal=normalize(n);
@@ -139,11 +143,15 @@ function stone(u,foreground=false){
           texture2D(stoneMap,o+k*fract(q.xz)).g,
           texture2D(stoneMap,o+k*fract(q.xy)).g));
         float strata=texture2D(regolith,q.xz*.47+q.y*.39).g;
-        float relief=clamp(grain*5.+strata*.67,.09,1.7);
+        float relief=clamp(.21+grain*2.5+strata*.78,.17,1.46);
+        float fold=texture2D(regolith,vec2(.83*q.x+.37*q.z,q.y*5.2+strata*.32)).r;
+        relief*=.72+fold*.82;
         float dist=length(p-cameraPosition);
         float face=clamp(dot(normal,normalize(vec3(-.87,.14,.19)))+.35*(relief-.68),0.,1.);
         float cap=smoothstep(.32,.64,normal.y+min(.4,p.y*.023)+.22*relief-.39);
-        vec3 rock=vec3(.022,.036,.047)+high*.055;
+        vec3 rock=vec3(.042,.058,.076)+high*.074;
+        rock*=.81+.27*smoothstep(.21,.62,fold+strata*.18);
+        cap*=mix(.59,1.,frost);
         vec3 albedo=mix(rock,snow*.61,cap);
         vec3 color=albedo*vec3(.19,.29,.39)*(.48+.65*relief);
         float summit=smoothstep(5.,19.,p.y+2.*strata);
@@ -152,11 +160,15 @@ function stone(u,foreground=false){
         #ifdef LEDGE
           color=mix(rock,high*.2,cap)*relief;
           color+=vec3(.24,.36,.47)*face*relief*.29;
+          color+=frost*vec3(.14,.18,.23)*cap*relief;
+          color+=heat*vec3(.65,.16,.023)*max(0.,1.-abs(normal.y))*relief;
         #else
-          float fog=1.-exp(-.0041*dist);
+          float fog=1.-exp(-mix(.00084,.0048,air)*dist);
           color=mix(color,haze*(.72+face*.39),fog);
-          color+=high*.24*exp(-abs(p.y)*.61)*smoothstep(14.,105.,dist);
+          color+=high*air*.24*exp(-abs(p.y)*.61)*smoothstep(14.,105.,dist);
         #endif
+        color+=vec3(1.,.25,.035)*heat*exp(-p.y*.38)*(.26+.36*relief);
+        color+=vec3(.41,.63,1.)*flash*cap*.72;
         gl_FragColor=vec4(color*(1.-night*.42),1.);
       }`
   })
@@ -164,7 +176,7 @@ function stone(u,foreground=false){
 
 function ranges(scene,world,site,u,random){
   const height=relief(world.seed,site)
-  const geom=new T.PlaneGeometry(1,1,400,158)
+  const geom=new T.PlaneGeometry(1,1,312,132)
   const v=geom.attributes.position
   for(let i=0;i<v.count;i++){
     const t=.5+v.getY(i),z=-4-207*Math.pow(t,1.41)
@@ -176,15 +188,15 @@ function ranges(scene,world,site,u,random){
   scene.add(mountain)
   // Thin out the distant mesh and the reflected landscape on slow GPUs.
   // Sample the full-resolution normals so lighting survives a level change.
-  const low=new T.PlaneGeometry(1,1,100,79)
+  const low=new T.PlaneGeometry(1,1,104,66)
   const small=low.attributes
   for(let i=0;i<small.position.count;i++){
-    const source=Math.floor(i/101)*802+(i%101)*4
+    const source=Math.floor(i/105)*626+(i%105)*3
     small.position.copyAt(i,v,source)
     small.normal.copyAt(i,geom.attributes.normal,source)
   }
   if(site.flora||world.id===2){
-    const trees=new T.InstancedMesh(new T.ConeGeometry(1,1,6),new T.MeshBasicMaterial({color:0x0a1a26}),3300)
+    const trees=new T.InstancedMesh(site.flora?new T.DodecahedronGeometry(1):new T.ConeGeometry(1,1,6),new T.MeshLambertMaterial({color:site.flora?0x195242:0x102a31,flatShading:true}),3300)
     const p=new T.Object3D()
     let count=0
     for(let i=0;i<2000&&count<3298;i++){
@@ -193,7 +205,7 @@ function ranges(scene,world,site,u,random){
       if(y<.09||y>7.5)continue
       const scale=(.44+random()*1.05)*(site.flora?2:1)
       for(let tip=0;tip<2;tip++){
-        const w=scale*(tip?.11:.17)
+        const w=scale*(site.flora?.49:tip?.11:.17)
         p.scale.set(w,scale*.77,w)
         p.position.set(x,y+scale*(.29+.28*tip),z)
         p.updateMatrix();trees.setMatrixAt(count++,p.matrix)
@@ -201,17 +213,23 @@ function ranges(scene,world,site,u,random){
     }
     trees.count=count;scene.add(trees)
   }
-  const rocks=new T.InstancedMesh(new T.DodecahedronGeometry(1,1),stone(u),136)
+  const columns=site.terrain==='opal'||world.landing==='lava'||site.terrain==='ice'
+  const rocks=new T.InstancedMesh(columns?new T.CylinderGeometry(.46,1,1,6):new T.DodecahedronGeometry(1,0),stone(u),136)
   const rock=new T.Object3D()
   for(let i=0;i<136;i++){
     const z=-10-random()*55,s=.052+random()**3*.8
     rock.position.set((i%2?1:-1)*(.6+random()*.75)*(-z*.33+1),-.07*s,z)
     rock.rotation.set(random()*.23,random()*6.28,random()*.14)
-    rock.scale.set(s*(1+random()),s*(site.ice?.66:.36),s)
+    if(columns){
+      const side=i%2?1:-1
+      rock.position.x+=side*(2.7+random()*3)
+      rock.rotation.z=-side*.32*random()
+      rock.scale.set(s*1.68,s*(site.terrain==='opal'?17:6),s*1.11)
+    }else rock.scale.set(s*(1+random()),s*(site.ice?.66:.36),s)
     rock.updateMatrix();rocks.setMatrixAt(i,rock.matrix)
   }
   scene.add(rocks)
-  return {mountain,geom,low}
+  return {mountain,geom,low,rocks}
 }
 
 function reservoir(scene,u){
@@ -223,11 +241,20 @@ function reservoir(scene,u){
       varying vec3 p;
       uniform sampler2D mirror,regolith;
       uniform mat4 reflection;
-      uniform float clock,heat,biolume;
+      uniform float clock,heat,biolume,ground,air,flash;
       uniform vec3 impact;
       uniform vec3 haze,high,sunset;
       void main(){
         if(p.y<-.1)discard;
+        if(ground>.5){
+          float grit=texture2D(regolith,p.xz*.028).g;
+          float strata=texture2D(regolith,p.xz*.0051).g;
+          float ripple=.5+.5*sin(p.x*2.3-13.*p.z+strata*23.);
+          vec3 slab=mix(vec3(.08,.097,.128),sunset*.51,air);
+          vec3 earth=slab*(.21+grit*1.4+strata*.47+.083*ripple);
+          gl_FragColor=vec4(mix(earth,haze,.68*air*smoothstep(7.,160.,-p.z)),1.);
+          return;
+        }
         vec4 q=reflection*vec4(p,1.);
         vec2 uv=q.xy/q.w*.5+.5;
         vec3 eye=normalize(cameraPosition-p);
@@ -248,7 +275,9 @@ function reservoir(scene,u){
         color+=vec3(.26,.62,.92)*swell*(.28+.21*cos(13.*ripple));
         color+=sunset*exp(-abs(eye.x-.27+wave*.08)*15.)*smoothstep(.07,.42,wave)*.65;
         color+=vec3(.06,.8,.92)*biolume*smoothstep(.16,.42,wave)*(.48+.42*sin(p.x*.7+p.z*.58+clock*.53));
-        color+=vec3(1.,.21,.025)*heat*(.16+smoothstep(.03,.42,wave));
+        float fissure=1.-smoothstep(.009,.048,abs(a.r+.82*b.g+.11));
+        color=mix(color,vec3(.09,.036,.026)+color*.31+vec3(1.2,.25,.018)*(.11+fissure+.52*smoothstep(.06,.4,wave)),heat);
+        color+=vec3(.32,.49,.78)*flash*(.47+wave*.37);
         gl_FragColor=vec4(color,1.);
       }`
   }))
@@ -263,7 +292,9 @@ export function valley(scene,world,site,texture){
   const target=new T.WebGLRenderTarget(320,180)
   const galaxy=texture('cosmos'),regolith=texture('moon')
   galaxy.wrapS=galaxy.wrapT=regolith.wrapS=regolith.wrapT=T.RepeatWrapping
+  const dry=['mare','dunes','salt','tundra','basalt'].includes(site.terrain)
   const u={
+    ground:{value:Number(dry)},air:{value:Number(site.weather!=='Vacuum')},flash:{value:0},
     stoneMap:{value:texture('basalt')},clock:{value:0},offset:{value:random()*1.3},timelapse:{value:0},night:{value:0},px:{value:1},
     high:{value:high},sunset:{value:sunset},haze:{value:haze},snow:{value:snow},
     frost:{value:Number(site.ice)},heat:{value:Number(world.landing==='lava')},
@@ -272,9 +303,11 @@ export function valley(scene,world,site,texture){
     mirror:{value:target.texture},reflection:{value:new T.Matrix4()}
   }
   atmosphere(scene,u,random)
-  const {mountain,geom,low}=ranges(scene,world,site,u,random)
+  const {mountain,geom,low,rocks}=ranges(scene,world,site,u,random)
   if(site.weather!=='Vacuum')mist(scene,u,texture('cirrus'))
   const lake=reservoir(scene,u)
+  const sheets=site.weather!=='Vacuum'?cloudDeck(scene,u,texture('cirrus'),site):null
+  const motes=weather(scene,u,site,random)
   // Keep the foreground on its own layer so the lake cannot reflect the
   // underside of the overhang, and the probe cannot reflect the lake itself.
   const platform=new T.Group()
@@ -286,14 +319,17 @@ export function valley(scene,world,site,texture){
   }
   shelf.geometry.computeVertexNormals();shelf.position.set(1.16,-.93,.3)
   platform.add(shelf);scene.add(platform)
-  let last=-Infinity
-  return {platform,u,dispose(){target.dispose();geom.dispose();low.dispose()},
+  let last=-Infinity,prevMirror=-Infinity
+  return {platform,u,dry,dispose(){target.dispose();geom.dispose();low.dispose()},
     draw(renderer,camera,t,w,h,scale,refresh,quality){
       u.clock.value=t;u.px.value=scale
       // Reflections use a smaller buffer and a bounded refresh rate.
-      const ratio=Math.min(.44,540/Math.max(w,h))
+      const ratio=Math.min(.44,(quality<.83?328:498)/Math.max(w,h))
       const tw=Math.round(w*ratio),th=Math.round(h*ratio)
-      if(refresh||Math.abs(t-last)>(quality<.8?.21:.082)||target.width!==tw||target.height!==th){
+      const interval=quality<.8?.214:.084
+      const now=performance.now()/1000
+      if(!dry&&(Math.abs(t-last)>interval||(refresh&&now-prevMirror>.065)||target.width!==tw||target.height!==th)){
+        prevMirror=now
         target.setSize(tw,th)
         mirrored.copy(camera)
         mirrored.position.y*=-1
@@ -304,14 +340,21 @@ export function valley(scene,world,site,texture){
         u.reflection.value.multiplyMatrices(mirrored.projectionMatrix,mirrored.matrixWorldInverse)
         const show=platform.visible
         platform.visible=lake.visible=false
-        mountain.geometry=quality<.92?low:geom
+        mountain.geometry=low
+        if(sheets)sheets.visible=false
+        if(motes)motes.visible=false
+        rocks.visible=false
         renderer.setRenderTarget(target)
         renderer.render(scene,mirrored)
         renderer.setRenderTarget(null)
         platform.visible=show;lake.visible=true
+        if(sheets)sheets.visible=true
+        if(motes)motes.visible=true
+        rocks.visible=true
         last=t
       }
-      mountain.geometry=quality<.78?low:geom
+      mountain.geometry=quality<.76?low:geom
+      if(sheets)sheets.material.uniforms.samples.value=quality<.82?3:6
       renderer.render(scene,camera)
     }
   }

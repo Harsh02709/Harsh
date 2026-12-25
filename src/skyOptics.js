@@ -43,13 +43,13 @@ const fragmentShader=`
       float r=length(local+d*s);
       if(d>0.&&r>1.18&&r<2.27)direct*=1.-.74*texture2D(bands,vec2((r-1.18)/1.09,.5)).a;
     }
-    vec3 key=vec3(1.17,1.08,.99)*direct;
+    vec3 key=vec3(1.63,1.56,1.49)*direct;
     vec3 col=rock*(key+vec3(.049,.078,.14)*(.7+.3*mu));
     col+=vec3(.012,.023,.05);
     col+=tint*pow(1.-mu,3.8)*(.05+air*smoothstep(-.5,.6,light));
     // Atmospheric extinction is stronger for the long path over the ridge.
-    float path=exp(-4.3*max(elevation,0.));
-    col=mix(col,vec3(.28,.34,.46)+vec3(.26,.09,.01)*path,.82*path);
+    float path=exp(-6.2*max(elevation,0.));
+    col=mix(col,vec3(.28,.34,.46)+vec3(.26,.09,.01)*path,.6*path);
     gl_FragColor=vec4(col,1.);
   }
 `

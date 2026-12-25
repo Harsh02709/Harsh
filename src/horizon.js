@@ -35,7 +35,56 @@ export function relief(seed,site){
     const cliffs=coast*(.24+mass)*(.47+.64*peaks)*(.082*d+1.1)
     const saddle=.53+.47*clamp(Math.abs(x+.045*d)/(.31*d+1),0,1)
     const wall=far*(4+mass*(site.ice?11.7:10))*peaks
-    return Math.max(wall,cliffs)*saddle-1.45
+    // The lens moves from the outcrop to the waterline, then up through
+    // the pass. Keep the first 25 units open in every biome.
+    const channel=clamp((Math.abs(x)+Math.max(0,d-27)*.44-3)/8,0,1)
+    const flank=clamp((Math.abs(x)-6-.091*d)/10,0,1)
+    const basin=clamp((d-51)*.024,0,1)
+    const warp=at(.026*x+1.36*peaks,.042*z+mass*.29)
+    const lift=flank*(.72+.28*coast)
+    const massif=Math.max(wall,cliffs)*saddle
+    let y=massif
+    switch(site.terrain){
+      case 'ocean':
+        y=(Math.max(.0,warp-.43)*mass*31+.56)*Math.max(lift,.52*basin)
+        break
+      case 'forest':{
+        // Rounded towers and steep, jointed limestone walls.
+        const pillar=clamp((warp-.34)*3.9,0,1)
+        y=Math.max(lift,basin*.86)*(pillar**.55*(6+11*peaks)+mass*2.43)
+        break
+      }
+      case 'lava':case 'basalt':{
+        const x0=site.terrain==='lava'?-23:34
+        const vent=clamp(1-Math.abs(Math.hypot(x-x0,d-91)-7)/39,0,1)
+        const strata=Math.floor(warp*8)*.83+mass*1.8
+        y=vent**1.46*(22+mass*3.7)+Math.max(.51*basin,lift)*strata
+        break
+      }
+      case 'halo':
+        y=(.94+3.1*mass+6*warp)*Math.max(lift*.85,.68*basin)
+        break
+      case 'mare':{
+        const scar=Math.hypot(x-7,d-63)/34
+        y=2.1+massif*.32+mass*.71+2.8*Math.exp(-(((scar-1)*11)**2))-1.2*clamp(1-scar,0,1)
+        break
+      }
+      case 'salt':case 'dunes':case 'tundra':{
+        const swale=.5+.5*Math.sin(x*.097+z*.253+4*at(.036*x,.032*z))
+        const sand=site.terrain==='salt'?.14:1
+        y=1.57+swale**1.72*(1.1+warp*4.5)*sand+(.52*mass+.38*massif)*Math.max(basin,lift)
+        break
+      }
+      case 'opal':
+        y=(mass**2.5*7+8*warp)*Math.max(lift,.78*basin)
+        break
+      case 'ice':
+        y=(2+6*Math.floor(3*warp)*.42+4*mass)*Math.max(lift,basin)+massif*.24
+        break
+      default:
+        y=massif*.83+Math.max(lift,basin)*mass*2.
+    }
+    return y*channel-1.45
   }
   return height
 }

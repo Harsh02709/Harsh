@@ -19,6 +19,9 @@ export default function Surface({world,art,view,go,open,visitCount,busy}){
   const air=cold?'#94c9ff':rig==='embers'?'#ff6129':rig==='twilight'?'#9984db':world.sky
   const [unavailable,setUnavailable]=useState(null)
   const [clear,setClear]=useState(false)
+  const live=view==='vista'
+  const [rendering,setRendering]=useState(false)
+  const present=live&&rendering&&!busy
   const [walking,setWalking]=useState(null)
   useEffect(()=>{
     if(walking===null)return
@@ -26,15 +29,15 @@ export default function Surface({world,art,view,go,open,visitCount,busy}){
     const t=setTimeout(()=>{open(walking);setWalking(null)},matchMedia('(prefers-reduced-motion: reduce)').matches?5:480)
     return ()=>clearTimeout(t)
   },[walking])
-  return <main inert={busy} data-covering={site.flora?'moss':rig==='embers'?'cinder':null} data-light={rig} className={'scene surface'+(clear?' scenic':'')} style={{'--air':world.sky}}>
-    {!clear&&<>
+  return <main inert={busy} data-covering={site.flora?'moss':rig==='embers'?'cinder':null} data-light={rig} className={'scene surface'+(clear?' scenic':'')+(present?' immersive':'')} style={{'--air':world.sky}}>
+    {!clear&&!present&&<>
     {view==='vista'&&site.plate&&unavailable!==world.id?<img className={'landscape scenic-plate '+site.plate} alt="" src={landingImage(world,view)} onError={()=>setUnavailable(world.id)}/>:<Landscape view={view} world={world} art={art}/>}
     {view==='vista'&&<Veil site={site} world={world}/>}
     <Atmosphere world={world} art={art} site={site}/>
     </>}
-    <SkyWatch world={world} site={site} active={clear} close={()=>setClear(false)} busy={busy}/>
+    <SkyWatch live={live} onStage={setRendering} walking={walking} world={world} site={site} active={clear} close={()=>setClear(false)} busy={busy}/>
     <button className="scenic-switch" aria-pressed={clear} onClick={()=>setClear(!clear)}>{clear?<EyeOff size={17}/>:<Eye size={17}/>}{clear?'Show menu':'Watch sky'}</button>
-    {!clear&&<div className="ground-guide"><Moth wind={site.wind} source={rig==='embers'||cold||site.plate==='halo'?1:-1} air={air} rig={rig} action={walking?'walk':'seated'}/></div>}
+    {!clear&&!present&&<div className="ground-guide">{live?<img className="arrival-stand" alt="" src="./poses/idle.webp"/>:<Moth wind={site.wind} source={rig==='embers'||cold||site.plate==='halo'?1:-1} air={air} rig={rig} action={walking?'walk':'seated'}/>}</div>}
     {!clear&&fieldNote(world.id)&&<Wildlife world={world}/>}
     <div className="land-title" hidden={clear}>
       <span className="overline"><MapPin size={16}/>{world.zone} · {visitCount} {visitCount===1?'world':'worlds'} visited</span>

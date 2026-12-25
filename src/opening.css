@@ -26,7 +26,7 @@
 .home-mode.view-gravity .hero-copy h1.inscription{width:min(32vw,44svh,770px);margin:clamp(18px,2.9svh,36px) 0 clamp(19px,3svh,38px) -.38vw}
 .home-mode.view-gravity .hero-copy .group{gap:14px;margin-top:clamp(24px,3.95svh,42px)}
 .home-mode .group button,.home-mode .group button:hover,.shell .primary,.shell .ghost,.shell header .cv{
-  border-radius:10px;isolation:isolate;position:relative;overflow:hidden;
+  border-radius:10px;isolation:isolate;
   background:linear-gradient(150deg,#222833ed,#0a0e16f5 72%);border:1px solid #d6e5ff4a;
   box-shadow:0 3px #030405,0 4px 0 #5861708c,inset 0 1px #ffffff1a,0 11px 30px #0005;
   transform:perspective(650px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateZ(var(--lift,0px));
@@ -36,7 +36,8 @@
  background:linear-gradient(162deg,#ffd3a4,#ff9757 87%);color:#1e1008;
  border:1px solid #ffc188;box-shadow:0 3px #af5121,inset 0 1px #fff3d0,0 8px 28px #fc874324
 }
-.shell :is(.primary,.ghost,.cv):after{position:absolute;content:'';inset:0;pointer-events:none;background:radial-gradient(ellipse 54% 130% at var(--glint,50%) 0%,#fff3da40,transparent);opacity:0;transition:opacity .24s}
+.home-mode .group button,.shell header .cv{position:relative;overflow:hidden}
+.home-mode .group button:after,.shell header .cv:after{position:absolute;content:'';inset:0;pointer-events:none;background:radial-gradient(ellipse 54% 130% at var(--glint,50%) 0%,#fff3da40,transparent);opacity:0;transition:opacity .24s}
 @media(hover:hover){
  .shell :is(.primary,.ghost,.cv):hover{--lift:15px;border-color:#ffd4adbd}
  .shell :is(.primary,.ghost,.cv):hover:after{opacity:1}

@@ -12,22 +12,31 @@ const shots=['Lookout','Waterline','High pass']
 const startTime=paused=>({time:paused?10:0,seen:0,last:null})
 const number=i=>String(i).padStart(2,'0')
 
-export function SkyWatch({world,site,active,busy,close}){
-  // An explicit change of mode starts a fresh clock and releases GPU resources.
-  return <Station key={Number(active)} {...{world,site,active,busy,close}}/>
-}
-
-function Station({world,site,active,busy,close}){
+export function SkyWatch({world,site,active,busy,close,live,onStage,walking}){
   const [extended,enable]=useState(false)
-  const events=useMemo(()=>active?programme(world,site,extended):skyCycle(world,site),[active,world,site,extended])
+  const shared=live||active
+  const saving=navigator.connection?.saveData&&!active
+  const events=useMemo(()=>shared?programme(world,site,extended):skyCycle(world,site),[shared,world,site,extended])
   const [mode,shot]=useState(0),[clean,hide]=useState(false)
-  const [index,select]=useState(0),event=events[index]??events[0]
+  const opening={2:0,16:1,18:2,19:0,20:1,21:2,32:0}
+  const [index,select]=useState(()=>live?opening[world.id]??0:0),event=events[index]??events[0]
   const [playing,play]=useState(()=>!motion().matches)
   const [book,record]=useState(()=>read('sightings',{}))
   const [zoom,setZoom]=useState(1)
   const field=useRef(),paper=useRef(),sky=useRef(),range=useRef(),list=useRef(),stage=useRef()
   const lens=useRef({...home(),travel:0,rise:0}),clock=useRef(startTime(!playing)),readout=useRef(1)
   const position=useRef({...lens.current})
+  const blend=useRef(active?0:1)
+  const approach=useRef(0)
+  const step=useRef(0)
+  useEffect(()=>{step.current=walking?performance.now():0},[walking])
+  useEffect(()=>{
+    if(!active){hide(false);shot(0);Object.assign(lens.current,home(),{travel:0,rise:0})}
+  },[active])
+  const previousMode=useRef(shared)
+  useEffect(()=>{
+    if(previousMode.current!==shared){select(0);clock.current=startTime(!playing);previousMode.current=shared}
+  },[shared])
   const seen=name=>!!book?.[world.id+'/'+name]
   function choose(i){
     list.current?.close()
@@ -51,23 +60,18 @@ function Station({world,site,active,busy,close}){
     }
   },[])
   useEffect(()=>{
-    if(!active)return
+    if(!shared||saving)return
     const node=sky.current
+    approach.current=false
     let ended=false
     const lost=()=>{
-      enable(false);select(0)
+      enable(false);select(0);onStage(false)
       stage.current?.dispose();stage.current=null;node.hidden=true;delete node.dataset.preparing
       paper.current?.dispatchEvent(new Event('refresh'))
     }
     node.addEventListener('webglcontextlost',lost)
-    const release=bindLens(field.current,lens.current,(x,y)=>{
-      const eye=lens.current
-      if(stage.current?.touchWater(x,y,clock.current.time))return
-      if(y>.61)return
-      eye.x=clamp(eye.x+(.5-x)/eye.zoom,-.26,.26)
-      eye.y=clamp(eye.y+(.34-y)/eye.zoom,-.129,.129)
-    })
-    if(node.getContext('webgl2',{alpha:true,antialias:true})){
+    node.hidden=false
+    if(node.getContext('webgl2',{alpha:true,antialias:false})){
       node.dataset.preparing='true'
       import('./skyShow').then(({observatory})=>{
         if(!ended){
@@ -78,9 +82,20 @@ function Station({world,site,active,busy,close}){
       }).catch(lost)
     }
     return ()=>{
-      ended=true;release();node.removeEventListener('webglcontextlost',lost)
+      ended=true;node.removeEventListener('webglcontextlost',lost)
       stage.current?.dispose();stage.current=null
+      delete node.dataset.preparing;onStage(false)
     }
+  },[shared,world,site,onStage,saving])
+  useEffect(()=>{
+    if(!active)return
+    return bindLens(field.current,lens.current,(x,y)=>{
+      const eye=lens.current
+      if(stage.current?.touchWater(x,y,clock.current.time))return
+      if(y>.61)return
+      eye.x=clamp(eye.x+(.5-x)/eye.zoom,-.26,.26)
+      eye.y=clamp(eye.y+(.34-y)/eye.zoom,-.129,.129)
+    })
   },[active,world,site])
   useEffect(()=>{
     if(!active||busy)return
@@ -127,7 +142,7 @@ function Station({world,site,active,busy,close}){
       if(tick(current,now,blocked,playing)){choose(index+1);return}
       if(blocked)return
       const dt=now-last;last=now
-      if(!logged&&current.seen>=1.1){
+      if(!logged&&current.seen>=1.1&&(active||!live||stage.current)){
         const update=logEvent(read('sightings',{}),world.id,event,Date.now())
         logged=true;record(update);save('sightings',update)
       }
@@ -140,7 +155,11 @@ function Station({world,site,active,busy,close}){
         else eye[k]+=delta*(pref.matches?1:1-Math.exp(-dt*pace))
       }
       const t=current.time,renderer=stage.current
-      if(previous===t&&!moving&&!renderer?.dirty)return
+      const target=active?0:1
+      blend.current+=(target-blend.current)*(pref.matches?1:1-Math.exp(-Math.min(75,dt)*.0046))
+      if(Math.abs(blend.current-target)<.0008)blend.current=target
+      const walk=step.current&&!pref.matches?Math.min(1,(now-step.current)/480):0
+      if(previous===t&&!moving&&!renderer?.dirty&&blend.current===target&&!walk)return
       previous=t
       if(range.current){
         range.current.value=String(t)
@@ -149,16 +168,23 @@ function Station({world,site,active,busy,close}){
         if(readout.current!==value){readout.current=value;setZoom(value)}
 
       }
-      if(!active){c.clearRect(0,0,w,h);paintSky(c,w,h,event,t,world.seed,pref.matches);return}
-      if(sky.current.dataset.preparing)return
+      if(sky.current?.dataset.preparing&&!active)return
+      if(!active&&!renderer){
+        c.clearRect(0,0,w,h)
+        if(!live)paintSky(c,w,h,event,t,world.seed,pref.matches)
+        return
+      }
       let rendered=false
       if(renderer){
-        try{rendered=renderer.draw(event,t,eye,w,h,dt,mode)}
-        catch{renderer.dispose();stage.current=null;sky.current.hidden=true;enable(false);select(0)}
+        try{
+          rendered=renderer.draw(event,t,eye,w,h,dt,mode,blend.current,walk)
+          if(approach.current!==rendered){approach.current=rendered;onStage(rendered)}
+        }
+        catch{renderer.dispose();stage.current=null;sky.current.hidden=true;enable(false);select(0);onStage(false)}
       }
       // A single presentation layer avoids an old poster ghosting over the first GPU frame.
       canvas.style.visibility=rendered?'hidden':'visible'
-      if(!rendered){
+      if(!rendered&&active){
         c.clearRect(0,0,w,h)
         backup??=softwareView(world,site)
         backup.begin(c,w,h,eye,t)
@@ -169,17 +195,17 @@ function Station({world,site,active,busy,close}){
           paintSky(c,w,h,event,event==='Lightning'&&!playing&&t===10?11.25:clamp(t,.82,21.18),world.seed,false)
           c.restore()
         }
-        backup.finish(c,w,h,eye,t)
+        backup.finish(c,w,h,eye,t,!canvas.closest('.no-traveller'))
       }
     }
     frame=requestAnimationFrame(draw)
     return ()=>{cancelAnimationFrame(frame);ro.disconnect();canvas.removeEventListener('refresh',refresh);postersReady.removeEventListener('load',refresh)}
-  },[active,busy,event,playing,world,mode,events])
+  },[active,busy,event,playing,world,mode,events,live,site,onStage])
   const count=events.filter(seen).length
   return <>
     <div className={active?'scope observing':'scope'} ref={field} aria-hidden="true">
       <canvas ref={paper}/>
-      {active&&<canvas ref={sky}/>}
+      {shared&&<canvas ref={sky}/>}
     </div>
     {active&&<>
       <div className="shots" data-quiet={clean}>

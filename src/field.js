@@ -20,7 +20,7 @@ export function survey(world){
   const wind=weather==='Vacuum'?0:(rand()<.5?-1:1)*(.3+1.65*rand())
   const latitude=Math.round((rand()-.5)*155),longitude=Math.round(rand()*352-176)
   const event=world.id===32?'Eclipse':world.id===20?'Twin sunset':world.id===19?'Eruption':name==='halo'?'Ring shadow':choose(ice?['Aurora','Moonrise','Meteor shower']:['Moonrise','Meteor shower','Occultation','Dusk'])
-  return {region,weather,latitude,longitude,wind,event,ice,ocean,flora:name==='forest',
+  return {terrain:name,region,weather,latitude,longitude,wind,event,ice,ocean,flora:name==='forest',
     amplitude:.032+rand()*.075,frequency:1+rand()*2.3,sun:rand(),life:fieldNote(world.id)?.[0],plate:site?.[2]}
 }
 export function landingImage(world,view){
