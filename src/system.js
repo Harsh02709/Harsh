@@ -1,5 +1,6 @@
 // A shared renderer for close encounters in free flight and the orbital viewer.
 import * as T from 'three'
+import {blendMaps} from './stream.js'
 import {bodies,silhouette} from './geometry.js'
 import {governor,softwareGL} from './quality.js'
 import {fertile} from './ecology.js'
@@ -16,8 +17,7 @@ void main(){
 import {layers,recordFrame} from './instruments.js'
 import {surface,ringShader,cloudShader} from './lighting.js'
 
-export function buildSystem(world,{day,night,material,profile,companion},art,compact=false){
-  const root=new T.Group()
+function surfaces({day,companion,material,night}){
   const tex=new T.CanvasTexture(day),lights=night?new T.CanvasTexture(night):tex
   const other=companion?new T.CanvasTexture(companion):tex
   const detail=material?new T.DataTexture(material,day.width,day.height):null
@@ -26,9 +26,19 @@ export function buildSystem(world,{day,night,material,profile,companion},art,com
     detail.magFilter=T.LinearFilter;detail.minFilter=T.LinearMipmapLinearFilter
     detail.generateMipmaps=true;detail.needsUpdate=true
   }
+  tex.wrapS=other.wrapS=lights.wrapS=T.RepeatWrapping
+  return {tex,other,detail,lights,width:day.width,dispose(){
+    for(const map of new Set([tex,other,detail,lights]))map?.dispose()
+    for(const image of [day,companion,night])image?.close?.()
+  }}
+}
+
+export function buildSystem(world,maps,art,compact=false){
+  const root=new T.Group(),{profile,night}=maps
+  let current=surfaces(maps),previous,blend
+  const {tex,other,detail,lights}=current
   const rings=profile?new T.DataTexture(new Uint8Array(profile.buffer,profile.byteOffset,profile.length),1024,1):null
   if(rings){rings.magFilter=T.LinearFilter;rings.minFilter=T.LinearMipmapLinearFilter;rings.generateMipmaps=true;rings.needsUpdate=true}
-  tex.wrapS=other.wrapS=lights.wrapS=T.RepeatWrapping
   const tint=new T.Color(art?'#ff8956':world.id===2?'#62acff':fertile(world)?'#6ce0ff':world.sky).convertLinearToSRGB()
   const ringAngle=.275+.094*Math.sin(world.seed)
   const parts=[]
@@ -58,6 +68,7 @@ export function buildSystem(world,{day,night,material,profile,companion},art,com
       detailed:{value:!!detail&&!i},materialMap:{value:detail??tex},weather:{value:0},
       density:{value:b.rough||world.kind==='lunar'?0:world.id===2||fertile(world)?1:.43},
       keyLight,localSun:{value:localSun},flatness:{value:b.flat},outer:{value:b.ring},bands:{value:rings??tex},
+      previousDay:{value:i?other:tex},previousNight:{value:lights},previousDetail:{value:detail??tex},mixLevel:{value:1},
       dayMap:{value:i?other:tex},lightMap:{value:lights},night:{value:!!night},tint:{value:tint},
       ink:{value:art},sea:{value:world.id===2||fertile(world)},ringed:{value:!!b.ring&&!!rings},
       moon:{value:i===1&&world.form==='moon'},twin:{value:world.form==='twins'},
@@ -96,7 +107,23 @@ export function buildSystem(world,{day,night,material,profile,companion},art,com
       atmosphere.scale.y=b.flat;group.add(atmosphere);part.air=atmosphere
     }
   })
-  return {root,parts,update(yaw,tilt,sun,drift=0){
+  return {root,parts,
+  get width(){return current.width},
+  get blending(){return !!blend},
+  sharpen(maps,now,instant){
+    if(maps.day.width<=current.width){surfaces(maps).dispose();return}
+    previous?.dispose()
+    previous=current
+    current=surfaces(maps)
+    blend=blendMaps(parts,current,now,instant?0:420)
+  },
+  advance(now){
+    if(blend?.(now)){
+      previous.dispose()
+      blend=previous=null
+    }
+  },
+  update(yaw,tilt,sun,drift=0){
     if(sun)keyLight.value.fromArray(sun).normalize()
     for(const {uniforms,b,density,air,disc,clouds,body,hasRing} of parts){
       body.material.wireframe=layers.wire
@@ -114,7 +141,7 @@ export function buildSystem(world,{day,night,material,profile,companion},art,com
   },dispose(){
     root.removeFromParent()
     root.traverse(node=>{node.geometry?.dispose();node.material?.dispose()})
-    detail?.dispose();tex.dispose();if(other!==tex)other.dispose();companion?.close?.();if(lights!==tex)lights.dispose();rings?.dispose();day.close?.();night?.close?.()
+    current.dispose();previous?.dispose();rings?.dispose()
   }}
 }
 
@@ -135,7 +162,9 @@ export function orbitView(canvas,maps,world,art){
   const system=buildSystem(world,maps,art,soft)
   scene.add(system.root)
   return {
-    paint(yaw,tilt,drift){resolution();system.update(yaw,tilt,null,drift);renderer.render(scene,cam);recordFrame(canvas,renderer.info.render)},
+    sharpen(maps,still){system.sharpen(maps,performance.now(),still)},
+    get blending(){return system.blending},
+    paint(yaw,tilt,drift){resolution();system.advance(last);system.update(yaw,tilt,null,drift);renderer.render(scene,cam);recordFrame(canvas,renderer.info.render,performance.now(),system.width)},
     dispose(){system.dispose();renderer.dispose();if(!canvas.isConnected)renderer.forceContextLoss()}
   }
 }
@@ -143,13 +172,21 @@ export function orbitView(canvas,maps,world,art){
 export function flightView(canvas,art){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.2,30000)
-  const models=new Map()
+  const models=new Map(),reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  const soft=softwareGL(renderer.getContext())
   function clear(id){models.get(id).dispose();models.delete(id)}
   return {
     has:id=>models.has(id),
+    width:id=>models.get(id)?.width??0,
+    blending:id=>models.get(id)?.blending,
     add(world,maps){
+      const present=models.get(world.id)
+      if(present){
+        present.sharpen(maps,performance.now(),reduced.matches)
+        return
+      }
       if(models.size>=6)clear(models.keys().next().value)
-      const system=buildSystem(world,maps,art,softwareGL(renderer.getContext())||maps.day.width<1024)
+      const system=buildSystem(world,maps,art,soft)
       scene.add(system.root);models.set(world.id,system)
     },
     resize(w,h,pixel,focus){
@@ -158,19 +195,25 @@ export function flightView(canvas,art){
       cam.updateProjectionMatrix()
     },
     draw(visible,w,h,focus,seconds,sun){
-      for(const model of models.values())model.root.visible=false
+      const now=performance.now()
+      let largest=0
+      for(const model of models.values()){
+        model.root.visible=false
+        model.advance(now)
+      }
       for(const p of visible){
         const model=models.get(p.id)
         if(!model||!p.gpu)continue
         models.delete(p.id);models.set(p.id,model)
         model.root.visible=true
+        largest=Math.max(largest,model.width)
         // Flight already projects centre and angular radius. Use a local
         // orthographic camera per frame to avoid applying perspective twice.
         model.root.position.set(p.x-w*.5,h*.5-p.y,-10000-p.d)
         model.root.scale.setScalar(p.r)
         model.update((p.id===2?.13:.02)-seconds*.007,.16,sun,-seconds*.00062)
       }
-      renderer.render(scene,cam);recordFrame(canvas,renderer.info.render)
+      renderer.render(scene,cam);recordFrame(canvas,renderer.info.render,performance.now(),largest)
     },
     dispose(){for(const model of models.values())model.dispose();models.clear();renderer.dispose();if(!canvas.isConnected)renderer.forceContextLoss()}
   }

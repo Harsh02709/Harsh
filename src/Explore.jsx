@@ -9,6 +9,7 @@ import {sphere} from './planet'
 import {position,atlasURL} from './atlas.js'
 import {habitats,fieldNote} from './ecology.js'
 import {flight} from './flight'
+import {flightAssets} from './flightAssets'
 import {walkerPath,bodies} from './geometry'
 import {Moth} from './Moth'
 
@@ -67,7 +68,7 @@ export function Globe({world,jump,busy,art,go,land,landing,showMap}){
    const atlas=new Image()
    atlas.fetchPriority='low'
    atlas.src=atlasURL
-   sphere(canvas.current,world,art,()=>!done&&setReady(true),setZoom)
+   sphere(canvas.current,world,art,()=>!done&&setReady(true),setZoom,flightAssets)
     .then(f=>{cleanup=f;if(done)f?.()}).catch(()=>{if(!done)setReady(false)})
    return()=>{done=true;cleanup?.()}
  },[world,art])

@@ -1,7 +1,7 @@
 import {recordFrame} from './instruments.js'
 import {fertile} from './ecology.js'
 import {bodies,silhouette} from './geometry.js'
-import {engine,clamp,rng} from './worlds.js'
+import {engine,clamp,rng,initEngine} from './worlds.js'
 const rgb=s=>s.slice(1).match(/../g).map(h=>parseInt(h,16))
 
 let makeCanvas=()=>document.createElement('canvas')
@@ -50,6 +50,17 @@ function cloudShadow(ctx,map,w,h,phase){
   ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=.38
   ctx.drawImage(mask,0,0);ctx.restore()
 }
+export function readBands(wasm,seed,w){
+  if(!wasm?.terrainBand||w!==2048)return null
+  const field=new Uint8Array(w*w/2)
+  for(let y=0;y<w/2;y+=256){
+    const ptr=wasm.terrainBand(seed,w,y,256)
+    if(!ptr)return null
+    field.set(new Uint8Array(wasm.memory.buffer,ptr,w*256),y*w)
+  }
+  return field
+}
+
 async function texture(world,w,illustrated,small=false,hardware=false){
   const h=w/2,cv=sheet(w)
   const ctx=cv.getContext('2d',{willReadFrequently:true})
@@ -84,13 +95,15 @@ async function texture(world,w,illustrated,small=false,hardware=false){
   const clouds=living?await image('clouds'):null
   const drift=rand()*Math.PI*2,frequency=1+Math.floor(rand()*3)
   const amount=.35+rand()*.85,phase=rand()*w|0
-  // Imagined terrain. The C++ module has a fixed 1024 x 512 scratch buffer.
-  const ptr=engine?.terrain(seed,w)
-  const heights=ptr?new Uint8Array(engine.memory.buffer,ptr,w*h):null
+  // Only copy the 2K field. Smaller fields fit in a single WASM call.
+  const ptr=w<=1024?engine?.terrain(seed,w):0
+  const heights=ptr?new Uint8Array(engine.memory.buffer,ptr,w*h):readBands(engine,seed,w)
   const noise=(x,y)=>{
-    const j=y%(h*2)
-    if(heights)return heights[(j<h?j:2*h-j-1)*w+x%w]/255
-    return .50+.14*Math.sin(32*Math.PI*x/w+Math.cos(y*.1))+.13*Math.cos(y*.07+x*8*Math.PI/w)+rand()*.08
+    const j=y%(h*2),v=j<h?j:2*h-j-1
+    if(heights)return heights[v*w+x%w]/255
+    // A periodic fallback uses normalized coordinates at every resolution.
+    const a=(x%w)/w*2*Math.PI,b=v/h*Math.PI
+    return .50+.14*Math.sin(16*a+Math.cos(b*13))+.13*Math.cos(b*11+4*a)+.04*Math.sin(a*43+b*39)
   }
   const lo=rgb(world.low),mid=rgb(world.mid),hi=rgb(world.high)
   const img=ctx.createImageData(w,h)
@@ -335,14 +348,14 @@ function materialChannels(world,day,clouds){
   let vapor
   if(clouds){
     const cv=sheet(w),ctx=cv.getContext('2d')
-    const phase=world.id===2?0:world.seed%w
+    const phase=world.id===2?0:Math.floor((world.seed%1024)*w/1024)
     ctx.drawImage(clouds,-phase,0,w,h);ctx.drawImage(clouds,w-phase,0,w,h)
     vapor=ctx.getImageData(0,0,w,h).data
   }
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const i=4*(x+w*y)
     const sea=!!vapor&&src[i+2]>src[i]+12
-    const gain=sea?.029:vapor?.15:.42
+    const gain=(sea?.026:vapor?.16:.38)*Math.min(1.4,w/1024)
     const dx=src[x?i-4:i+w*4-4]-src[x===w-1?i-w*4+4:i+4]
     const dy=src[y?i-w*4:i]-src[y===h-1?i:i+w*4]
     dst[i]=clamp(128+dx*gain,30,225)
@@ -378,10 +391,11 @@ function software(node,maps,world,art){
   const project=projector(node,maps,world,art,innerWidth<700?720:1064)
   return {paint:(yaw,tilt)=>project(yaw,tilt),dispose:()=>{},slow:true}
 }
-export async function sphere(node,world,art,ready,zoom){
+export async function sphere(node,world,art,ready,zoom,stream){
   const w=world.id<8&&innerWidth>=640?2048:1024
+  await initEngine()
   const hardware=!!node.getContext('webgl2',{alpha:true,antialias:true})
-  const maps=await mapsFor(world,w,art,false,hardware)
+  const maps=await mapsFor(world,hardware&&stream?512:w,art,false,hardware)
   if(!node.isConnected)return
   let view
   if(hardware){
@@ -395,9 +409,24 @@ export async function sphere(node,world,art,ready,zoom){
   let weather=0,inertia=0,f,last=0,dirty=true,tilt=.16,yaw=longitude(world)
   const pointers=new Map()
   const still=matchMedia('(prefers-reduced-motion: reduce)')
+  // Share the same worker path in orbit. A paused/reduced-motion view must
+  // still repaint when its material arrives. Keep the mesh and pose intact.
+  let width=maps.day.width,assets
+  if(hardware&&stream){
+    assets=stream(art,{
+      width:()=>width,blending:()=>view.blending,
+      add(_,maps){
+        width=maps.day.width
+        view.sharpen(maps,still.matches)
+        dirty=true
+      }
+    },innerWidth<700)
+  }
   function frame(now){
     f=requestAnimationFrame(frame)
+    if(!document.hidden&&!document.querySelector('dialog[open]')&&width<2048)assets?.load(world.id,420)
     const moving=!still.matches&&!pointers.size
+    if(view.blending)dirty=true
     if(document.hidden||(!dirty&&document.querySelector('dialog[open], .transit'))||(!moving&&!dirty)||now-last<(view.slow?(dirty?35:86):dirty?15:31))return
     const dt=Math.min(.12,(now-last)/1000);last=now
     if(moving){
@@ -430,5 +459,9 @@ export async function sphere(node,world,art,ready,zoom){
   node.onlostpointercapture=e=>pointers.delete(e.pointerId)
   node.onwheel=e=>{e.preventDefault();zoom(z=>clamp(z-e.deltaY*.001,.68,1.48))}
   f=requestAnimationFrame(frame)
-  return ()=>{cancelAnimationFrame(f);window.removeEventListener('orbit-layers',refresh);view.dispose()}
+  return ()=>{
+    cancelAnimationFrame(f);window.removeEventListener('orbit-layers',refresh)
+    assets?.dispose();view.dispose()
+    node.onpointerdown=node.onpointermove=node.onlostpointercapture=node.onwheel=null
+  }
 }

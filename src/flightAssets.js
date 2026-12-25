@@ -1,7 +1,9 @@
+import {mapSize} from './stream.js'
 import {worlds} from './worlds.js'
 import {mapsFor,stamp} from './planet.js'
 
 export function flightAssets(art,view,compact){
+  const limited=!!navigator.connection?.saveData
   const bitmaps=new Map(),pending=new Set()
   let worker,disposed=false
   const canWork=typeof OffscreenCanvas!=='undefined'&&typeof Worker!=='undefined'&&typeof createImageBitmap!=='undefined'
@@ -31,10 +33,11 @@ export function flightAssets(art,view,compact){
     }
   }
   async function load(id,radius=200){
-    if(disposed||pending.size>=2||pending.has(id)||view?.has(id))return
-    const size=view?(id<8&&(!compact||id===2)?2048:1024)
+    if(disposed||pending.size>=2||pending.has(id)||view?.blending(id))return
+    const current=view?.width(id)??0
+    const size=view?mapSize(radius,current,limited,!!worker)
       :radius<140?384:radius<295?720:compact?896:1152
-    if((bitmaps.get(id)?.width??0)>=size)return
+    if(current>=size||(bitmaps.get(id)?.width??0)>=size)return
     pending.add(id)
     if(worker){
       worker.postMessage({id,art,size,hardware:!!view,base:document.baseURI})
@@ -55,7 +58,7 @@ export function flightAssets(art,view,compact){
     dispose(){
       disposed=true;worker?.terminate()
       bitmaps.forEach(t=>t.close?.());bitmaps.clear()
-      view?.dispose()
+      view?.dispose?.()
     }
   }
 }

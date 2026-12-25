@@ -17,9 +17,12 @@ static double noise(double x,double y,U seed) {
 extern "C" {
 // Periodic terrain longitude. The exact same seed always returns the same field.
 static unsigned char buffer[1024*512];
-unsigned char* terrain(U seed, U w) {
-    if(!w || w>1024 || w%2) return nullptr;
-    for (U j=0;j<w/2;j++) for (U i=0;i<w;i++) {
+// A large map uses consecutive bands in the same arena. Global row
+// coordinates preserve every sample shared between the preview and final LOD.
+unsigned char* terrainBand(U seed, U w, U start, U rows) {
+    if(!w || w>2048 || w%2 || !rows || start>=w/2 ||
+       rows>w/2-start || rows>sizeof(buffer)/w) return nullptr;
+    for (U j=start;j<start+rows;j++) for (U i=0;i<w;i++) {
         double x=double(i)/w, y=double(j)/w;
         double h=0, gain=.54;
         for(U f=6;f<=384;f*=2) {
@@ -28,9 +31,12 @@ unsigned char* terrain(U seed, U w) {
             if(xx<1) n=lerp(noise(xx+f,yy,seed+f),n,smooth(xx));
             h+=gain*n; gain*=.46;
         }
-        buffer[j*w+i]=static_cast<unsigned char>(h*255);
+        buffer[(j-start)*w+i]=static_cast<unsigned char>(h*255);
     }
     return buffer;
+}
+unsigned char* terrain(U seed, U w) {
+    return w<=1024 ? terrainBand(seed,w,0,w/2) : nullptr;
 }
 // Index horizontal sectors with a reproducible 32-bit seed.
 U sector(U x, U y, U z) { return mix(mix(x) ^ mix(y+167u) ^ mix(z+19509u)); }

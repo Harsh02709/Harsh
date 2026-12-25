@@ -48,6 +48,7 @@ function Monitor({flying,world}){
       <span><b>{data.ms?.toFixed(1)??'—'}</b> ms / frame</span>
     </div>
     <small>{data.hardware?'WebGL 2':'Canvas'} · {data.width} × {data.height}{data.hardware?' · '+data.triangles.toLocaleString()+' tris · '+data.calls+' draws':''}</small>
+    {data.textureWidth>0&&<small>Largest visible map · {data.textureWidth} × {data.textureWidth/2}</small>}
     <div className="inspect-tabs">{['Layers','Pipeline','Code'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>select(t)}>{t}</button>)}</div>
     {tab==='Layers'&&(data.hardware?<div className="passes">
       {Object.entries(options).map(([key,label])=><label key={key}><input type="checkbox" checked={flags[key]} onChange={e=>{setLayers({[key]:e.target.checked});update({...layers})}}/>{label}</label>)}

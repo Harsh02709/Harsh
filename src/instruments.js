@@ -6,7 +6,7 @@ export function setLayers(changes){
   window.dispatchEvent(new Event('orbit-layers'))
 }
 let source,start=0,last=0,count=0,interval=0,render={}
-export function recordFrame(canvas,info,now=performance.now()){
+export function recordFrame(canvas,info,now=performance.now(),textureWidth=0){
   if(canvas!==source||now-last>1500){
     source=canvas;start=now;count=interval=0
   }else{
@@ -15,6 +15,7 @@ export function recordFrame(canvas,info,now=performance.now()){
   }
   last=now
   render={hardware:!!info,calls:info?.calls,triangles:info?.triangles,width:canvas.width,height:canvas.height}
+  if(textureWidth)render.textureWidth=textureWidth
 }
 export function readFrame(now=performance.now()){
   const dt=now-last>1500?0:interval

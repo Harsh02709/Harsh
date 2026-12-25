@@ -99,7 +99,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   const ready=v=>{
     if(ended){v?.dispose();return}
     view=v;assets=flightAssets(art,view,w<700)
-    resize();assets.load(start,focus*.38*pixel)
+    resize();assets.load(start,focus*.38*Math.max(1,pixel))
   }
   function resize(){
     const box=canvas.getBoundingClientRect()
@@ -260,8 +260,11 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     let high=0
     for(const p of found){
       if(p.x<-p.r*1.2||p.y<-p.r*1.2||p.x>w+p.r*1.2||p.y>h+p.r*1.2)continue
-      if(p.r*pixel<48||high>=4||p.d>1520||p.fade<.1)continue
-      high++;assets?.load(p.id,p.r*pixel)
+      // Start warming before the atlas cell reaches native size. Keep
+      // a loaded mesh on screen through small changes in frame budget.
+      const footprint=p.r*Math.max(1,pixel)
+      if(footprint<28||high>=4||p.d>2120||p.fade<.1)continue
+      high++;assets?.load(p.id,footprint)
       p.gpu=view?.has(p.id)&&p.fade>.98
     }
     for(let j=found.length-1;j>=0;j--){

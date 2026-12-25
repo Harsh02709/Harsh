@@ -1,8 +1,17 @@
 // The surface and its rings share one light vector in view space. Textures
 // are stored as display RGB. Accumulate radiance in linear space and apply
 // a fitted ACES curve only to the scene, never to UI or text.
+const samples=`
+uniform sampler2D previousDay,previousNight,previousDetail;
+uniform float mixLevel;
+vec4 materialAt(vec2 uv){
+  vec4 current=texture2D(materialMap,uv);
+  if(mixLevel<1.)current=mix(texture2D(previousDetail,uv),current,mixLevel);
+  return current;
+}`
 export const surface=`
 uniform sampler2D dayMap,lightMap,materialMap,bands;
+${samples}
 uniform bool cloudsOn,reliefOn,lightsOn,night,ink,sea,ringed,moon,twin,detailed;
 uniform vec3 tint,sibling,localSun,keyLight;
 uniform float spin,pitch,ringAngle,outer,flatness,weather,density;
@@ -21,9 +30,10 @@ void main(){
   float c=cos(pitch),s=sin(pitch);
   vec2 st=vec2(.5+spin+atan(p.x,p.z*c-p.y*s)/(2.*pi),.5+asin(clamp(p.y*c+p.z*s,-1.,1.))/pi);
   vec3 base=texture2D(dayMap,st).rgb;
+  if(mixLevel<1.)base=mix(texture2D(previousDay,st).rgb,base,mixLevel);
   float rough=.89,cloud=0.,shadow=1.;
   if(detailed){
-    vec4 detail=texture2D(materialMap,st);
+    vec4 detail=materialAt(st);
     vec3 east=normalize(vec3(n.z,0.,-n.x)+vec3(.00001,0.,0.));
     vec3 north=cross(n,east);
     vec2 slope=detail.rg*2.-1.;
@@ -31,10 +41,10 @@ void main(){
     rough=detail.b;
     if(sea&&cloudsOn){
       vec2 air=st+vec2(weather,0.);
-      cloud=texture2D(materialMap,air).a;
+      cloud=materialAt(air).a;
       vec2 offset=vec2(dot(sun,east),dot(sun,north))*.0033/max(.36,mu);
-      float umbra=texture2D(materialMap,air+offset).a;
-      float penumbra=texture2D(materialMap,air+offset*.69).a;
+      float umbra=materialAt(air+offset).a;
+      float penumbra=materialAt(air+offset*.69).a;
       shadow-=.44*umbra+.16*penumbra;
     }
   }
@@ -59,7 +69,11 @@ void main(){
   float irradiance=daylight*max(0.,dot(n,sun))*shadow;
   if(ink)irradiance=floor(irradiance*5.)/5.;
   vec3 radiance=pow(base,vec3(2.2))*(.009+1.18*irradiance);
-  if(lightsOn&&night&&!moon)radiance+=pow(texture2D(lightMap,st).rgb,vec3(1.55))*(1.-smoothstep(-.16,.08,mu))*.87*(1.-cloud*.81);
+  if(lightsOn&&night&&!moon){
+    vec3 emission=texture2D(lightMap,st).rgb;
+    if(mixLevel<1.)emission=mix(texture2D(previousNight,st).rgb,emission,mixLevel);
+    radiance+=pow(emission,vec3(1.55))*(1.-smoothstep(-.16,.08,mu))*.87*(1.-cloud*.81);
+  }
   if(sea&&!moon){
     // GGX sea glint, with Fresnel reflectance for an air-water boundary.
     vec3 halfway=normalize(sun+view);
@@ -113,6 +127,7 @@ void main(){
 // moves in lockstep with the projected cloud shadows on the lower surface.
 export const cloudShader=`
 uniform sampler2D materialMap;
+${samples}
 uniform float weather,spin,pitch;
 uniform vec3 keyLight;
 varying vec3 point,axis;
@@ -121,7 +136,7 @@ void main(){
   float c=cos(pitch),s=sin(pitch);
   vec2 uv=vec2(.5+spin+weather+atan(p.x,p.z*c-p.y*s)/6.2831853,
     .5+asin(clamp(p.y*c+p.z*s,-1.,1.))/3.14159265);
-  float tau=texture2D(materialMap,uv).a;
+  float tau=materialAt(uv).a;
   float alpha=1.-exp(-2.1*tau*tau/max(.46,n.z));
   float mu=dot(n,keyLight);
   vec3 warmth=mix(vec3(1.,.61,.34),vec3(.95,.985,1.),smoothstep(-.036,.19,mu));
