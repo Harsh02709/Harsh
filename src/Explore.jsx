@@ -1,3 +1,5 @@
+import {StarChart} from './StarChart'
+import './chart.css'
 import {Inspector} from './Inspector'
 import {RingFlight} from './RingFlight'
 import {Sky} from './Sky'
@@ -30,34 +32,44 @@ function Dial({select,id}){
 }
 export function Catalog({world,jump,select,close,visited}){
  const [query,set]=useState(''),[tab,toggle]=useState('all')
+ const [selected,pick]=useState(world.id),[blocked,unavailable]=useState(!!navigator.connection?.saveData)
+ const [spatial,show]=useState(()=>matchMedia('(min-width: 960px) and (min-height: 570px)').matches)
  const real=tab==='real',life=tab==='life'
  const pool=life?habitats.map(i=>worlds[i]):real?worlds.slice(0,firstFiction):fiction
  const data=(query?worlds:pool).filter(w=>(w.name+' '+w.zone+' '+w.label+' '+w.landing+' '+w.form+' '+w.biome+' '+(fieldNote(w.id)?.[0]||'')).toLowerCase().includes(query.trim().toLowerCase()))
  const total=visited.filter(id=>id>=firstFiction).length
- return <div className="catalog">
-   <div className="row"><h2>Star map</h2><button aria-label="Close map" className="round" onClick={close}><X/></button></div>
+ const active=data.find(w=>w.id===selected)||data[0]
+ const draw=spatial&&!!active&&!blocked
+ return <div className={'catalog'+(draw?' has-chart':'')}>
+   <div className="row"><h2>Star map</h2>
+     {!blocked&&<button className="chart-switch" aria-pressed={spatial} onClick={()=>show(!spatial)}><Orbit size={17}/>{spatial?'List view':'3D map'}</button>}
+     <button aria-label="Close map" className="round" onClick={close}><X/></button></div>
    <label className="search"><Search size={18}/><input value={query} onChange={e=>set(e.target.value)} placeholder={'Search '+worlds.length+' worlds'} aria-label="Search destinations"/></label>
    {!query&&<div className="tabs atlas-tabs">
       <button aria-pressed={tab==='all'} onClick={()=>toggle('all')}>Multiverse</button>
       <button aria-pressed={life} onClick={()=>toggle('life')}><Leaf size={15}/>Living worlds</button>
       <button aria-pressed={real} onClick={()=>toggle('real')}>Real systems</button>
     </div>}
+   <div className="atlas-body">
+   {draw&&<StarChart data={data} active={active} pick={pick} select={select} systems={data.every(w=>w.id<firstFiction)} unavailable={unavailable}/>}
    <div className="list" key={tab+'-'+query}>
      {!query&&!real&&!life&&<div className="explore-new">
        <span>{total} / 256 visited</span>
        <button className="inline" onClick={jump}><Shuffle size={16}/>Random world</button>
      </div>}
      {life&&!query&&<p>Six fictional habitats. Land on a world to read its field notes.</p>}
-     {!query&&real&&<><Dial select={select} id={world.id}/><div className="hint">Illustrated orbits · Not to scale</div></>}
+     {!draw&&!query&&real&&<><Dial select={select} id={world.id}/><div className="hint">Illustrated orbits · Not to scale</div></>}
      {data.length===0&&<p>No worlds found. Try “Earth” or “ice”.</p>}
      {data.map((item,i)=><React.Fragment key={item.name}>
        {(!!query||real)&&data[i-1]?.zone!==item.zone&&<h3>{item.zone}</h3>}
-       <button className={'result '+(world.id===item.id?'active':'')} onClick={()=>select(item.id)}>
+       <button onFocus={()=>pick(item.id)} onPointerEnter={e=>{if(e.pointerType==='mouse')pick(item.id)}}
+         className={'result '+(draw&&item===active?'located ':'')+(world.id===item.id?'active':'')} onClick={()=>select(item.id)}>
          <i className="atlas-icon" style={position(item.id,worlds.length)}/>{item.name}
          {visited.includes(item.id)&&<Check size={16} aria-label="Visited"/>}
          <span>{life&&!query?fieldNote(item.id)[0]:item.label}</span>
        </button>
      </React.Fragment>)}
+   </div>
    </div>
  </div>
 }
