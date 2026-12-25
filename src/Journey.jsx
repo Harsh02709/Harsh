@@ -2,10 +2,11 @@ import React,{useEffect,useRef} from 'react'
 import {FastForward} from 'lucide-react'
 import {clamp,smooth,engine,initEngine} from './worlds.js'
 import {streams,projectTrail,makeLens,filaments,vein} from './optics.js'
+import {atlasURL,cell,tileSize} from './atlas'
 import {Moth} from './Moth'
 import './journey.css'
 
-export const durations={launch:3560,warp:3140,land:3400}
+export const durations={launch:3750,warp:3850,land:3820}
 const progress=(v,a,b)=>smooth(clamp((v-a)/(b-a),0,1))
 let panorama,iris,cloud,cachedCylinder
 export function prepareLens(){
@@ -55,7 +56,7 @@ function bloom(ctx,x,y,size,stops){
   ctx.fillStyle=grad
   ctx.fillRect(x-size,y-size,size*2,size*2)
 }
-function tunnel(ctx,w,h,t,dust,projection,glow){
+function tunnel(ctx,w,h,t,dust,projection,glow,atlas,id){
   const ds=Math.min(w,h),radius=Math.hypot(w,h)*.63
   const dive=progress(t,.1,.52),exit=progress(t,.67,.94),accel=progress(t,.04,.91)
   const x=Math.sin(7*t)*w*.063*dive,y=Math.cos(9*t)*h*.058*dive
@@ -120,8 +121,29 @@ function tunnel(ctx,w,h,t,dust,projection,glow){
     ctx.beginPath();ctx.moveTo(x0*k,y0*k)
     ctx.quadraticCurveTo(xm*k,ym*k,x1*k,y1*k);ctx.stroke()
   }
-  ctx.globalAlpha=progress(t,.39,.83)
-  bloom(ctx,0,0,throat*(1.6+exit*12),[[0,'#fffffe'],[.2,'#ffefd4'],[.39,'#a7cbf6af'],[1,'#1458fc00']])
+  ctx.globalAlpha=progress(t,.39,.59)*(1-progress(t,.61,.82))
+  bloom(ctx,0,0,throat*2.8,[[0,'#fff7d9'],[.21,'#e9d9bb'],[.39,'#829cbe8f'],[1,'#18345200']])
+  // A circular aperture opens onto the destination. The sky is progressively
+  // cut out of this overlay so the real, already mounted flight meshes take over.
+  if(t>.46){
+    const f=progress(t,.5,.98),hole=throat*(.24+f*f*6.5)
+    ctx.globalCompositeOperation='destination-out'
+    ctx.globalAlpha=progress(t,.46,.65)
+    bloom(ctx,0,0,hole,[[0,'#000'],[.77,'#000'],[1,'#0000']])
+    ctx.globalCompositeOperation='source-over'
+    if(atlas.naturalWidth){
+      const [col,row]=cell(id),size=hole*1.12
+      ctx.globalAlpha=progress(t,.47,.61)*(1-progress(t,.66,.82))
+      ctx.drawImage(atlas,col*tileSize,row*tileSize,tileSize,tileSize,-size/2,-size/2,size,size)
+    }
+    ctx.globalCompositeOperation='screen'
+    ctx.globalAlpha=(1-f)*.55
+    // Split only the edge of the aperture to model off-axis dispersion.
+    for(const [offset,colour] of [[-1.7,'#88ceff'],[1.7,'#ffae6c']]){
+      ctx.strokeStyle=colour;ctx.lineWidth=1.22
+      ctx.beginPath();ctx.arc(offset,0,hole*.91,0,Math.PI*2);ctx.stroke()
+    }
+  }
   ctx.globalCompositeOperation='source-over'
 }
 function descent(ctx,w,h,t,dust,world){
@@ -134,7 +156,10 @@ function descent(ctx,w,h,t,dust,world){
   const air=world.id===2?'#669fce':world.sky
   for(const [p,color] of [[0,'#00000000'],[.30,air+'73'],[.47,'#ffdeb7'],[.49,'#fff3ce'],[.51,air],[1,'#142747']])sky.addColorStop(p,color)
   ctx.globalAlpha=progress(t,.12,.36)*(1-progress(t,.57,.87))
-  ctx.fillStyle=sky;ctx.fillRect(-R,-R,2*R,2*R)
+  ctx.fillStyle=sky
+  ctx.beginPath();ctx.moveTo(-R,base+.08*h)
+  ctx.quadraticCurveTo(0,base-.46*h,R,base+.08*h)
+  ctx.lineTo(R,R);ctx.lineTo(-R,R);ctx.closePath();ctx.fill()
   ctx.globalCompositeOperation='screen'
   if(cloud?.naturalWidth){
     // Pass through staggered layers rather than scaling the landing poster.
@@ -162,12 +187,49 @@ function descent(ctx,w,h,t,dust,world){
   ctx.globalCompositeOperation='source-over'
 }
 
+// Ascend through a curved atmosphere. Each scan line samples its own
+// chord on a spherical shell. The planet recedes as the camera climbs.
+function ascent(ctx,w,h,t,map,dust){
+  const rise=progress(t,.04,.81),fade=progress(t,.65,1)
+  ctx.rotate(-.14*(1-rise))
+  const r=Math.max(w,h)*(2.22-1.86*rise)
+  const y=h*(.26-.65*rise)+r
+  ctx.globalAlpha=progress(t,.12,.42)
+  ctx.fillStyle='#02050c';ctx.fillRect(-w,-h,w*2,h*2)
+  for(let i=0;i<dust.length;i+=3){
+    const p=dust[i]
+    ctx.fillStyle='#ebf3ff';ctx.globalAlpha=rise*p.weight*.62
+    ctx.fillRect(Math.sin(p.angle)*w*p.z,Math.cos(p.angle)*h*p.z,1.4,1.4)
+  }
+  ctx.globalAlpha=progress(t,.08,.34)*(1-fade)
+  const limb=ctx.createRadialGradient(0,y,r*.94,0,y,r*1.1)
+  for(const [u,c] of [[0,'#0b192e'],[.3,'#448bd9'],[.38,'#cde9ff'],[.4,'#7ec4ff'],[.52,'#226fc967'],[1,'#1b559000']])limb.addColorStop(u,c)
+  ctx.fillStyle=limb;ctx.fillRect(-w,-h,w*2,h*2)
+  if(map.naturalWidth){
+    ctx.save();ctx.beginPath();ctx.arc(0,y,r,0,Math.PI*2);ctx.clip()
+    for(let j=Math.max(-h,Math.floor(y-r));j<Math.min(h,y+r);j+=3){
+      const v=Math.max(-1,Math.min(1,(j-y)/r)),half=r*Math.sqrt(1-v*v)
+      const sy=(.5+Math.asin(v)/Math.PI)*(map.height-4)
+      ctx.drawImage(map,map.width*(.21+t*.06),sy,map.width*.49,4,-half,j,2*half,3.3)
+    }
+    const shade=ctx.createRadialGradient(.19*r,y-.94*r,0,0,y,r*1.46)
+    shade.addColorStop(0,'#bedfff24');shade.addColorStop(.32,'#0d234ba8');shade.addColorStop(.68,'#020611ee');shade.addColorStop(1,'#030914')
+    ctx.fillStyle=shade;ctx.fillRect(-w,-h,w*2,h*2);ctx.restore()
+  }
+  ctx.globalCompositeOperation='screen'
+  bloom(ctx,r*.12,y-.99*r,.23*r,[[0,'#fff4cb'],[.07,'#ffb066a6'],[.33,'#fd82302b'],[1,'#ad681200']])
+  ctx.globalCompositeOperation='source-over'
+}
+
 export function Journey({trip,skip,skipRef}){
   const ref=useRef()
   const {world,kind,started}=trip,land=kind==='land'
   const duration=durations[kind]
   useEffect(()=>{
-    prepareLens()
+    const destination=new Image()
+    if(kind==='launch')destination.src='./maps/earth.webp'
+    else if(!land)destination.src=atlasURL
+    if(kind!=='launch')prepareLens()
     const canvas=ref.current,ctx=canvas.getContext('2d')
     const dust=streams(world.seed,innerWidth<680?680:1380)
     const glow=document.createElement('canvas')
@@ -185,10 +247,11 @@ export function Journey({trip,skip,skipRef}){
       last=now
       ctx.setTransform(1,0,0,1,w/2,h/2)
       ctx.globalAlpha=1;ctx.clearRect(-w/2,-h/2,w,h)
-      if(land)descent(ctx,w,h,t,dust,world)
+      if(kind==='launch')ascent(ctx,w,h,t,destination,dust)
+      else if(land)descent(ctx,w,h,t,dust,world)
       else{
         if(!projection&&t>.16)projection=cachedCylinder
-        tunnel(ctx,w,h,t,dust,projection,glow)
+        tunnel(ctx,w,h,t,dust,projection,glow,destination,world.id)
       }
     }
     resize()
@@ -199,7 +262,7 @@ export function Journey({trip,skip,skipRef}){
   return <div className={'transit '+kind} style={{'--duration':duration+'ms'}}>
     <canvas aria-hidden="true" ref={ref} className="tunnel"/>
     <div className="travelling"><Moth action="fly"/></div>
-    <div className="passage" role="status"><span>{land?'Atmospheric entry':'Wormhole transit'}</span>{world.name}</div>
+    <div className="passage" role="status"><span>{land?'Atmospheric entry':kind==='launch'?'Leaving the ridge':'Wormhole transit'}</span>{world.name}</div>
     <button ref={skipRef} className="skip" onClick={skip}><FastForward size={16}/>Skip</button>
   </div>
 }

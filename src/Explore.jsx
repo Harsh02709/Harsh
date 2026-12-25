@@ -1,3 +1,5 @@
+import {Sky} from './Sky'
+import {survey} from './field'
 import React,{useState,useRef,useEffect} from 'react'
 import {Eclipse,Leaf,ChevronsUp,Shuffle,Orbit,Plus,Minus,ChevronLeft,ChevronRight,Search,Check,Globe2,Navigation,Footprints,X,RotateCcw} from 'lucide-react'
 import {worlds,wrap,clamp,fiction,firstFiction} from './worlds'
@@ -11,7 +13,7 @@ import {Moth} from './Moth'
 function Dial({select,id}){
  // Compressed orbits keep even Neptune reachable at the same zoom.
  const angles=[4.4,5.99,2.53,3.9,1.2,5.34,2.94,.18]
- return <div className="dial" aria-label="Solar System diagram">
+ return <div role="group" className="dial" aria-label="Solar System diagram">
     <div className="sun"/>
     {worlds.slice(0,8).map((w,i)=>{
       const d=11+5*i
@@ -70,10 +72,10 @@ export function Globe({world,jump,busy,art,go,land,landing,showMap}){
  const body=bodies(world)[0]
  const multi=world.id>=firstFiction
  return <main inert={busy} className={'space scene '+(landing?'landing':'')} style={{'--air':world.id===2?'#589ffd':world.sky,'--planet':world.mid}}>
-   <div className="stars" aria-hidden="true"/>
+   <div className="stars" aria-hidden="true"><Sky/></div>
    <div className={'planet-wrap form-'+world.form} style={{'--zoom':zoom,'--body-size':body.size,'--path':walkerPath(world)}}>
     {world.form==='sphere'&&<div className="planet-shadow"/>}
-    {!ready&&<div className="planet-preview" style={position(world.id,worlds.length)}/>} 
+    {!ready&&<div className="planet-preview" style={position(world.id,worlds.length)}/>}
     <canvas key={world.id+String(art)} ref={canvas} aria-label={world.name+' · Drag to rotate'} className="sphere"/>
     <div className={world.form==='sphere'?'walker':'walker shape-walk'}><Moth action={landing?'jump':'walk'}/></div>
    </div>
@@ -84,6 +86,7 @@ export function Globe({world,jump,busy,art,go,land,landing,showMap}){
      <h1>{world.name}</h1>
      <button aria-label="Next planet" className="round" onClick={()=>go('space',wrap(world.id+1))}><ChevronRight/></button>
     </div>
+    {multi&&!fieldNote(world.id)&&<p className="orbit-weather">{survey(world).region} · {survey(world).weather}</p>}
     {fieldNote(world.id)&&<span className="biosignal"><Leaf size={16}/>Life detected · {fieldNote(world.id)[0]}</span>}
     <div className="group">
       <button className="primary" onClick={land}><Footprints/>Land here</button>
@@ -109,7 +112,7 @@ export function Flight({world,jump,busy,go,showMap,art}){
  },[world.id,reset,art])
  const boost=on=>{steering.current.boost=on}
  return <main inert={busy} className="scene flight">
-   <canvas className="flight-field" ref={canvas} aria-label="Free flight. Drag the sky to turn. Use WASD or the joystick to move. Tap any planet to approach it."/>
+   <canvas className="flight-field" ref={canvas} tabIndex={0} aria-label="Free flight. Drag the sky to turn. Use WASD or the joystick to move. Tap any planet to approach it."/>
    <canvas className="near-field" ref={layer} aria-hidden="true"/>
    <div ref={pilot} className="pilot"><div className="wake"/><Moth action="fly" steering={steering}/></div>
    <span className="reticle"/>

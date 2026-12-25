@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "node --test tests/*.test.js",
     "verify": "npm test && npm run build",
+    "expedition": "blender -b --factory-startup --python-exit-code 1 -P art/expedition.py",
     "model": "blender -b --factory-startup --python art/traveller.py",
     "engine": "node tools/compile.mjs"
   },

@@ -1,4 +1,4 @@
-"""Generate the sample download. Optional dependencies are ReportLab and Lato."""
+"""Generate a public, project-focused résumé. Requires ReportLab and Lato."""
 from pathlib import Path
 import os
 from reportlab.pdfgen.canvas import Canvas
@@ -15,7 +15,7 @@ for name,face in [('Lato','400Regular'),('LatoBold','700Bold')]:
 pdfmetrics.registerFontFamily('Lato',normal='Lato',bold='LatoBold')
 w,h=A4
 c=Canvas('public/Harsh-Khatri.pdf',pagesize=A4,invariant=1)
-c.setTitle('Sample résumé — Harsh Khatri')
+c.setTitle('Harsh Khatri | Software Developer')
 ink,muted,accent=map(HexColor,['#172232','#43536B','#AE3F21'])
 c.setAuthor('Harsh Khatri')
 m=50
@@ -48,29 +48,29 @@ def para(text):
     y-=p.wrap(w-2*m,h)[1]
     p.drawOn(c,m,y)
     y-=3
-line('SOFTWARE DEVELOPMENT','SAMPLE RÉSUMÉ',size=10.2,color=accent)
+github='https://github.com/Harsh02709'
+def link(url,name):
+    return f'<link href="{url}" color="#AE3F21"><b>{name}</b></link>'
+line('SOFTWARE DEVELOPER','BACKEND & FULL-STACK',size=10.2,color=accent)
 y-=39
 line('Harsh Khatri',size=31)
 y-=11
-para('<link href="mailto:harshhh027@gmail.com" color="#AE3F21">harshhh027@gmail.com</link> &nbsp;&nbsp; · &nbsp;&nbsp; <link href="https://github.com/Harsh02709" color="#AE3F21">GitHub</link> &nbsp;&nbsp; · &nbsp;&nbsp; <link href="https://www.linkedin.com/in/harshkhatri27" color="#AE3F21">LinkedIn</link> &nbsp;&nbsp; · &nbsp;&nbsp; Jabalpur, India')
-y-=10
-para('Computer science undergraduate interested in C++, algorithms and backend development. I enjoy taking a project from an early prototype through to a release that people can use.')
-band('Selected projects')
-entry('Orbit', 'C++ / WebAssembly / React / Three.js')
-para('Built an interactive portfolio with a searchable catalogue of 272 worlds. Used C++ compiled to WebAssembly for terrain generation, and a second renderer to keep the planets interactive on devices without WebGL. <link href="https://github.com/Harsh02709/Harsh" color="#AE3F21"><b>Source repository</b></link>')
-entry('Intergalacto-1', 'Unreal Engine  ·  July 2024')
-para('Developed and published an independent survival horror game on Steam. Designed levels and gameplay systems, built 3D environments and managed the release. <link href="https://store.steampowered.com/app/2990800/Intergalacto1/" color="#AE3F21"><b>Steam page</b></link>')
-entry('Multiverse', 'Procedural simulation in Orbit')
-para('Created a system of 256 fictional worlds. Each seed defines surface features and a landing environment. The flight controller loads nearby destinations as the viewer moves.')
-band('Technical focus')
-para('<b>Programming</b> &nbsp; C++, JavaScript, HTML, CSS')
-para('<b>Web development</b> &nbsp; React, Node.js, Express, REST APIs, PostgreSQL')
-para('<b>Tools</b> &nbsp; Git, Blender, Unreal Engine')
-band('Leadership')
-para('Managed a community of more than 10,000 members and coordinated projects with international clients.')
-band('Education')
-entry('Gyan Ganga Institute of Technology and Sciences', 'Expected 2028')
-para('B.Tech in Computer Science and Engineering  ·  Jabalpur, India')
-assert y>35, 'Shorten the sample before exporting'
+para(link(github,'github.com/Harsh02709')+' &nbsp; · &nbsp; '+link(github+'/Harsh/tree/feature/orbital-portfolio','Portfolio source'))
+y-=9
+para('Computer science undergraduate focused on C++, backend systems and web applications. Built a real-time 3D portfolio and independently published a survival horror game on Steam.')
+band('Engineering projects')
+entry('Orbit','C++ / WebAssembly / React / Three.js')
+para('Built a browser-based flight simulator with 256 fictional worlds and 16 real destinations. Generated repeatable terrain in C++ compiled to WebAssembly. Used a worker to prepare textures and a bounded cache to limit the number of detailed worlds held in memory. '+link(github+'/Harsh/tree/feature/orbital-portfolio','Source'))
+para('Implemented a Canvas rendering path for browsers without WebGL, plus keyboard controls, reduced motion and direct links for destinations and case studies.')
+entry('Orvyn','React / TypeScript / Tailwind CSS')
+para('Built a document-sharing prototype that connects recipients, document copies and access history through shared React state. Simulated access events let a user follow a document through the workflow without a server. '+link(github+'/Orvyn','Source'))
+band('Independent release')
+entry('Intergalacto-1','Unreal Engine  ·  16 July 2024')
+para('Designed, developed and published a survival horror game on Steam. Built 3D environments and levels, programmed gameplay and handled release. The game is now listed as '+link('https://store.steampowered.com/app/2990800/','ZERO: The Mystic Town')+'.')
+band('Technical skills')
+para('<b>Core</b> &nbsp; C++, JavaScript, TypeScript, data structures and algorithms')
+para('<b>Backend</b> &nbsp; Node.js, Express, REST APIs, PostgreSQL')
+para('<b>Frontend</b> &nbsp; React, HTML, CSS, WebAssembly')
+para('<b>Graphics and tools</b> &nbsp; Three.js, WebGL, GLSL, Blender, Unreal Engine, Git')
+assert y>30, 'Content exceeds page height'
 c.save()
-

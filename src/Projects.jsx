@@ -1,11 +1,11 @@
 import React,{useRef,useState} from 'react'
 import {ArrowLeft,ArrowRight,ArrowUpRight,ChevronLeft,ChevronRight,Globe2,Orbit} from 'lucide-react'
-import {projects,experiments} from './data'
+import {projects,experiments} from './showcase'
 import {randomWorld} from './worlds'
 
 const covers={
-  orbit:'cinema/vista',game:'covers/relay',memory:'covers/gemini',
-  terrain:'covers/terrain',moth:'covers/traveller',book:'horizon'
+  orvyn:'covers/orvyn',orbit:'field/dawn',game:'covers/relay',memory:'covers/gemini',
+  terrain:'covers/terrain',moth:'poses/portrait',book:'horizon'
 }
 const demoLabel={moth:'Meet Moth',twins:'Visit Gemini Drift',earth:'Orbit Earth',world:'Try a new seed'}
 
@@ -24,6 +24,7 @@ function Actions({project:p,go}){
   return <div className="project-actions">
     {p.link&&<a href={p.link} target="_blank" rel="noreferrer">{p.action}<ArrowUpRight size={17}/></a>}
     {p.art==='orbit'&&<button onClick={()=>go('space',2)}><Globe2 size={16}/>Explore Earth</button>}
+    {p.live&&<a href={p.live} target="_blank" rel="noreferrer"><Globe2 size={16}/>Live demo</a>}
     {p.demo&&<button onClick={demo}><Orbit size={16}/>{demoLabel[p.demo]}</button>}
   </div>
 }
@@ -39,13 +40,14 @@ function Engineering({go}){
     <button className="inline" onClick={()=>go('space',16)}><Orbit size={17}/>See Gemini Drift</button>
   </details>
 }
-export function Projects({lab,go,initial}){
+export function Projects({lab,go,initial,onSelect}){
   const data=lab?experiments:projects
   const [selected,set]=useState(initial??null)
+  React.useEffect(()=>{set(initial??null)},[initial])
   const active=selected??0,p=data[active]
   const list=useRef(),detail=useRef()
   const choose=i=>{
-    set(i)
+    set(i);onSelect?.(i)
     requestAnimationFrame(()=>{
       const target=i==null?list.current?.children[active]:detail.current
       if(!target)return
@@ -75,7 +77,15 @@ export function Projects({lab,go,initial}){
         <p>{p.summary}</p>
         <Actions project={p} go={go}/>
         <div className="tags">{p.tech.map(t=><span key={t}>{t}</span>)}</div>
-        <p>{p.detail}</p>
+        <div className="decisions">
+          {p.challenge&&<><h4>Challenge</h4><p>{p.challenge}</p></>}
+          {p.flow&&<><h4>{p.art==='game'?'Gameplay loop':'Architecture'}</h4>
+            <ol className="flow">{p.flow.map(s=><li key={s}>{s}</li>)}</ol></>}
+          <h4>{p.art==='game'?'Design decisions':'Implementation'}</h4>
+          <p>{p.detail}</p>
+          {!!p.outcome&&<><h4>Result</h4><p>{p.outcome}</p></>}
+          {!p.link&&<a className="inline" href={projects.find(item=>item.art==='orbit').link} target="_blank" rel="noreferrer">Orbit source on GitHub</a>}
+        </div>
         {p.art==='orbit'&&<Engineering go={go}/>}
       </div>
     </section>

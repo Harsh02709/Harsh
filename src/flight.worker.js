@@ -15,12 +15,12 @@ self.onmessage=async({data:{id,art,hardware,size,base}})=>{
     }
     await configured
     if(hardware){
-      const maps=await mapsFor(worlds[id],size,art)
+      const maps=await mapsFor(worlds[id],size,art,false,true)
       // Three uploads a CanvasTexture with flipY, which ImageBitmap ignores.
       const bitmap=c=>createImageBitmap(c,{imageOrientation:'flipY'})
       const day=await bitmap(maps.day),night=maps.night?await bitmap(maps.night):null
       const companion=maps.companion?await bitmap(maps.companion):null
-      self.postMessage({id,day,night,companion,profile:maps.profile},[day,night,companion].filter(Boolean))
+      self.postMessage({id,day,night,companion,material:maps.material,profile:maps.profile},[day,night,companion,maps.material?.buffer].filter(Boolean))
     }else{
       const tile=(await stamp(worlds[id],art,size)).transferToImageBitmap()
       self.postMessage({id,tile},[tile])

@@ -1,6 +1,7 @@
 // A shared renderer for close encounters in free flight and the orbital viewer.
 import * as T from 'three'
 import {bodies,silhouette} from './geometry.js'
+import {governor} from './quality.js'
 import {fertile} from './ecology.js'
 
 const vertexShader=`
@@ -10,65 +11,18 @@ void main(){
   axis=normalize(normalMatrix*normal);
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 }`
-const surface=`
-uniform sampler2D dayMap,lightMap;
-uniform bool night,ink,sea,ringed,moon,twin;
-uniform vec3 tint,sibling;
-uniform float spin,pitch,ringAngle;
-varying vec3 point,axis;
-const float pi=3.14159265;
-void main(){
-  vec3 n=normalize(axis), p=normalize(point);
-  vec3 sun=normalize(vec3(-.87,.47,.29));
-  float incidence=dot(n,sun);
-  float falloff=smoothstep(-.078,.966,incidence);
-  float edge=1.-clamp(n.z,0.,1.);
-  float c=cos(pitch),s=sin(pitch);
-  vec2 st=vec2(.5+spin+atan(p.x,p.z*c-p.y*s)/(2.*pi),.5+asin(clamp(p.y*c+p.z*s,-1.,1.))/pi);
-  vec3 base=texture2D(dayMap,st).rgb;
-  if(moon)base=vec3(dot(base,vec3(.31,.49,.2)));
-  if(twin){
-    vec3 relative=vec3(n.xy-sibling.xy,n.z);
-    float along=dot(relative,sun);
-    float distanceToShadow=length(relative-sun*along);
-    float penumbra=smoothstep(.81,1.04,distanceToShadow/sibling.z);
-    if(along<0.)falloff*=mix(.09,1.,penumbra);
-  }
-  if(ringed){
-    float band=p.y+p.z*ringAngle;
-    float shadow=smoothstep(-.28,-.17,band)*(1.-smoothstep(-.045,.01,band));
-    falloff*=1.-.5*shadow;
-  }
-  if(ink)falloff=floor(falloff*5.)/5.;
-  vec3 col=base*(.029+1.033*sqrt(falloff))+vec3(.003,.009,.023);
-  if(night&&!moon)col+=texture2D(lightMap,st).rgb*max(.86-1.66*falloff,0.);
-  if(sea&&!moon){
-    float ocean=smoothstep(.025,.27,base.b-base.r);
-    float glint=pow(max(dot(n,normalize(sun+vec3(0.,0.,1.))),0.),50.);
-    col+=vec3(1.,.88,.68)*ocean*glint*.61;
-  }
-  float air=pow(edge,3.)*(.082+1.01*sqrt(falloff));
-  col+=air*tint*(moon?.25:1.);
-  if(ink)col+=tint*pow(edge,7.);
-  gl_FragColor=vec4(col,1.);
-}`
-const ringShader=`
-uniform sampler2D bands;
-uniform vec3 tint;
-uniform float end;
-varying vec3 point,axis;
-void main(){
-  float d=length(point.xy);
-  float u=(d-1.08)/(end-1.08);
-  vec4 ring=texture2D(bands,vec2(u,.5));
-  float shade=1.-.81*smoothstep(0.,.36,point.x)*(1.-smoothstep(.74,1.,abs(point.y+.32*point.x)));
-  gl_FragColor=vec4(ring.rgb*tint*shade*(1.39-.48*u),ring.a);
-}`
+import {surface,ringShader} from './lighting.js'
 
-export function buildSystem(world,{day,night,profile,companion},art){
+export function buildSystem(world,{day,night,material,profile,companion},art){
   const root=new T.Group()
   const tex=new T.CanvasTexture(day),lights=night?new T.CanvasTexture(night):tex
   const other=companion?new T.CanvasTexture(companion):tex
+  const detail=material?new T.DataTexture(material,day.width,day.height):null
+  if(detail){
+    detail.flipY=true;detail.wrapS=T.RepeatWrapping
+    detail.magFilter=T.LinearFilter;detail.minFilter=T.LinearMipmapLinearFilter
+    detail.generateMipmaps=true;detail.needsUpdate=true
+  }
   const rings=profile?new T.DataTexture(new Uint8Array(profile.buffer,profile.byteOffset,profile.length),1024,1):null
   if(rings){rings.magFilter=T.LinearFilter;rings.minFilter=T.LinearFilter;rings.needsUpdate=true}
   tex.wrapS=other.wrapS=lights.wrapS=T.RepeatWrapping
@@ -93,9 +47,13 @@ export function buildSystem(world,{day,night,profile,companion},art){
       }
       geo.computeVertexNormals()
     }
+    const localSun=new T.Vector3(-.87,.47,.29).normalize().applyAxisAngle(new T.Vector3(0,0,1),-b.ax)
     const uniforms={
+      detailed:{value:!!detail&&!i},materialMap:{value:detail??tex},weather:{value:0},
+      density:{value:b.rough||world.kind==='lunar'?0:world.id===2||fertile(world)?1:.43},
+      localSun:{value:localSun},flatness:{value:b.flat},outer:{value:b.ring},bands:{value:rings??tex},
       dayMap:{value:i?other:tex},lightMap:{value:lights},night:{value:!!night},tint:{value:tint},
-      ink:{value:art},sea:{value:world.id===2||fertile(world)},ringed:{value:!!b.ring},
+      ink:{value:art},sea:{value:world.id===2||fertile(world)},ringed:{value:!!b.ring&&!!rings},
       moon:{value:i===1&&world.form==='moon'},twin:{value:world.form==='twins'},
       sibling:{value:new T.Vector3(sibling.x-b.x,sibling.y-b.y,sibling.size).divideScalar(b.size)},
       spin:{value:b.offset},pitch:{value:.16},ringAngle:{value:ringAngle}
@@ -106,20 +64,20 @@ export function buildSystem(world,{day,night,profile,companion},art){
     if(b.ring&&rings){
       const disc=new T.Mesh(new T.RingGeometry(1.08,b.ring,208),new T.ShaderMaterial({
         vertexShader,fragmentShader:ringShader,side:T.DoubleSide,transparent:true,depthWrite:false,
-        uniforms:{bands:{value:rings},end:{value:b.ring},tint:{value:new T.Vector3(...(i?[.88,.96,1.08]:[1.09,1.035,.94]))}}
+        uniforms:{bands:{value:rings},outer:uniforms.outer,ringAngle:uniforms.ringAngle,localSun:uniforms.localSun,flatness:uniforms.flatness,tint:{value:new T.Vector3(...(i?[.88,.96,1.08]:[1.09,1.035,.94]))}}
       }))
       disc.rotation.x=-Math.acos(ringAngle)
       group.add(disc)
     }
     if(!b.rough&&world.kind!=='lunar'){
-      const atmosphere=new T.Mesh(new T.SphereGeometry(1.024,88,54),new T.ShaderMaterial({
+      const atmosphere=new T.Mesh(new T.SphereGeometry(1.018,88,54),new T.ShaderMaterial({
         side:T.BackSide,depthWrite:false,transparent:true,blending:T.AdditiveBlending,
         vertexShader,uniforms:{tint:{value:tint}},
         fragmentShader:`uniform vec3 tint;varying vec3 axis;
         void main(){
           vec3 n=normalize(axis);
-          float lit=.028+.48*max(0.,dot(n.xy,vec2(-.87,.47)));
-          gl_FragColor=vec4(tint,lit*pow(clamp(abs(n.z)*4.62,0.,1.),5.));
+          float lit=.009+.56*max(0.,dot(n.xy,vec2(-.87,.47)));
+          gl_FragColor=vec4(tint,lit*pow(clamp(abs(n.z)*5.31,0.,1.),5.));
         }`
       }))
       atmosphere.scale.y=b.flat;group.add(atmosphere)
@@ -127,25 +85,33 @@ export function buildSystem(world,{day,night,profile,companion},art){
   })
   return {root,update(yaw,tilt){
     for(const {uniforms,b} of parts){
-      uniforms.spin.value=yaw+b.offset;uniforms.pitch.value=tilt
+      uniforms.spin.value=yaw+b.offset;uniforms.pitch.value=tilt;uniforms.weather.value=yaw*.087
     }
   },dispose(){
     root.removeFromParent()
     root.traverse(node=>{node.geometry?.dispose();node.material?.dispose()})
-    tex.dispose();if(other!==tex)other.dispose();companion?.close?.();if(lights!==tex)lights.dispose();rings?.dispose();day.close?.();night?.close?.()
+    detail?.dispose();tex.dispose();if(other!==tex)other.dispose();companion?.close?.();if(lights!==tex)lights.dispose();rings?.dispose();day.close?.();night?.close?.()
   }}
 }
 
 export function orbitView(canvas,maps,world,art){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
-  const px=Math.min(1440,Math.max(750,canvas.clientWidth*devicePixelRatio*1.28))
-  renderer.setSize(px,px,false)
+  const budget=governor(.66)
+  let last=0,pixels=0
+  function resolution(){
+    const now=performance.now()
+    const quality=budget(last?now-last:0)
+    last=now
+    const next=Math.round(Math.min(1480,Math.max(456,canvas.clientWidth*devicePixelRatio*1.1))*quality)
+    if(next!==pixels){pixels=next;renderer.setSize(next,next,false)}
+  }
+  resolution()
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-1.2,1.2,1.2,-1.2,.1,10)
   cam.position.z=4
   const system=buildSystem(world,maps,art)
   scene.add(system.root)
   return {
-    paint(yaw,tilt){system.update(yaw,tilt);renderer.render(scene,cam)},
+    paint(yaw,tilt){resolution();system.update(yaw,tilt);renderer.render(scene,cam)},
     dispose(){system.dispose();renderer.dispose();if(!canvas.isConnected)renderer.forceContextLoss()}
   }
 }

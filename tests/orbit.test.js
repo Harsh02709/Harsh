@@ -7,7 +7,7 @@ import {cell,columns,tileSize,position,atlasURL} from '../src/atlas.js'
 import {flightLabels} from '../src/flight.js'
 import {lensUV,projectTrail,streams} from '../src/optics.js'
 import {bodies,silhouette,walkerPath} from '../src/geometry.js'
-import {person,companion,projects,experiments} from '../src/data.js'
+import {person,companion,projects,experiments} from '../src/showcase.js'
 
 const {instance:{exports:engine}}=await WebAssembly.instantiate(readFileSync('public/sky.wasm'))
 
@@ -82,8 +82,8 @@ test('sector travel is reproducible and acceleration stays bounded',()=>{
   assert.ok(engine.approach(speed,0,32)<speed)
   assert.equal(engine.approach(speed,1,-1),speed)
 })
-test('the exported model has both expressions and every live joint',async()=>{
-  const file=readFileSync('public/moth.glb')
+for(const model of ['moth.glb','expedition.glb'])test(model+' has both expressions and every live joint',async()=>{
+  const file=readFileSync('public/'+model)
   const {scene}=await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.length),'')
   for(const name of ['Moth','Coat','Head','EyeL','EyeR','BootL','BootR','ArmL','ArmR','Ribbon','Lining']){
     assert.ok(scene.getObjectByName(name),name)
@@ -94,7 +94,7 @@ test('the exported model has both expressions and every live joint',async()=>{
     assert.ok(joint.geometry.morphAttributes.position[0].array.some(x=>Math.abs(x)>.001))
   }
 })
-test('local images, audio, notices and the sample PDF are present',()=>{
+test('local images, audio, notices and the résumé PDF are present',()=>{
   for(const [key,path] of Object.entries(companion))if(key!=='name')assert.ok(statSync('public/'+path).size>5000)
   const files=worlds.slice(0,8).map(w=>'maps/'+w.name.toLowerCase())
   files.push('maps/milky-way','maps/nightmap','maps/moon','maps/clouds','horizon','eclipse')

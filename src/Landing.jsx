@@ -1,0 +1,47 @@
+import {Moth} from './Moth'
+import {Range} from './Range'
+import {survey,landingImage} from './field'
+import React,{useEffect,useMemo,useState} from 'react'
+import {Mail, Layers, ChevronRight, FlaskConical, UserRound, MapPin, Orbit, Eye, EyeOff} from 'lucide-react'
+import {sections} from './showcase'
+import {fieldNote} from './ecology'
+import {Wildlife} from './Wildlife'
+import {Atmosphere} from './Transit'
+import {Landscape} from './Landscape'
+import {cue} from './audio'
+
+const marks=[Layers,FlaskConical,UserRound,Mail]
+export default function Surface({world,art,view,go,open,visitCount,busy}){
+  const site=useMemo(()=>survey(world),[world])
+  const [unavailable,setUnavailable]=useState(null)
+  const [clear,setClear]=useState(false)
+  const [walking,setWalking]=useState(null)
+  useEffect(()=>{
+    if(walking===null)return
+    cue('step')
+    const t=setTimeout(()=>{open(walking);setWalking(null)},matchMedia('(prefers-reduced-motion: reduce)').matches?5:480)
+    return ()=>clearTimeout(t)
+  },[walking])
+  return <main inert={busy} className={'scene surface'+(clear?' scenic':'')} style={{'--air':world.sky}}>
+    {view==='vista'&&site.plate&&unavailable!==world.id?<img className={'landscape scenic-plate '+site.plate} alt="" src={landingImage(world,view)} onError={()=>setUnavailable(world.id)}/>:<Landscape view={view} world={world} art={art}/>}
+    {view==='vista'&&<Range site={site} world={world}/>}
+    <Atmosphere world={world} art={art} site={site}/>
+    <button className="scenic-switch" aria-pressed={clear} onClick={()=>setClear(!clear)}>{clear?<EyeOff size={17}/>:<Eye size={17}/>}{clear?'Show menu':'Hide menu'}</button>
+    <div className="ground-guide"><Moth air={world.sky} action={walking?'walk':'seated'}/></div>
+    {fieldNote(world.id)&&<Wildlife world={world}/>}
+    <div className="land-title" hidden={clear}>
+      <span className="overline"><MapPin size={16}/>{world.zone} · {visitCount} {visitCount===1?'world':'worlds'} visited</span>
+      <h1>{world.name}<span>.</span></h1>
+      <p className="conditions">{site.region} · {site.weather}</p>
+      <div className="doors">
+        {Object.entries(sections).map(([k,v],i)=>{
+          const Icon=marks[i]
+          return <button key={k} className={walking===k?'opening':''} onClick={()=>setWalking(k)}>
+            <Icon/>{v}<ChevronRight/>
+          </button>
+        })}
+      </div>
+    </div>
+    <button className="ghost return-space" onClick={()=>go('space',world.id)}><Orbit/>Back to orbit</button>
+  </main>
+}

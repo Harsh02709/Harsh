@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {createElement} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {createServer} from 'vite'
-import {projects,experiments} from '../src/data.js'
+import {projects,experiments} from '../src/showcase.js'
 import {worlds} from '../src/worlds.js'
 import {catalogue,projectSky} from '../src/radiance.js'
 

@@ -38,7 +38,7 @@ function sheet(w){
   cv.width=w;cv.height=w/2
   return cv
 }
-async function texture(world,w,illustrated,small=false){
+async function texture(world,w,illustrated,small=false,hardware=false){
   const h=w/2,cv=sheet(w)
   const ctx=cv.getContext('2d',{willReadFrequently:true})
   const {kind,seed}=world,rand=rng(seed)
@@ -47,14 +47,14 @@ async function texture(world,w,illustrated,small=false){
       kind==='earth'&&image('clouds'),kind==='earth'&&!small&&image('nightmap')])
     if(photo){
       ctx.drawImage(photo,0,0,w,h)
-      if(clouds){
+      if(clouds&&!hardware){
         ctx.globalCompositeOperation='screen'
         ctx.globalAlpha=.84
         ctx.drawImage(clouds,0,0,w,h)
       }
       const night=lights?sheet(w):null
       if(lights)night.getContext('2d').drawImage(lights,0,0,w,h)
-      return {day:cv,night}
+      return {day:cv,night,clouds}
     }
   }
   const living=fertile(world)
@@ -150,12 +150,12 @@ async function texture(world,w,illustrated,small=false){
     }
   }
   ctx.putImageData(img,0,0)
-  if(clouds){
+  if(clouds&&!hardware){
     ctx.globalCompositeOperation='screen';ctx.globalAlpha=.72
     ctx.drawImage(clouds,-phase,0,w,h);ctx.drawImage(clouds,w-phase,0,w,h)
   }
   if(night)night.getContext('2d').putImageData(lights,0,0)
-  return {day:cv,night}
+  return {day:cv,night,clouds}
 }
 const color=(world,art)=>art?'#ff845f':world.kind==='earth'?'#62acff':fertile(world)?'#6ce0ff':world.sky
 const longitude=world=>world.kind==='earth'?.13:.02
@@ -298,8 +298,35 @@ function projector(node,{day,night,profile,companion},world,art,size){
     ctx.putImageData(img,0,0)
   }
 }
-export async function mapsFor(world,w,art,small=false){
-  const [maps,profile]=await Promise.all([texture(world,w,art,small),
+// Pack two tangent derivatives, roughness and the independent cloud deck
+// into one RGBA texture. Keep alpha opaque in transit by using raw bytes.
+function materialChannels(world,day,clouds){
+  if(!clouds&&['bands','rings','ice','sea','amber'].includes(world.kind))return null
+  const w=day.width,h=day.height
+  const dst=new Uint8Array(w*h*4)
+  const src=day.getContext('2d').getImageData(0,0,w,h).data
+  let vapor
+  if(clouds){
+    const cv=sheet(w),ctx=cv.getContext('2d')
+    const phase=world.id===2?0:world.seed%w
+    ctx.drawImage(clouds,-phase,0,w,h);ctx.drawImage(clouds,w-phase,0,w,h)
+    vapor=ctx.getImageData(0,0,w,h).data
+  }
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=4*(x+w*y)
+    const sea=!!vapor&&src[i+2]>src[i]+12
+    const gain=sea?.029:vapor?.15:.42
+    const dx=src[x?i-4:i+w*4-4]-src[x===w-1?i-w*4+4:i+4]
+    const dy=src[y?i-w*4:i]-src[y===h-1?i:i+w*4]
+    dst[i]=clamp(128+dx*gain,30,225)
+    dst[i+1]=clamp(128-dy*gain,30,225)
+    dst[i+2]=sea?47:Math.min(248,177+(src[i]>>2))
+    dst[i+3]=vapor?vapor[i]:0
+  }
+  return dst
+}
+export async function mapsFor(world,w,art,small=false,hardware=false){
+  const [maps,profile]=await Promise.all([texture(world,w,art,small,hardware),
     bodies(world).some(b=>b.ring)?ringProfile():null])
   let companion=null
   if(world.form==='moon'||world.form==='twins'){
@@ -310,7 +337,9 @@ export async function mapsFor(world,w,art,small=false){
       companion.getContext('2d').drawImage(photo,0,0,w,w/2)
     }
   }
-  return {...maps,profile,companion}
+  const {day,night,clouds}=maps
+  const material=hardware?materialChannels(world,day,clouds):null
+  return {day,night,material,profile,companion}
 }
 export async function stamp(world,art,size=0){
   const map=await mapsFor(world,size>400?(world.id<8?2048:1024):world.id<8?512:256,art,size<=400)
@@ -324,24 +353,28 @@ function software(node,maps,world,art){
 }
 export async function sphere(node,world,art,ready,zoom){
   const w=world.id<8&&innerWidth>=640?2048:1024
-  const maps=await mapsFor(world,w,art)
+  const hardware=!!node.getContext('webgl2',{alpha:true,antialias:true})
+  const maps=await mapsFor(world,w,art,false,hardware)
   if(!node.isConnected)return
   let view
-  if(node.getContext('webgl2',{alpha:true,antialias:true})){
+  if(hardware){
     const {orbitView}=await import('./system.js')
     if(!node.isConnected)return
     view=orbitView(node,maps,world,art)
   }else view=software(node,maps,world,art)
   if(!view)return
-  let f,last=0,dirty=true,tilt=.16,yaw=longitude(world)
+  let inertia=0,f,last=0,dirty=true,tilt=.16,yaw=longitude(world)
   const pointers=new Map()
   const still=matchMedia('(prefers-reduced-motion: reduce)')
   function frame(now){
     f=requestAnimationFrame(frame)
     const moving=!still.matches&&!pointers.size
-    if(document.hidden||(!dirty&&document.querySelector('dialog[open], .transit'))||(!moving&&!dirty)||now-last<(view.slow?(dirty?35:86):dirty?16:34))return
+    if(document.hidden||(!dirty&&document.querySelector('dialog[open], .transit'))||(!moving&&!dirty)||now-last<(view.slow?(dirty?35:86):dirty?15:31))return
     const dt=Math.min(.12,(now-last)/1000);last=now
-    if(moving)yaw-=dt*.015
+    if(moving){
+      yaw+=dt*(inertia-.011)
+      inertia*=Math.exp(-5*dt)
+    }
     view.paint(yaw,tilt)
     dirty=false
     if(ready){ready();ready=null}
@@ -356,6 +389,7 @@ export async function sphere(node,world,art,ready,zoom){
     if(!p)return
     const d=pointers.size===2?distance():0
     if(pointers.size===1){
+      inertia=clamp((p.x-e.clientX)*.068,-.68,.68)
       yaw-=(e.clientX-p.x)*.00145
       tilt=clamp(tilt+(e.clientY-p.y)*.007,-1.3,1.3);dirty=true
     }

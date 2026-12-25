@@ -1,0 +1,21 @@
+import {projects,experiments,sections} from './showcase.js'
+import {worlds} from './worlds.js'
+
+export function routeHash({scene,id,page,initial}){
+  if(page){
+    const data=page==='projects'?projects:page==='lab'?experiments:[]
+    return page+(data[initial]?'/'+data[initial].art:'')
+  }
+  return scene==='home'?'':scene==='classic'?scene:(scene==='space'?'world':scene)+'/'+id
+}
+export function readRoute(hash,state){
+  const [key,slug]=hash.replace(/^#/,'').split('/')
+  const scenes={world:'space',fly:'fly',land:'land'}
+  if(Object.hasOwn(scenes,key)&&/^\d+$/.test(slug)&&worlds[+slug])
+    return {scene:scenes[key],id:+slug,page:null,initial:null}
+  const page=key==='map'||Object.hasOwn(sections,key)?key:null
+  const items=page==='projects'?projects:page==='lab'?experiments:[]
+  const index=items.findIndex(p=>p.art===slug)
+  const parent=page&&state?.orbit&&worlds[state.id]?state:null
+  return {scene:parent?.scene??(key==='classic'?'classic':'home'),id:parent?.id??2,page,initial:index<0?null:index}
+}

@@ -1,5 +1,12 @@
 SPACE IMAGES AND ARTWORK
 
+The Daybreak, Caldera, Canopy and Tides environment plates in field/ are
+original synthetic artwork generated for Orbit. They depict imagined scenes.
+The traveller in expedition.glb and poses/ is authored in art/expedition.py.
+The display lettering for the name is drawn in src/letters.js.
+Space Grotesk and DM Mono are distributed under the SIL Open Font License.
+See type/space-grotesk-LICENSE.txt and type/dm-mono-LICENSE.txt.
+
 Milky Way sky in orbit, free flight and wormhole travel
 Deep Star Maps 2020, NASA's Scientific Visualization Studio, Ernie Wright (USRA).
 Data from the Hipparcos, Tycho 2 and UCAC3 catalogues and Gaia DR2 (Gaia team/ESA).

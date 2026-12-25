@@ -32,13 +32,13 @@ export function flightAssets(art,view,compact){
   async function load(id){
     if(disposed||pending.size>=2||pending.has(id)||bitmaps.has(id)||view?.has(id))return
     pending.add(id)
-    const size=view?(id<8?2048:1024):(compact?576:864)
+    const size=view?(id<8&&!compact?2048:1024):(compact?576:864)
     if(worker){
       worker.postMessage({id,art,size,hardware:!!view,base:document.baseURI})
       return
     }
     try{
-      if(view)accept({id,...await mapsFor(worlds[id],size,art)})
+      if(view)accept({id,...await mapsFor(worlds[id],size,art,false,true)})
       else accept({id,tile:await stamp(worlds[id],art,size)})
     }catch{pending.delete(id)}
   }

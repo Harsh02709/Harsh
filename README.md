@@ -1,12 +1,14 @@
 # Orbit
 
-A portfolio you can read immediately or explore through a small space traveller. The home page opens projects, contact details and a downloadable sample résumé. Select Moth or **Explore space** to launch into free flight near Earth.
+A portfolio you can read immediately or explore through a small space traveller. The home page opens projects, contact details and a downloadable résumé. Select Moth or **Explore space** to launch into free flight near Earth.
 
 ## Browse the portfolio
 
+Choose **Classic view** (`#classic`) for a text-first profile with education, competencies, direct links and projects. The contact form validates a message and opens an email draft. It does not transmit or retain messages.
+
 Select **View projects** or scroll to **Selected work**. The **Minor** tab and `#lab` open Terrain lab, Moth and Globe renderer. On a phone, tap a row for its details, use the arrows to switch projects and choose **All projects** to return to the list.
 
-Use the arrows at the bottom of the home scene to cycle through five skies. Tap the black hole in **Event horizon** to pulse the disc. Switch to **Star globe** and tap the globe to rearrange its stars into a spiral galaxy. Both use Realistic for landings. Earthrise and Eclipse have their own landing art.
+Use the arrows at the bottom of the home scene to cycle through six skies. Tap the black hole in **Event horizon** to pulse the disc. Switch to **Star globe** and tap the globe to rearrange its stars into a spiral galaxy. Both use Realistic for landings. Earthrise and Eclipse have their own landing art.
 
 ## Run locally
 
@@ -23,16 +25,16 @@ Run `npm run verify` for the tests and production build. Serve the contents of `
 
 | Change | Edit |
 | --- | --- |
-| Replace the sample CV | Replace [public/Harsh-Khatri.pdf](public/Harsh-Khatri.pdf) and change `resumeLabel` in [src/data.js](src/data.js) to `Résumé`. |
-| Contact details, bio, skills and projects | [src/data.js](src/data.js) and the About text in [src/Portfolio.jsx](src/Portfolio.jsx). The fallback for visitors with JavaScript disabled is in [index.html](index.html). |
-| Character, clothes or expressions | [art/traveller.py](art/traveller.py) builds the GLB and all fallback poses. [src/puppet.js](src/puppet.js) controls the live model. |
+| Résumé | Edit [art/resume.py](art/resume.py) or replace [public/Harsh-Khatri.pdf](public/Harsh-Khatri.pdf). |
+| Contact details, bio, skills and projects | [src/data.js](src/data.js) for the existing contact profile, [src/showcase.js](src/showcase.js) for the current case studies and the About text in [src/Profile.jsx](src/Profile.jsx). The fallback for visitors with JavaScript disabled is in [index.html](index.html). |
+| Character, clothes or expressions | [art/expedition.py](art/expedition.py) builds the GLB and all fallback poses. [src/puppet.js](src/puppet.js) controls the live model. |
 | Multiverse, landing families and names | [src/worlds.js](src/worlds.js) and [src/geometry.js](src/geometry.js). Keep existing numeric IDs stable so bookmarks survive. |
 | Landing artwork | [art/landforms.cpp](art/landforms.cpp) renders the default landscapes. [src/Landscape.jsx](src/Landscape.jsx) also retains the original Earthrise and Eclipse scenes. |
 | Habitat notes and wildlife | [src/ecology.js](src/ecology.js) and [src/Wildlife.jsx](src/Wildlife.jsx) |
 | Portal and atmospheric particles | [src/Journey.jsx](src/Journey.jsx), [engine/transit.h](engine/transit.h), [src/optics.js](src/optics.js) and [src/Transit.jsx](src/Transit.jsx) |
-| Typography and layout | [src/style.css](src/style.css), [src/panels.css](src/panels.css), [src/cinema.css](src/cinema.css) [src/journey.css](src/journey.css) and [src/studio.css](src/studio.css) |
+| Typography and layout | [src/letters.js](src/letters.js), [src/cast.js](src/cast.js), [src/edition.css](src/edition.css), [src/style.css](src/style.css), [src/panels.css](src/panels.css), [src/cinema.css](src/cinema.css) [src/journey.css](src/journey.css) and [src/studio.css](src/studio.css) |
 
-The sample PDF is included. Its optional generator uses ReportLab and Lato. Running `python art/resume.py` overwrites the PDF, so skip that step once you supply the final résumé.
+Running `python art/resume.py` regenerates the included one-page résumé. It uses ReportLab and the two Lato faces under `LATO_DIR`.
 
 ## Travel
 
@@ -41,7 +43,7 @@ The sample PDF is included. Its optional generator uses ReportLab and Lato. Runn
 - Try Gemini Drift for crossed rings, The Hollow for a contact binary and Vesper Tide for a flattened ice giant. Open **Living worlds** and land on Serein to watch glasswings above the forest. Six fictional destinations have wildlife and field notes.
 - In free flight, drag to look around and use the joystick or W, A, S, D. Arrow keys turn the camera. Space and C change altitude. Hold Shift while moving or press and hold **Boost** to accelerate. Tap a planet or approach it head-on to enter orbit. **Wormhole** brings you into free flight near a random fictional world. **Skip** completes the jump immediately. Escape cancels it before arrival. The system reduced-motion setting skips the tunnel and floating particles.
 - Land to open the portfolio menu. Use **Visual style** to choose Realistic, Earthrise or Eclipse. Escape closes a panel or leaves the scene. The orbital symbol returns home. Sound starts muted. Settings, last destination and discoveries are saved only in the current browser.
-- Append `#projects`, `#lab`, `#about`, `#contact` or `#world/16` to a deployed URL to open a section or destination directly.
+- Append `#classic`, `#projects/game`, `#lab/moth`, `#about`, `#contact`, `#world/16`, `#fly/2` or `#land/32` to a deployed URL to open a section or destination directly.
 
 ## Build the optional assets
 
@@ -52,7 +54,7 @@ Compiled assets are checked in. Regular site edits need only Node.js.
 - With g++ and OpenMP installed, run `node tools/vista.mjs` for the title and sky, `node tools/landforms.mjs` for the 12 landing views with depth, and `node tools/landforms.mjs storms` for the two gas maps. The tools read the checked-in source maps and require no network access.
 - Run `node tools/vista.mjs horizon` to render the black hole from [art/horizon.cpp](art/horizon.cpp) with g++ and OpenMP. Run `node tools/covers.mjs` to regenerate the four original project covers from the local assets.
 - After changing the list of worlds, their textures or their silhouettes, regenerate the miniature atlas with `node tools/atlas.mjs`. Commit the new `public/maps/atlas.webp` alongside the changes. The site uses the checked-in atlas at runtime.
-- `npm run model` runs Blender in the background. It exports the character, two facial expressions, walking poses, a flight pose and a seated version. The generator uses Blender 4.x APIs. Use `node tools/glide.mjs` to render the twelve-frame fallback flight sequence from the existing GLB.
+- `npm run expedition` runs Blender 4.3 to rebuild the expedition character and its rendered poses. `npm run model` retains the earlier model generation workflow.
 
 ## Scope and credits
 

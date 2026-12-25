@@ -1,7 +1,7 @@
 import React,{useRef,useEffect,useState} from 'react'
-import {ArrowUp,ArrowUpRight,ArrowLeft,ArrowRight,ChevronDown,Check,Github,Linkedin} from 'lucide-react'
+import {ArrowUp,ChevronLeft,ChevronRight,BookOpen,ChevronDown,Check,Github,Linkedin} from 'lucide-react'
 import {ProjectImage} from './Projects'
-import {person,projects,experiments} from './data'
+import {person,projects,experiments} from './showcase'
 import {skyMotion} from './radiance'
 
 export function LiveSky({mode}){
@@ -50,11 +50,11 @@ export function Scenes({view,styles,changeArt}){
     return ()=>{window.removeEventListener('pointerdown',dismiss);window.removeEventListener('keydown',dismiss)}
   },[open])
   return <div className="scenes" ref={ref}>
-    <button aria-label="Previous scene" onClick={()=>next(-1)}><ArrowLeft size={17}/></button>
-    <button className="which" onClick={()=>set(!open)} aria-label="Visual style" aria-expanded={open}>
+    <button aria-label="Previous scene" onClick={()=>next(-1)}><ChevronLeft size={19}/></button>
+    <button className="which" onClick={()=>set(!open)} title="Visual style" aria-expanded={open}>
       <span className="scene-count">0{i+1}</span><span aria-live="polite" key={view}>{styles[i][1]}</span><ChevronDown size={14}/>
     </button>
-    <button aria-label="Next scene" onClick={()=>next(1)}><ArrowRight size={17}/></button>
+    <button aria-label="Next scene" onClick={()=>next(1)}><ChevronRight size={19}/></button>
     {open&&<div className="choices">{styles.map(([id,title,detail,Icon])=>
       <button key={id} onClick={()=>{changeArt(id);set(false)}} aria-pressed={id===view}>
         <Icon size={21}/><span>{title}<small>{detail}</small></span>{id===view&&<Check size={15}/>}
@@ -62,8 +62,18 @@ export function Scenes({view,styles,changeArt}){
   </div>
 }
 
-export function Work({open,children}){
+export function Work({open,children,go}){
   const [minor,setMinor]=useState(false)
+  const [near,setNear]=useState(false)
+  const gallery=useRef()
+  useEffect(()=>{
+    if(!window.IntersectionObserver){setNear(true);return}
+    const observer=new IntersectionObserver(([entry])=>{
+      if(entry.isIntersecting){setNear(true);observer.disconnect()}
+    },{rootMargin:'0px 0px 50px'})
+    observer.observe(gallery.current)
+    return ()=>observer.disconnect()
+  },[])
   const data=minor?experiments:projects
   return <section id="work" className="selected" aria-labelledby="selected-title">
     <div className="work-title">
@@ -73,15 +83,21 @@ export function Work({open,children}){
         <button aria-pressed={minor} onClick={()=>setMinor(true)}>Minor projects</button>
       </div>
     </div>
-    <div className="exhibits">
+    <div className="exhibits" ref={gallery}>
       {data.map((p,i)=><button key={p.art} onClick={()=>open(minor?'lab':'projects',i)} className="exhibit">
-        <ProjectImage art={p.art} thumbnail/>
-        <span className="exhibit-copy"><strong>{p.name}</strong><ArrowUpRight size={21}/></span>
-        <span className="exhibit-sub">{p.category} <b> / </b> {p.tech[0]}</span>
+        {near?<ProjectImage art={p.art} thumbnail/>:<span className="project-thumb"/>}
+        <span className="exhibit-copy"><strong>{p.name}</strong><BookOpen size={19}/></span>
+        <span className="exhibit-sub">{p.summary}</span><span className="tags">{p.tech.map(tag=><span key={tag}>{tag}</span>)}</span>
       </button>)}
     </div>
+    <div className="destinations">
+      <div className="work-title"><h2>Field trips<span>.</span></h2><button className="inline" onClick={()=>open('map')}>Open star map</button></div>
+      <div className="trips">{[['canopy',20,'Serein','Floating forest'],['tides',32,'Cyra I','Lantern shoals'],['caldera',19,'Cinderfall','Lava delta']].map(([file,id,name,terrain])=>
+        <button key={id} onClick={()=>go('space',id)}>{near&&<img alt="" loading="lazy" src={'./field/'+file+'.webp'}/>}<strong>{name}</strong><small>{terrain}</small></button>
+      )}</div>
+    </div>
     <footer>
-      <button onClick={()=>open('contact')}>Get in touch <ArrowUpRight size={19}/></button>
+      <button onClick={()=>open('contact')}>Get in touch</button>
       <a href={person.github} target="_blank" rel="noreferrer" aria-label="GitHub"><Github size={20}/></a>
       <a href={person.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn"><Linkedin size={20}/></a>
       <button onClick={()=>document.querySelector('.logo')?.focus()} aria-label="Back to top"><ArrowUp size={19}/></button>

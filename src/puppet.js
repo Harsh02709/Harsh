@@ -1,95 +1,254 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
-import {companion} from './data'
-import {clamp} from './worlds'
+import {companion} from './showcase.js'
+import {clamp} from './worlds.js'
 
-export async function puppet(canvas,action,ready){
-  const scene=new T.Scene(),flying=action.current.mode==='fly'
-  const cam=new T.OrthographicCamera(-1.62,1.62,1.62,-1.62,.1,50)
-  cam.position.set(.13,1.97,9)
-  cam.lookAt(.13,1.36,0)
-  if(flying){
-    cam.position.set(0,2.1,7)
-    cam.lookAt(0,1.27,0)
-    cam.zoom=.91
-    cam.updateProjectionMatrix()
-  }
-  const {scene:model}=await new GLTFLoader().loadAsync(companion.model)
-  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
-  const size=Math.min(760,Math.max(176,Math.ceil(canvas.clientWidth*devicePixelRatio*1.24)))
-  renderer.setSize(size,size,false)
-  const key=new T.DirectionalLight(0xfff1de,3.35)
-  key.position.set(-4,6,4)
-  const rim=new T.DirectionalLight(0x88cfff,6)
-  rim.position.set(3,2,-5)
-  const centre=new T.Group()
-  centre.add(model);centre.position.y=flying?1.27:0
-  if(flying){
-    const bounce=new T.DirectionalLight(0xffaf63,8)
-    bounce.position.set(-4,4,-4)
-    scene.add(bounce)
-    key.intensity=1.9
-  }
-  scene.add(centre,key,rim,new T.HemisphereLight(0xe2ebff,0x666a89,1.62))
-  const node=n=>model.getObjectByName(n)
-  const expression=['Mouth','BrowL','BrowR'].map(node).filter(o=>o?.morphTargetDictionary?.Wistful!==undefined)
-  let sad=1
-  const head=node('Head'),coat=node('Coat')
-  const ribbons=[node('Ribbon'),node('Lining')].filter(Boolean)
-  const originals=ribbons.map(m=>m.geometry.attributes.position.clone())
-  let frame=0,prev=-100,tx=0,ty=0,angle=flying?Math.PI:-.28
-  const pointer=e=>{tx=(e.clientX/innerWidth-.7)*.44;ty=(e.clientY/innerHeight-.5)*.25}
-  const motion=matchMedia('(prefers-reduced-motion: reduce)')
-  window.addEventListener('pointermove',pointer,{passive:true})
-  function render(ms){
-    frame=requestAnimationFrame(render)
-    const {mode,smile}=action.current,idle=mode==='idle'
-    if(!canvas.offsetWidth||document.hidden||ms-prev<(idle?40:24))return
-    prev=ms
-    sad+=((smile?0:1)-sad)*(motion.matches?1:.21)
-    for(const part of expression)part.morphTargetInfluences[part.morphTargetDictionary.Wistful]=sad
-    const time=motion.matches?0:ms/1000
-    const fly=mode==='fly',walking=mode==='walk'||mode==='jump'
-    const control=action.current.steering?.current
-    const bank=motion.matches?0:control?.bank??.12*Math.sin(time*3)
-    const target=fly?Math.PI-.16-bank*.26:walking?-1.15:-.28
-    angle+=(target-angle)*(motion.matches?1:.18)
-    centre.rotation.order='ZXY'
-    centre.rotation.y=angle
-    centre.rotation.z=fly?-bank*.56:0
-    centre.rotation.x=fly?-.82-.055*Math.sin(time*3)+(control?.pitch??0)*.14:0
-    model.position.y=fly?-1.27:walking?.042*Math.abs(Math.sin(time*9)):0
-    if(head){
-      head.rotation.y+=((idle?tx:.04)-head.rotation.y)*.14
-      head.rotation.x+=((idle?clamp(ty+.083*sad-.036,-.14,.14):-.07)-head.rotation.x)*.16
-      head.rotation.z=-.05*sad+.036*Math.sin(time*1.2)
-    }
-    if(coat)coat.position.y=.68+.013*Math.sin(time*2.4)
-    for(const side of ['L','R']){
-      const sign=side==='L'?1:-1
-      const eye=node('Eye'+side),boot=node('Boot'+side),arm=node('Arm'+side)
-      if(eye)eye.scale.y=1-.94*Math.pow(Math.max(0,Math.cos(time*1.42+2)),160)
-      if(boot)boot.rotation.x=walking?.61*sign*Math.sin(time*9):fly?.18+.32*sign*Math.sin(time*4):0
-      if(arm){
-        arm.rotation.x=fly?.28:walking?-.5*sign*Math.sin(time*9):.02
-        arm.rotation.z=sign*(fly?-1.29+.11*Math.sin(time*3.5)+bank*sign*.25:mode==='jump'?-.95:-.2-.04*Math.sin(time*2))
-      }
-    }
-    ribbons.forEach((mesh,i)=>{
-      const pos=mesh.geometry.attributes.position,src=originals[i]
-      for(let j=0;j<pos.count;j++){
-        const x=src.getX(j)
-        pos.setY(j,src.getY(j)+x*.095*Math.sin(x*6-time*4+i*.2))
-        pos.setZ(j,src.getZ(j)+x*(fly?-.44:0)+x*.085*Math.cos(x*4-time*3))
-      }
-      pos.needsUpdate=true
-    })
-    renderer.render(scene,cam)
-    if(ready){ready();ready=null}
-  }
-  frame=requestAnimationFrame(render)
-  return ()=>{cancelAnimationFrame(frame);window.removeEventListener('pointermove',pointer)
-    model.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});renderer.dispose();if(!canvas.isConnected)renderer.forceContextLoss()}
+let binary
+function loadRig(){
+  // Scenes can overlap briefly during a transition. Share the immutable file,
+  // then give each renderer its own geometry, joints and expression weights.
+  binary??=fetch(companion.model).then(r=>{
+    if(!r.ok)throw new Error('Traveller model unavailable')
+    return r.arrayBuffer()
+  }).catch(error=>{binary=null;throw error})
+  return binary.then(buffer=>new GLTFLoader().parseAsync(buffer,''))
 }
 
+// Procedural yarn in object space. Fade the weave above the pixel frequency
+// instead of aliasing whenever Moth is small or the camera moves away.
+function finish(material,air){
+  const knit=material.name==='Knit',cloth=material.name==='Fieldcloth'
+  const reflective=material.name==='Glass'||material.name==='Brass'
+  if(!knit&&!cloth&&!reflective&&material.name!=='Porcelain')return
+  material.customProgramCacheKey=()=>material.name
+  material.onBeforeCompile=shader=>{
+    if(knit||cloth){
+      shader.vertexShader='varying vec3 stitch;\n'+shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\n stitch=position;')
+      shader.fragmentShader='varying vec3 stitch;\n'+shader.fragmentShader.replace(
+        '#include <roughnessmap_fragment>',`
+          #include <roughnessmap_fragment>
+          vec2 uvThread=vec2(stitch.x+.36*stitch.z,stitch.y-.42*stitch.z)*${knit?'175.':'239.'};
+          float twill=sin(uvThread.x+sin(uvThread.y*.5))*cos(uvThread.y);
+          float resolved=1.-smoothstep(1.5,5.,length(fwidth(uvThread)));
+          diffuseColor.rgb*=1.+.17*resolved*twill;
+          roughnessFactor+=.08*resolved*twill;
+        `)
+    }else if(reflective){
+      // A broad reflected sky and a narrow atmospheric edge in the eyes
+      // and polished fittings. The horizon shifts with the head and pack.
+      shader.uniforms.planetLight={value:air}
+      shader.fragmentShader='uniform vec3 planetLight;\n'+shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',`
+          #include <emissivemap_fragment>
+          vec3 skyRay=reflect(-normalize(vViewPosition), normal);
+          float horizon=1.-smoothstep(.02,.15,abs(skyRay.y+.28));
+          vec3 skyTint=mix(planetLight,vec3(.56,.77,1.),smoothstep(-.34,.31,skyRay.y));
+          totalEmissiveRadiance+=skyTint*(.018+.104*horizon+max(0.,skyRay.y)*.058);
+        `)
+    }else{
+      // Subtle warm grazing translucency complements the baked cheek tint.
+      shader.fragmentShader=shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',`
+          #include <emissivemap_fragment>
+          float graze=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.);
+          totalEmissiveRadiance+=diffuseColor.rgb*vec3(.29,.095,.06)*graze*graze;
+        `)
+    }
+  }
+}
 
+// Two damped ribbons. The neck is pinned, adjacent stations pull on one
+// another and the outer stations lag behind steering and changes in speed.
+// Substeps no longer than 1/75 s keep the response stable during slow frames.
+function clothTail(mesh,phase){
+  const geo=mesh.geometry,pos=geo.attributes.position,rest=pos.clone()
+  pos.setUsage(T.DynamicDrawUsage)
+  const count=9,length=phase ? .864 : 1.12
+  const stations=Array.from({length:count+1},()=>({y:0,z:0,vy:0,vz:0}))
+  return (time,dt,flight,bank,thrust,pitch)=>{
+    const steps=Math.ceil(dt*75),h=dt/steps
+    for(let k=0;k<steps;k++){
+      for(let i=1;i<=count;i++){
+        const t=i/count,s=stations[i],before=stations[i-1],after=stations[i+1]??s
+        const wave=t*5.6-time*(flight?6.1:3.19)+phase
+        const y=t*(.124*Math.sin(wave)+.053*Math.cos(2*wave)+
+          (flight?-.286+.17*bank-.16*thrust-.06*pitch:0))
+        const z=t*(.093*Math.sin(wave*.83)+(flight?.265-.172*bank+.174*thrust:0))
+        s.vy+=h*((y-s.y)*178+(before.y+after.y-2*s.y)*246-s.vy*13)
+        s.vz+=h*((z-s.z)*157+(before.z+after.z-2*s.z)*232-s.vz*12)
+      }
+      for(const s of stations){s.y+=s.vy*h;s.z+=s.vz*h}
+    }
+    for(let j=0;j<pos.count;j++){
+      const x=rest.getX(j),u=clamp(x/length*count,0,count)
+      const i=Math.min(count-1,Math.floor(u)),f=u-i
+      const a=stations[i],b=stations[i+1]
+      const y=a.y+(b.y-a.y)*f,z=a.z+(b.z-a.z)*f
+      pos.setXYZ(j,x-(y*y+z*z)*.32,rest.getY(j)+y,rest.getZ(j)+z)
+    }
+    pos.needsUpdate=true
+    geo.computeVertexNormals()
+  }
+}
+
+function grounding(){
+  // Transparent elliptical occlusion directly under the boots or seated coat.
+  const shade=new T.Mesh(new T.PlaneGeometry(1.35,.19),new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    vertexShader:`varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 v;void main(){gl_FragColor=vec4(.003,.005,.012,.57*pow(1.-min(1.,dot(v,v)),2.));}`
+  }))
+  shade.renderOrder=-1
+  return shade
+}
+
+export async function puppet(canvas,action,ready){
+  const {scene:model}=await loadRig()
+  if(!canvas.isConnected)return ()=>{}
+  const scene=new T.Scene(),flying=action.current.mode==='fly'
+  const cam=new T.PerspectiveCamera(flying?22.4:24.2,1,.1,32)
+  cam.position.set(flying?0:.127,flying?1.936:2.38,flying?8.55:8.65)
+  cam.lookAt(flying?0:.119,flying?1.55:1.588,0)
+  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
+  renderer.toneMapping=T.ACESFilmicToneMapping
+  renderer.toneMappingExposure=1.08
+  const materials=new Set()
+  model.traverse(o=>{if(o.material)materials.add(o.material)})
+  const atmosphere=action.current.air||getComputedStyle(canvas).getPropertyValue('--air').trim()
+  const air=new T.Color(atmosphere||'#8791bd')
+  materials.forEach(material=>finish(material,air))
+  const key=new T.DirectionalLight(0xffdeb5,3.38)
+  key.position.set(-3.5,4,3.6)
+  const rim=new T.DirectionalLight(0xb9d9ff,5.26)
+  rim.position.set(2,3,-3)
+  const bounce=new T.DirectionalLight(0xff8c49,2.75)
+  bounce.position.set(-3,.83,-1.83)
+  const sky=new T.HemisphereLight(0xe0ebff,air,1.16)
+  if(flying){
+    key.intensity=1.89
+    rim.intensity=6.18
+    bounce.intensity=4.07
+  }
+  const centre=new T.Group(),shade=grounding()
+  centre.add(model)
+  centre.position.y=flying?1.55:0
+  scene.add(centre,key,rim,bounce,sky,shade)
+  const node=n=>model.getObjectByName(n)
+  const expression=['Mouth','BrowL','BrowR'].map(node)
+  const head=node('Head'),coat=node('Coat'),waist=coat.position.y
+  const limbs=['L','R'].map((side,i)=>({
+    eye:node('Eye'+side),boot:node('Boot'+side),arm:node('Arm'+side),
+    knee:node('Knee'+side),elbow:node('Elbow'+side),sign:i?-1:1
+  }))
+  const tails=[clothTail(node('Ribbon'),0),clothTail(node('Lining'),.29)]
+  const motion=matchMedia('(prefers-reduced-motion: reduce)')
+  const initial=action.current.mode
+  const grounded=!!canvas.closest('.home-mode:is(.view-dawn,.view-vista,.view-eclipse,.view-moon)')
+  let frame=0,prev=-100,time=0,tx=0,ty=0,sad=action.current.smile?0:.84
+  let angle=flying?Math.PI+.073:initial==='seated'?-.48:initial==='idle'?-.325:-1.02
+  let bank=0,thrust=0,nextBlink=2.38,blinkStart=-1,visible=true,drawn=false,lastMode
+  const pointer=e=>{
+    tx=clamp((e.clientX/innerWidth-.62)*.53,-.33,.242)
+    ty=(e.clientY/innerHeight-.5)*.29
+  }
+  function resize(){
+    const size=clamp(Math.ceil(canvas.clientWidth*Math.min(devicePixelRatio,2)*1.16),144,864)
+    renderer.setSize(size,size,false)
+    drawn=false
+  }
+  function render(ms){
+    if(!visible||document.hidden)return
+    frame=requestAnimationFrame(render)
+    const {mode,smile,steering}=action.current
+    const idle=mode==='idle',sit=mode==='seated',fly=mode==='fly'
+    const walking=mode==='walk'||mode==='jump',calm=motion.matches
+    if((calm&&drawn&&mode===lastMode)||ms-prev<(idle||sit?31:15)||document.querySelector('dialog[open]'))return
+    lastMode=mode
+    const dt=clamp((ms-prev)/1000,.001,.05)
+    prev=ms
+    const ease=calm?1:1-Math.exp(-dt*8)
+    time+=calm?0:dt
+    sad+=((smile?0:.84)-sad)*ease
+    for(const part of expression)part.morphTargetInfluences[part.morphTargetDictionary.Wistful]=sad
+    const control=steering?.current,pitch=calm?0:(control?.pitch??0)
+    bank+=((calm?0:control?.bank??0)-bank)*ease
+    thrust+=((calm?0:Number(control?.boost??false))-thrust)*ease
+    const target=fly?Math.PI+.073-bank*.23:walking?-1.02:sit?-.48:-.325
+    angle+=(target-angle)*ease
+    centre.rotation.order='ZXY'
+    centre.rotation.y=angle
+    centre.rotation.z=fly?-bank*.53+.053*Math.sin(time*2.93):0
+    centre.rotation.x=fly?-1.006-.05*Math.sin(time*3.1)+pitch*.134-thrust*.089:0
+    model.position.y=fly?-1.55:walking?.042*Math.abs(Math.sin(time*9)):0
+    shade.visible=sit||mode==='walk'||(idle&&grounded)
+    shade.position.y=sit?.93:0
+    const breath=Math.sin(time*2.12)+.28*Math.sin(time*3.36)
+    head.rotation.y+=((idle&&!calm?tx+.096:.065)-head.rotation.y)*ease
+    head.rotation.x+=((idle&&!calm?ty+.054*sad:fly?.15:sit?-.075:-.05)-head.rotation.x)*ease
+    head.rotation.z=-.049*sad+.032*Math.sin(time*1.2)
+    coat.position.y=waist+.012*breath
+    coat.rotation.x=.014*breath
+    if(time>=nextBlink){
+      blinkStart=time
+      nextBlink=time+(Math.random()<.13?.33:2.53+Math.random()*3.64)
+    }
+    const blink=Math.sin(Math.PI*clamp((time-blinkStart)/.179,0,1))**2
+    const gait=Math.sin(time*8.6)
+    // Contact, toe-off and swing are out of phase. During swing the knee
+    // bends to clear the ground before the foot reaches the next step.
+    const reach=idle&&!calm?Math.max(0,Math.cos(time*.743-3.14))**10:0
+    for(const {eye,boot,arm,knee,elbow,sign} of limbs){
+      eye.scale.y=1-.976*blink
+      boot.rotation.order=arm.rotation.order='ZXY'
+      const swing=Math.max(0,sign*Math.cos(time*8.6))
+      const lift=sign<0?reach:0
+      if(fly){
+        boot.rotation.x=.026+sign*.245*Math.sin(time*3+.54)
+        boot.rotation.z=-sign*.166
+        arm.rotation.x=-.302+sign*.132*Math.sin(time*3)
+        arm.rotation.z=sign*(-1.204-.108*Math.sin(time*3)+bank*sign*.23)
+        if(knee)knee.rotation.x=.21+.16*sign*Math.sin(time*3)
+        if(elbow)elbow.rotation.x=-.13-.039*sign*Math.sin(time*3)
+      }else{
+        boot.rotation.x=walking?.46*sign*gait-.16*swing:sit?-1.425+.035*sign:-.05*sign
+        arm.rotation.x=walking?-.43*sign*gait:sit?-.287-.035*sign:.068*sign+.015*breath-.32*lift
+        arm.rotation.z=sign*(mode==='jump'?-.94:-.142-.025*Math.sin(time*2)-.1*lift)
+        if(knee)knee.rotation.x=walking?.052+.538*swing:sit?1.203-.143*sign+.056*Math.sin(time*2.84):.041
+        if(elbow)elbow.rotation.x=walking?-.29+.126*sign*gait:sit?-.998:-.167-.76*lift
+      }
+    }
+    for(const tail of tails)tail(time,dt,fly,bank,thrust,pitch)
+    renderer.render(scene,cam)
+    drawn=true
+    if(ready){ready();ready=null}
+  }
+  function start(){
+    cancelAnimationFrame(frame)
+    drawn=false
+    frame=requestAnimationFrame(render)
+  }
+  const resizeWatch=new ResizeObserver(resize)
+  const visibility=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;start()})
+  resizeWatch.observe(canvas)
+  visibility.observe(canvas)
+  resize()
+  window.addEventListener('pointermove',pointer,{passive:true})
+  document.addEventListener('visibilitychange',start)
+  motion.addEventListener('change',start)
+  start()
+  return ()=>{
+    cancelAnimationFrame(frame)
+    resizeWatch.disconnect()
+    visibility.disconnect()
+    window.removeEventListener('pointermove',pointer)
+    document.removeEventListener('visibilitychange',start)
+    motion.removeEventListener('change',start)
+    shade.geometry.dispose()
+    shade.material.dispose()
+    model.traverse(o=>o.geometry?.dispose())
+    materials.forEach(m=>m.dispose())
+    renderer.dispose()
+    if(!canvas.isConnected)renderer.forceContextLoss()
+  }
+}

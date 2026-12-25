@@ -1,12 +1,17 @@
+import {Inscription} from './Inscription'
+import {Sky} from './Sky'
 import React,{useState,useEffect,useRef,lazy,Suspense} from 'react'
 import {createRoot} from 'react-dom/client'
-import {ArrowUpRight,Orbit,Menu,MapPin,Download,ChevronDown,Check,SunMedium,MoonStar,Eclipse,X,Globe2,Aperture,Waypoints} from 'lucide-react'
-import {person,companion,sections} from './data'
-import {Panel,Surface} from './Portfolio'
+import {BookOpen,Eye,EyeOff,Orbit,Menu,MapPin,Download,ChevronDown,Check,SunMedium,MoonStar,Eclipse,X,Globe2,Aperture,Waypoints,Sunrise,LayoutList} from 'lucide-react'
+import {person,companion,sections} from './showcase'
+import {Classic} from './Profile'
+import {readRoute,routeHash} from './routes'
+import {Panel} from './Portfolio'
+const Surface=lazy(()=>import('./Landing'))
 import {Journey,prepareLens,durations} from './Journey'
 import {Moth} from './Moth'
 import {LiveSky,Scenes,Work} from './Exhibit'
-import {landscapeURL} from './ecology'
+import {landingImage} from './field'
 import {atlasURL} from './atlas.js'
 import {read,save,worlds,selectWorld,initEngine,randomWorld} from './worlds'
 import {cue,surface,toggle,endPassage} from './audio'
@@ -14,32 +19,49 @@ import "./style.css"
 import "./panels.css"
 import "./cinema.css"
 import "./studio.css"
+import "./edition.css"
 const part=name=>lazy(()=>import('./Explore').then(m=>({default:m[name]})))
 const Explorer=part('Explorer'), Catalog=part('Catalog')
 
+// Optional chunks can fail on a spotty mobile connection. Keep navigation,
+// the résumé and the rest of the portfolio mounted and immediately usable.
+class SceneBoundary extends React.Component {
+ state={failed:false}
+ static getDerivedStateFromError(){return {failed:true}}
+ render(){
+   if(!this.state.failed)return this.props.children
+   return <section className="retry" role="alert">
+     <h2>This scene couldn’t load.</h2>
+     <p>Check your connection or keep browsing in Classic view.</p>
+     <button className="primary" onClick={()=>location.reload()}>Try again</button>
+     <button className="ghost" onClick={this.props.back}>Classic view</button>
+   </section>
+ }
+}
 function Clock(){
   const [now,setNow]=useState(new Date())
   useEffect(()=>{const timer=setInterval(()=>setNow(new Date()),15000);return()=>clearInterval(timer)},[])
   return <span className="location"><MapPin size={16}/>{person.location}<b>{now.toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'})} IST</b></span>
 }
 const embers=Array.from({length:46},(_,i)=><i key={i} style={{left:(43+i*23.156%56)+'%',top:(32+i*9.382%55)+'%',animationDelay:-(i%13)+'s',animationDuration:(7+i%9)+'s'}}/>)
-function Hero({departing,launch,open,resume,view,changeArt}){
+function Hero({departing,launch,open,resume,view,changeArt,visible,toggleMoth}){
   const [jump,setJump]=useState(false)
   useEffect(()=>{if(!departing){setJump(false);return}const tm=setTimeout(()=>setJump(true),525);return()=>clearTimeout(tm)},[departing])
   return <main inert={departing} className={'scene hero '+(departing?'depart':'')}>
-    {view==='gravity'||view==='atlas'?<LiveSky key={view} mode={view}/>:<div key={view} className="hero-art"/>}
+    {view==='dawn'?<div className="sunrise"><img className="dawn" alt="" src="./field/dawn.webp" srcSet="./field/dawn-sm.webp 1040w, ./field/dawn.webp 1672w" sizes="100vw" fetchPriority="high" onError={e=>{e.currentTarget.hidden=true}}/><Sky horizon/></div>:view==='gravity'||view==='atlas'?<LiveSky key={view} mode={view}/>:<div key={view} className="hero-art"/>}
     {view==='vista'&&<div className="embers" aria-hidden="true">{embers}</div>}
     <section className="hero-copy">
-      <div className="role">{person.focus}</div>
-      <h1><b>{person.name.split(' ')[0]}</b> <br/><b>{person.name.split(' ').slice(1).join(' ')}<span>.</span></b></h1>
+      <div className="role">{person.focus} <span>— C++, Backend Systems &amp; Interactive 3D</span></div>
+      <Inscription/>
       <p>{person.intro}</p>
       <div className="group">
-        <button className="primary" onClick={()=>open('projects')}>View projects<ArrowUpRight/></button>
+        <button className="primary" onClick={()=>open('projects')}><BookOpen/>View projects</button>
         <button className="ghost" onClick={launch}><Orbit/>Explore space</button>
       </div>
     </section>
 
-    <div className="hero-model"><Moth onClick={launch} label={'Enter space with '+companion.name} action={!departing?'idle':jump?'jump':'walk'}/></div>
+    {visible&&<div className="hero-model"><Moth onClick={launch} label={'Enter space with '+companion.name} action={!departing?'idle':jump?'jump':'walk'}/></div>}
+    <button className="visibility" aria-label={visible?'Hide traveller':'Show traveller'} title={visible?'Hide traveller':'Show traveller'} onClick={toggleMoth}>{visible?<Eye size={18}/>:<EyeOff size={18}/>}</button>
     {resume}
     <Scenes view={view} styles={styles} changeArt={changeArt}/>
     <Clock/>
@@ -51,6 +73,7 @@ const surfaceStyles=[
  ['eclipse','Eclipse','Anime & dark fantasy',Eclipse]
 ]
 const styles=[
+ ['dawn','Daybreak','Earth from the ridge',Sunrise],
  ['gravity','Event horizon','Light & gravity',Aperture],
  ['atlas','Star globe',worlds.length+' names in motion',Waypoints],
  ...surfaceStyles
@@ -66,45 +89,55 @@ function Header({go,open,view,changeArt,scene,busy}){
  },[])
  const show=k=>{setMenu(false);setMode(false);open(k)}
  return <header inert={busy} ref={ref}>
-  <button className="logo" aria-label="Home" onClick={()=>{setMode(false);setMenu(false);go('home',2)}}><img src="./emblem.svg" alt=""/><span>Orbit</span></button>
+  <button className="logo" aria-label="Harsh Khatri home" onClick={()=>{setMode(false);setMenu(false);go('home',2)}}><img src="./mark.svg" alt="Harsh Khatri"/></button>
   <nav className={menu?'visible':''} aria-label="Portfolio">
     <button onClick={()=>show('projects')}>Projects</button>
     {scene==='home'&&<button onClick={()=>show('map')}>Star map</button>}
     <button onClick={()=>show('about')}>About</button>
     <button onClick={()=>show('contact')}>Contact</button>
-    {scene!=='home'&&<button className="mobile-only" onClick={()=>{setMenu(false);go('home',2)}}>Home</button>}
+    {scene!=='home'&&scene!=='classic'&&<button className="mobile-only" onClick={()=>{setMenu(false);go('classic',2)}}>Classic view</button>}
+    {scene!=='home'&&<button className="mobile-only"  onClick={()=>{setMenu(false);go('home',2)}}>Home</button>}
   </nav>
   <div className="header-actions">
-    {scene!=='home'&&<div className="style-menu">
-      <button className="pick" aria-label="Visual style" aria-expanded={mode} onClick={()=>{setMode(!mode);setMenu(false)}}><StyleIcon size={18}/>{styleName}<ChevronDown size={16}/></button>
+    {scene!=='home'&&scene!=='classic'&&<div className="style-menu">
+      <button className="pick" aria-label={styleName+' visual style'} aria-expanded={mode} onClick={()=>{setMode(!mode);setMenu(false)}}><StyleIcon size={18}/>{styleName}<ChevronDown size={16}/></button>
       {mode&&<div className="choices">{surfaceStyles.map(([id,title,detail,Icon])=><button key={id} onClick={()=>{changeArt(id);setMode(false)}} aria-pressed={view===id}>
         <Icon/><span>{title}<small>{detail}</small></span>{id===view&&<Check size={16}/>}
       </button>)}</div>}
     </div>}
-    <a className="cv" href={person.resume} download>{person.resumeLabel}<Download size={17}/></a>
+    <button className="classic-switch" onClick={()=>{setMenu(false);go(scene==='classic'?'home':'classic',2)}} aria-label={scene==='classic'?'Cinematic view':'Classic view'} title={scene==='classic'?'Cinematic view':'Classic view'}>{scene==='classic'?<Orbit size={17}/>:<LayoutList size={17}/>}<span>{scene==='classic'?'Cinematic':'Classic'}<i> view</i></span></button>
+    <a className="cv"  href={person.resume} download>{person.resumeLabel}<Download size={17}/></a>
     <button className="menu mobile-only" aria-label="Menu" aria-expanded={menu} onClick={()=>{setMode(false);setMenu(!menu)}}>{menu?<X/>:<Menu/>}</button>
   </div>
  </header>
 }
 function soundtrack(state){
- save('audio',state);toggle(state)
+ toggle(state)
 }
-function initialRoute(){
- const path=window.location.hash.slice(1)
- const orbital=path.match(/^world\/(\d+)$/)
- if(orbital&&worlds[+orbital[1]])return {scene:'space',id:+orbital[1],page:null}
- return {scene:'home',id:2,page:Object.hasOwn(sections,path)?path:null}
-}
-const entry=initialRoute()
+const entry=readRoute(location.hash,history.state)
 function App(){
  const [scene,setScene]=useState(entry.scene),[id,setId]=useState(entry.id),[page,setPage]=useState(entry.page)
  const [view,setView]=useState(()=>{
    if(read('art',false))return 'eclipse'
-   const saved=read('backdrop','gravity')
-   return styles.some(s=>s[0]===saved)?saved:'gravity'
+   const saved=read('backdrop','dawn')
+   return styles.some(s=>s[0]===saved)?saved:'dawn'
  })
- const [initial,setInitial]=useState(null)
- const surfaceView=view==='atlas'||view==='gravity'?'vista':view
+ const [initial,setInitial]=useState(entry.initial)
+ const [visible,setVisible]=useState(()=>read('traveller',true))
+ const surfaceView=surfaceStyles.some(([id])=>id===view)?view:'vista'
+ function writeRoute(state,replace=false){
+   const hash=routeHash(state)
+   const url=location.pathname+location.search+(hash?'#'+hash:'')
+   if(location.hash.slice(1)===hash&&!replace)return
+   history[replace?'replaceState':'pushState']({...state,orbit:true},'',url)
+ }
+ function close(){
+   if(history.state?.orbit&&history.state?.page&&history.state?.parent){history.back();return}
+   setInitial(null);setPage(null);writeRoute({scene,id},true)
+ }
+ function onSelect(index){
+   writeRoute({scene,id,page,initial:index,parent:history.state?.parent},true)
+ }
  function changeArt(b){save('art',b==='eclipse');save('backdrop',b);setView(b)}
  const art=view==='eclipse'
  const [audio,setAudio]=useState(false)
@@ -120,65 +153,65 @@ function App(){
    stop();arrive(next,i)
  }
  function arrive(next,i){
+   writeRoute({scene:next,id:i},!!page||!!history.state?.page)
    window.scrollTo(0,0)
    setInitial(null);setPage(null);setId(i);setScene(next)
-   if(next!=='home'){save('last',i);setLast(i)}
-   if(next==='land'&&!visited.includes(i)){
-     const all=visited.concat(i);save('visited',all);setVisited(all)
-   }
  }
- function open(key,project=null){stop();setInitial(project);setPage(key)}
+ function open(key,project=null){
+   stop()
+   writeRoute({scene,id,page:key,initial:project,parent:page?history.state?.parent:true},!!page)
+   setInitial(project);setPage(key)
+ }
  function travel(kind,destination){
    if(trip)return
    const next=kind==='land'?'land':'fly'
    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return go(next,destination)
    if(next==='fly'){
-     import('./Explore')
+     import('./Explore').catch(()=>{})
      const atlas=new Image()
      atlas.src=atlasURL
    }
    else if(!art){
+     import('./Landing').catch(()=>{})
      const photo=new Image()
-     photo.src=landscapeURL(world,surfaceView)
+     photo.src=landingImage(world,surfaceView)
    }
-   prepareLens()
+   if(kind!=='launch')prepareLens()
    setPage(null)
    setTrip({kind,next,world:selectWorld(destination),started:performance.now()})
    cue(kind==='land'?'entry':'jump')
    if(kind==='launch')cue('step')
    const ms=durations[kind]
    clock.current=[
-     setTimeout(()=>{if(kind!=='land')cue('portal')},410),
+     setTimeout(()=>{if(kind==='warp')cue('portal')},410),
      setTimeout(()=>arrive(next,destination),ms*(next==='land'?.55:.68)),
      setTimeout(stop,ms)
    ]
  }
  const wormhole=()=>travel('warp',randomWorld(id))
  useEffect(()=>{
-   const timer=setTimeout(prepareLens,900)
+   if(scene==='home'||scene==='classic')return
+   initEngine()
+   const timer=setTimeout(prepareLens,300)
    return ()=>clearTimeout(timer)
- },[])
- useEffect(()=>{initEngine()
-   if(read('audio',false)){
-     const restore=e=>{if(!e.target.closest('.sound')){setAudio(true);toggle(true)}}
-     window.addEventListener('click',restore,{capture:true,once:true})
-     return()=>window.removeEventListener('click',restore,true)
-   }
- },[])
+ },[scene])
  useEffect(()=>{surface(scene==='land')},[scene])
  useEffect(()=>{
-   const hash=page&&page!=='map'?page:scene==='home'?'':'world/'+id
-   if(hash!==location.hash.slice(1)){
-     try{history.replaceState(null,'',location.pathname+location.search+(hash?'#'+hash:''))}catch{}
+   // Direct links and browser history bypass arrive().
+   if(scene==='land'&&!visited.includes(id)){
+     const ids=[...visited,id]
+     setVisited(ids);save('visited',ids)
    }
- },[scene,page,id])
+   if(['space','fly','land'].includes(scene)&&id!==last){setLast(id);save('last',id)}
+ },[scene,id,visited,last])
  useEffect(()=>{
    const navigate=()=>{
-     const route=initialRoute()
-     go(route.scene,route.id);setPage(route.page)
+     const route=readRoute(location.hash,history.state)
+     stop();setInitial(route.initial);setScene(route.scene);setId(route.id);setPage(route.page)
    }
+   window.addEventListener('popstate',navigate)
    window.addEventListener('hashchange',navigate)
-   return ()=>{window.removeEventListener('hashchange',navigate);clock.current.forEach(clearTimeout)}
+   return ()=>{window.removeEventListener('popstate',navigate);window.removeEventListener('hashchange',navigate);clock.current.forEach(clearTimeout)}
  },[])
  useEffect(()=>{
    if(page&&!modal.current.open)modal.current.showModal()
@@ -196,23 +229,26 @@ function App(){
    }
    window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)
  })
- const close=()=>{setInitial(null);setPage(null)}
+
  const resume=visited.length>0&&<button className="resume-orbit" onClick={()=>go('space',last)}><Globe2 size={16}/>Resume at {selectWorld(last).name}</button>
- return <div className={'shell '+(art?'illustrated':'real')+' '+scene+'-mode view-'+view+(trip?' enroute':'')}>
+ return <div className={'shell '+(art?'illustrated':'real')+' '+scene+'-mode view-'+view+(trip?' enroute':'')+(visible?'':' no-traveller')}>
    <Header busy={!!trip} go={go} open={open} view={surfaceView} changeArt={changeArt} scene={scene}/>
-   {scene==='home'&&<Hero changeArt={changeArt} view={view} departing={!!trip} launch={()=>travel('launch',2)} open={open} resume={resume}/>}
-   {scene==='home'&&!trip&&<Work open={open}><Clock/>{resume}</Work>}
+   {scene==='classic'&&<Classic open={open} explore={()=>travel('launch',2)}/>}
+   {scene==='home'&&<Hero visible={visible} toggleMoth={()=>{save('traveller',!visible);setVisible(!visible)}} changeArt={changeArt} view={view} departing={!!trip} launch={()=>travel('launch',2)} open={open} resume={resume}/>}
+   {scene==='home'&&!trip&&<Work open={open} go={go}><Clock/>{resume}</Work>}
+   <SceneBoundary key={scene+'/'+id} back={()=>go('classic',2)}>
    <Suspense fallback={<div className="loading">Loading orbit…</div>}>
     {(scene==='space'||scene==='fly')&&<Explorer flying={scene==='fly'} jump={wormhole} busy={!!trip} key={world.id}
       world={world} art={art} go={go} landing={trip?.kind==='land'} land={()=>travel('land',id)} showMap={()=>open('map')}/>}
    </Suspense>
+   {scene==='land'&&<Suspense fallback={<div className="loading">Preparing the surface…</div>}><Surface key={world.id} view={surfaceView} busy={!!trip} world={world} art={art} go={go} visitCount={visited.length} open={open}/></Suspense>}
+   </SceneBoundary>
    {trip&&<Journey skipRef={skip} trip={trip} skip={()=>go(trip.next,trip.world.id)}/>}
-   {scene==='land'&&<Surface view={surfaceView} busy={!!trip} world={world} art={art} go={go} visitCount={visited.length} open={open}/>}
-   <button inert={!!trip} aria-pressed={audio} aria-label={audio?'Mute audio':'Enable audio'} className={'sound '+(audio?'on':'')} onClick={()=>{soundtrack(!audio);setAudio(!audio)}}>
+   <button inert={!!trip} aria-pressed={audio} aria-label={audio?'Sound on':'Sound off'} className={'sound '+(audio?'on':'')} onClick={()=>{soundtrack(!audio);setAudio(!audio)}}>
      <span className="wave">{[7,13,21,11,16,7].map((x,i)=><i key={i} style={{height:x,animationDelay:(i*.17)+'s'}}/>)}</span><span>Sound {audio?'on':'off'}</span>
    </button>
    <dialog className={page==='projects'||page==='lab'?'work-panel':''} ref={modal} aria-label={page==='map'?'Star map':sections[page]||'Portfolio'} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===modal.current)close()}}>
-     {page==='map'?<Suspense fallback={<p>Opening map…</p>}><Catalog jump={wormhole} close={close} world={world} visited={visited} select={i=>go('space',i)}/></Suspense>:page?<Panel initial={initial} page={page} open={open} close={close} go={go}/>:null}
+     {page==='map'?<SceneBoundary back={()=>go('classic',2)}><Suspense fallback={<p>Opening map…</p>}><Catalog jump={wormhole} close={close} world={world} visited={visited} select={i=>go('space',i)}/></Suspense></SceneBoundary>:page?<Panel key={page} onSelect={onSelect} initial={initial} page={page} open={open} close={close} go={go}/>:null}
    </dialog>
  </div>
 }

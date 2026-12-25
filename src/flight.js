@@ -1,3 +1,4 @@
+import {governor} from './quality.js'
 import {cell,tileSize,atlasURL} from './atlas.js'
 import {worlds,rng,engine,clamp,fiction,firstFiction} from './worlds.js'
 import {flightAssets} from './flightAssets.js'
@@ -57,6 +58,8 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   const rand=rng(worlds[start].seed),sun=sunlight()
   const dots=Array.from({length:650},()=>[rand()*900-450,rand()*900-450,rand()*900-450,rand()])
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  const adapt=governor()
+  let quality=1
   let w,h,pixel,focus,old=0,raf,yaw=0,pitch=0,forward=0,side=0,frame=0,time=0
   let drag,found=[],target=start,joystick=[0,0],ux=0,uy=0,uz=0,bank=0,turn=0,manual=false
   let lastSector='',cluster=[],ended=false,view,assets
@@ -70,7 +73,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   }
   function resize(){
     const box=canvas.getBoundingClientRect()
-    w=box.width;h=box.height;pixel=Math.min(devicePixelRatio,1.6,2200/Math.max(w,h))
+    w=box.width;h=box.height;pixel=Math.min(devicePixelRatio,1.6,2080/Math.max(w,h))*quality
     if(!w||!h)return
     canvas.width=w*pixel;canvas.height=h*pixel;ctx.setTransform(pixel,0,0,pixel,0,0)
     focus=Math.min(w*1.08,h*.99)
@@ -129,6 +132,8 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   function draw(ms){
     raf=requestAnimationFrame(draw)
     if(ms-old<15)return
+    const nextQuality=adapt(ms-old)
+    if(quality!==nextQuality){quality=nextQuality;resize()}
     const dt=Math.min(.05,(ms-old)*.001);old=ms
     if(document.hidden||w<1||h<1||document.querySelector('dialog[open]')){blur();return}
     // Keep drawing under the fading wormhole. Resizing clears both canvases,
@@ -171,13 +176,13 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
       const bearing=start===2?0:(worlds[start].seed%37)/37
       const left=-(.5+((yaw/tau+bearing)%1+1)%1)*tile+w*.5
       const top=h*.5-tile*.25+pitch*tile*.068
-      ctx.globalAlpha=art?.55:.78
+      ctx.globalAlpha=art?.49:.56
       for(let j=0;j<=1;j++)ctx.drawImage(sky,left+j*tile,top,tile,tile*.5)
       ctx.globalAlpha=1
     }
     const light=project(-.26,.146,1)
     if(light){
-      const s=focus*.52
+      const s=focus*.36
       ctx.globalCompositeOperation='screen';ctx.drawImage(sun,light[0]-s,light[1]-s,2*s,2*s);ctx.globalCompositeOperation='source-over'
     }
     const X=Math.round(ux/sectorSize),Y=Math.round(uy/sectorSize),Z=Math.round(uz/sectorSize)
