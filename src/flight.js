@@ -87,7 +87,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   const dots=Array.from({length:368},()=>[rand()*900-450,rand()*900-450,rand()*900-450,rand()])
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const gl=layer.getContext('webgl2',{alpha:true,antialias:false})
-  const adapt=governor(.68,softwareGL(gl)?.79:1)
+  const adapt=softwareGL(gl)?governor(.58,.79):governor(.68)
   let quality=adapt(0)
   let w,h,pixel,focus,old=0,raf,yaw=0,pitch=0,forward=0,side=0,frame=0,time=0
   let lift=0,rudder=0,lastTarget=null

@@ -6,7 +6,7 @@ import {randomWorld} from './worlds'
 
 const covers={
   orvyn:'covers/orvyn',orbit:'cinema/horizon',game:'folio/town',memory:'field/halo',
-  terrain:'covers/terrain',moth:'poses/portrait',book:'horizon'
+  terrain:'covers/terrain',moth:'folio/moonrise',book:'horizon'
 }
 const demoLabel={moth:'Meet Moth',twins:'Visit Gemini Drift',earth:'Orbit Earth',world:'Try a new seed'}
 

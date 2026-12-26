@@ -1,85 +1,122 @@
 import {person,projects} from './showcase.js'
+import {screening} from './screening.js'
 
 const explore=()=>/^#(world|land|rings|fly|map|projects|lab|classic|about|contact)(\/|$)/.test(location.hash)
 const root=document.getElementById('root')
+const films=[
+  ['moonrise','Moonrise','A copper moth flying above a mountain lake in moonlight.'],
+  ['eclipse','The Crossing','A figure looks out over a sea of clouds under a solar eclipse.'],
+  ['town','The Mystic Town','A locked door and an underground passage from my Steam trailer.'],
+  ['bloom','Night Bloom','A flower made of points of light opens over water.']
+]
 if(explore()){
   import('./main.jsx')
   addEventListener('hashchange',()=>{if(!explore())location.reload()})
 }else{
   import('./folio.css').then(render)
+  addEventListener('hashchange',()=>{if(explore())location.reload()})
 }
 
 function render(){
   const [game,orbit,orvyn]=projects
-  const arrow='<svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 17 17 3M4 3h13v13"/></svg>'
+  const source=orbit.link.replace('/tree/','/blob/')
+  const icon=d=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${d}"/></svg>`
+  const arrow=icon('M4 20 20 4M6 4h14v14')
+  const next=icon('M2 12h20M14 4l8 8-8 8')
+  const star='<svg aria-hidden="true" class="star" viewBox="0 0 36 48"><path fill="currentColor" stroke="none" d="M18 0C16 20 15 21 0 24Q16 25 18 48Q20 25 36 24C21 22 20 20 18 0Z"/></svg>'
   const outside=(url,label)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label} ${arrow}</a>`
-  const film=(name,label)=>`<video muted loop playsinline preload="none" aria-label="${label}" poster="./folio/${name}.webp" data-film="${name}"></video>`
-  const toggle=`<button class="motion" type="button" aria-label="Pause films"><span></span></button>`
+  if(matchMedia('(max-width: 760px) and (orientation: portrait), (max-aspect-ratio: 4/5) and (max-width: 960px)').matches)films[0][0]='lake'
+  const film=i=>`<video muted loop playsinline preload="none" aria-label="${films[i][2]}" poster="./folio/${films[i][0]}.webp" data-film="${films[i][0]}"></video>`
+  const toggle='<button class="motion" type="button" aria-label="Pause films"><span></span></button>'
+  const chapter=(n,label)=>`<div class="chapter"><small>0${n}</small>${star}<small>${label}</small></div>`
+  const launch=`<a href="?play#fly/2" class="launch"><svg aria-hidden="true" viewBox="0 0 42 32"><circle cx="21" cy="16" r="13"/><ellipse cx="21" cy="16" rx="21" ry="4" transform="rotate(-29 21 16)"/></svg>Play Orbit</a>`
   root.innerHTML=`
     <a class="skip" href="#work">Skip to work</a>
     <header>
       <a href="#start" aria-label="Harsh Khatri home"><img width="56" height="48" alt="" src="./signet.svg"></a>
-      <nav aria-label="Portfolio"><a href="#work">Work</a><a href="#profile">About</a><a href="#write">Contact</a>${outside(person.resume,'Résumé')}</nav>
+      <nav aria-label="Portfolio"><a href="#work">Work</a><a href="#profile">About</a><a href="#write">Contact</a><a class="cv" href="${person.resume}" download>Résumé ${icon('M12 2v14m-6-6 6 6 6-6M3 16v5h18v-5')}</a></nav>
     </header>
     <main>
       <section id="start">
-        ${film('eclipse','A traveller watches birds cross a solar eclipse above a sea of clouds.')}
+        ${film(0)}
         <div class="title">
-          <p class="roles">Game developer <b>✦</b> Artist <b>✦</b> Writer</p>
-          <h1>Harsh Khatri</h1>
-          <a class="down" href="#work">Selected work <span aria-hidden="true">↓</span></a>
+          <p class="roles">Game developer ${star} Artist ${star} Writer</p>
+          <h1>Harsh <i>Khatri</i></h1>
+          <div class="actions"><a class="key" href="?play#projects">View projects ${next}</a>${launch}</div>
         </div>
-        <div class="footage">${toggle}<i>The Crossing</i><span class="meter"><span></span></span></div>
-        <a class="launch" href="?play#fly/2"><svg aria-hidden="true" viewBox="0 0 42 32"><circle cx="21" cy="16" r="13"/><ellipse cx="21" cy="16" rx="21" ry="4" transform="rotate(-29 21 16)"/></svg>Play Orbit ${arrow}</a>
+        <div class="deck">
+          <div class="cut">${toggle}<div aria-live="polite"><small>Film 01 / 04</small><span>Moonrise</span></div></div>
+          <div class="track"><span></span></div>
+          <div class="advance"><button aria-label="Previous film">${next}</button><button aria-label="Next film">${next}</button></div>
+        </div>
       </section>
       <nav aria-label="Selected work" id="work">
-        <a href="#town">The Mystic Town</a><a href="#orbit">Orbit</a><a href="#orvyn">Orvyn</a><a href="#book">Empty Inside</a><a href="#bloom">Night Bloom</a>
+        <small>Selected work</small>
+        ${['The Mystic Town','Orbit','Orvyn','Empty Inside','Night Bloom'].map((title,i)=>`<a href="#${['town','orbit','orvyn','book','bloom'][i]}"><small>0${i+1}</small>${title}</a>`).join('')}
       </nav>
-      <article id="town">
-        <small>01 &nbsp; / &nbsp; Solo release · Unreal Engine</small>
+      <article id="town" class="spread">
+        ${chapter(1,'Independent release · Unreal Engine')}
         <h2>ZERO <i>The Mystic Town</i></h2>
-        <figure>${film('town','Gameplay from the Steam trailer, passing through a locked door and into the underground world.')}${toggle}</figure>
+        <figure>${film(2)}${toggle}</figure>
         <div class="caption">
-          <p>How long would you spend looking for a key if you couldn’t see what was chasing you? I built the town, programmed the game and published it on Steam as Intergalacto-1 on 16 July 2024.</p>
-          <div>${outside(game.link,'View on Steam')}<a href="?play#projects/game">Game design ${arrow}</a></div>
+          <p>How long would you spend looking for a key if you couldn’t see what was chasing you? I built the town, programmed the game and released it on Steam as Intergalacto-1 on 16 July 2024.</p>
+          <div class="links">${outside(game.link,'View on Steam')}<a href="?play#projects/game">Game design ${arrow}</a></div>
         </div>
       </article>
-      <article id="orbit" class="split">
-        <figure>${film('flight','Moth in flight over Earth beside an orbital station.')}${toggle}</figure>
-        <div><small>02 &nbsp; / &nbsp; C++ · WebAssembly · Three.js</small>
+      <article id="orbit" class="scene">
+        <figure>${film(1)}${toggle}</figure>
+        <div class="copyblock">${chapter(2,'C++ · WebAssembly · Three.js')}
           <h2>Orbit</h2>
-          <p>Fly with Moth to 256 fictional worlds. I built a renderer that generates terrain from a seed and keeps only nearby worlds in detail. A Canvas version takes over when WebGL is unavailable.</p>
-          <div class="links"><a href="?play#fly/2">Take flight ${arrow}</a><a href="?play#rings/5">Saturn’s rings ${arrow}</a><a href="?play#map">Star map ${arrow}</a>
-          <a href="?play#projects/orbit">How it works ${arrow}</a>${outside(orbit.link,'Source')}</div>
+          <p>Follow Moth from Earth to Saturn’s rings, or set out for one of 256 fictional worlds. My renderer grows each landscape from a seed and keeps only nearby worlds in detail.</p>
+          <div class="links">${launch}<a href="?play#rings/5">Fly the rings ${arrow}</a><a href="?play#map">Star map ${arrow}</a>
+          <a href="?play#projects/orbit">Inside the renderer ${arrow}</a>${outside(orbit.link,'Source')}</div>
         </div>
       </article>
-      <article id="orvyn" class="split">
-        <div><small>03 &nbsp; / &nbsp; Node.js · SQLite</small>
+      <article id="orvyn" class="spread">
+        <div class="copyblock">${chapter(3,'Backend study · Node.js · SQLite')}
           <h2>Orvyn</h2>
-          <p>If the server records a document open but the response gets lost, a retry could count it twice. I used a unique key per document, recipient copy and request to prevent duplicates.</p>
-          <p>The React demo simulates events. The storage study runs locally.</p>
-          <div class="links"><a href="?play#projects/orvyn">Case study ${arrow}</a>${outside(orvyn.evidence,'Storage code')}${outside(orbit.link.replace('/tree/','/blob/')+'/tests/journal.test.js','Tests')}</div>
+          <p>A document opens. The server records the event, but the reply gets lost. Should a retry count as a second read?</p>
+          <p>I keyed each event by document, recipient copy and request. The storage study runs locally. The separate React demo simulates events.</p>
+          <div class="links"><a href="?play#projects/orvyn">Case study ${arrow}</a>${outside(orvyn.evidence,'Storage code')}${outside(source+'/tests/journal.test.js','Tests')}</div>
         </div>
-        <figure class="result"><strong>100 <i>→</i> 1</strong><figcaption>Sequential deliveries of the same event<br>One row in SQLite</figcaption></figure>
+        <figure class="result">
+          <svg aria-hidden="true" viewBox="0 0 420 220">
+           <defs><linearGradient id="thread"><stop stop-color="#60869c"/><stop offset=".7" stop-color="#b89165"/><stop offset="1" stop-color="#ffbd73"/></linearGradient></defs>
+           ${Array.from({length:100},(_,i)=>{
+             const y=11+i*2
+             return `<path d="M10 ${y}C205 ${y+Math.sin(i/16)*46} 174 ${110+90*Math.cos(i*.065)} 406 110" stroke="url(#thread)" stroke-width=".68" fill="none" opacity=".67"/>`
+           }).join('')}
+           <circle cx="406" cy="110" r="6" fill="#ffbd73"/>
+          </svg>
+          <figcaption><span>100 <small>identical requests</small></span><span>1 <small>row saved</small></span></figcaption>
+        </figure>
       </article>
-      <article id="book">
+      <article id="book" class="scene">
         <img src="./folio/wanderer.webp" srcset="./folio/wanderer-small.webp 820w, ./folio/wanderer.webp 1672w" sizes="100vw" loading="lazy" alt="A lone traveller beneath a ringed moon.">
-        <div><small>04 &nbsp; / &nbsp; Novel in progress</small><h2>Empty Inside</h2>
-        <p>Every planet has one prodigy. On Earth, a boy is being helped toward that title by a guardian whose loyalty belongs to someone else.</p></div>
+        <div class="copyblock">${chapter(4,'Novel in progress')}<h2>Empty <i>Inside</i></h2>
+          <p>Every planet has one prodigy. On Earth, a boy is being helped toward that title by a guardian whose loyalty belongs to someone else.</p>
+        </div>
       </article>
-      <article id="bloom" class="split">
-        <figure><video muted playsinline loop preload="none" poster="./folio/bloom.webp" aria-label="A flower of light over dark water" data-film="bloom"></video>${toggle}</figure>
-        <div><small>05 &nbsp; / &nbsp; Generative film · Python</small><h2>Night Bloom</h2>
-        <p>I scattered 48,000 points over four layers of petals. As the flower opens, its reflection breaks into ripples.</p>
-        <div class="links">${outside('./films/bloom.mp4','Full film')}${outside(orbit.link.replace('/tree/','/blob/')+'/art/bloom.py','Source')}</div></div>
+      <article id="bloom" class="spread">
+        <div class="copyblock">${chapter(5,'Interactive sculpture · Short film')}<h2>Night <i>Bloom</i></h2>
+          <p>The first flower grew from 48,000 points in a Python script. In the live version, letters from its name curl into petals. Drag to turn it and change how far it opens.</p>
+          <div class="links"><button class="switch" aria-controls="flower" aria-pressed="false">Open sculpture</button>${outside('./films/bloom.mp4','Full film')}${outside(source+'/src/bloom.js','Source')}</div>
+          <p class="feedback" role="status"></p>
+        </div>
+        <figure id="flower">${film(3)}
+          <canvas hidden tabindex="0" aria-label="Night Bloom. Left and right turn the flower. Up and down open and close it. Home resets the view."></canvas>
+          <div hidden class="bloom-controls"><button aria-label="Turn left">${next}</button><button aria-label="Close petals">−</button><button aria-label="Open petals">+</button><button aria-label="Turn right">${next}</button></div>
+          ${toggle}
+        </figure>
       </article>
-      <section id="profile">
-        <small>About &nbsp; / &nbsp; ${person.location}</small>
-        <p>I’m Harsh, a computer science student at Gyan Ganga Institute of Technology and Sciences. I’m graduating in 2028 and looking for software engineering internships.</p>
-        <div class="links">${outside(person.resume,'Résumé')}<a href="?play#classic">Text portfolio ${arrow}</a><a href="?play#lab">Orbit studies ${arrow}</a></div>
+      <section id="profile" class="spread">
+        <div><small>About the artist</small><h2>Harsh <i>Khatri</i></h2><small>${person.location}</small></div>
+        <div><p>I make games, write fiction and build software. I’m drawn to the details that make a place believable, from a locked door in a horror game to the way a cloud crosses a moon.</p>
+        <p>I study computer science at Gyan Ganga Institute of Technology and Sciences. I graduate in 2028 and I’m looking for software engineering internships.</p>
+        <div class="links">${outside(person.resume,'Résumé')}<a href="?play#classic">Text portfolio ${arrow}</a><a href="?play#lab">Orbit studies ${arrow}</a></div></div>
       </section>
     </main>
-    <footer id="write">
+    <footer id="write" class="spread">
       <small>Contact</small>
       <h2><a href="mailto:${person.email}">${person.email} ${arrow}</a></h2>
       <div class="links"><button class="copy">Copy email</button><span role="status"></span>${outside(person.github,'GitHub')}${outside(person.linkedin,'LinkedIn')}<a href="./NOTICE.txt">Credits</a><a href="#start">Top ↑</a></div>
@@ -91,37 +128,10 @@ function render(){
     catch{status.textContent='Select the address to copy it'}
     setTimeout(()=>status.textContent='',3000)
   }
-  const media=[...root.querySelectorAll('video')]
-  const pref=matchMedia('(prefers-reduced-motion: reduce)')
-  let paused=pref.matches||!!navigator.connection?.saveData
-  const visible=new Set()
-  function sync(){
-    for(const b of root.querySelectorAll('.motion')){
-      b.setAttribute('aria-label',paused?'Play films':'Pause films')
-      b.classList.toggle('paused',paused)
-    }
-    for(const video of media){
-      if(paused||!visible.has(video)||document.hidden){video.pause();continue}
-      video.muted=true
-      if(!video.hasAttribute('src'))video.src='./films/'+video.dataset.film+'.mp4'
-      if(video.paused)video.play().catch(error=>{
-        if(error.name==='NotAllowedError'&&!paused){paused=true;sync()}
-      })
-    }
-  }
-  const observer=new IntersectionObserver(entries=>{
-    for(const entry of entries)entry.isIntersecting?visible.add(entry.target):visible.delete(entry.target)
-    sync()
-  })
-  media.forEach(v=>observer.observe(v))
-  for(const b of root.querySelectorAll('.motion'))b.onclick=()=>{paused=!paused;sync()}
-  media[0].ontimeupdate=()=>root.querySelector('.meter span').style.transform='scaleX('+(media[0].currentTime/media[0].duration||0)+')'
-  pref.onchange=()=>{paused=pref.matches;sync()}
-  document.addEventListener('visibilitychange',sync)
-  sync()
+  screening(root,films)
   const header=root.querySelector('header')
   const shade=()=>header.classList.toggle('solid',scrollY>56)
   addEventListener('scroll',shade,{passive:true})
-  document.getElementById(location.hash.slice(1))?.scrollIntoView()
+  document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'})
   shade()
 }

@@ -1,14 +1,16 @@
-# Orbit
+# Harsh Khatri · Orbit
 
-A portfolio you can read immediately or explore through a small space traveller. The home page opens projects, contact details and a downloadable résumé. Select Moth or **Explore space** to launch into free flight near Earth.
+A film-led portfolio and an optional Three.js space explorer. Start with **View projects** to open the case studies directly or **Play Orbit** to join Moth above Earth. The résumé downloads from the header. The footer has an email link and a copy button.
 
 ## Browse the portfolio
 
-Choose **Classic view** (`#classic`) for a text-first profile with education, competencies, direct links and projects. The contact form validates a message and opens an email draft. It does not transmit or retain messages.
+Use the arrows on the opening reel to choose Moonrise, The Crossing, The Mystic Town or Night Bloom. The films are silent. Pause stops playback across the page. Reduced motion and data saving start on posters. Read [how the films were made](art/films.md).
 
-Select **View projects** or scroll to **Selected work**. The **More Projects** tab and `#lab` open Terrain lab, Moth and Globe renderer. On a phone, tap a row for its details, use the arrows to switch projects and choose **All projects** to return to the list.
+**Work** jumps to the index. The Steam game appears under both its original name, Intergalacto-1, and its current title, ZERO: The Mystic Town. The novel section contains the premise of Empty Inside. In [Night Bloom](src/bloom.js), choose **Open sculpture** and drag horizontally or press the arrow keys. The plus and minus controls adjust the petals. Home restores the initial pose. Without WebGL 2 the original Python film stays available.
 
-New visits start on **High Tide**. Tap the ice rings to send a wave through the orbiting fragments. Choose **Event Horizon** to return to the black hole. Open the scene menu at the bottom to switch skies or hide the traveller. The selected sky is remembered. Tap the black hole to pulse the disc. Switch to **Star globe** and drag or use the arrow keys to turn it. Tap the globe or press Enter to rearrange its stars into a spiral galaxy. Both use Realistic for landings. Earthrise and Eclipse have their own landing art.
+Choose **Text portfolio** (`?play#classic`) for education, competencies and project links. **More Projects** (`?play#lab`) opens the terrain, Moth and globe studies. On a phone, tap a row for details, use the arrows to switch projects and choose **All projects** to return to the list.
+
+In Orbit, the upper-left **Portfolio** button returns to the opening reel. Open the upper-right menu for projects, map, Classic, Moth visibility and landing styles. Realistic uses a live valley on compatible devices. Earthrise and Eclipse have their own landing art.
 
 Each major case study includes an optional **Enter scene** button. Step through four views of the project using the arrows. The scenes are interpretive illustrations. All the project text and links remain available without WebGL.
 
@@ -38,7 +40,7 @@ node tools/browser-check.mjs
 node tools/profile.mjs dist
 ```
 
-Both scripts serve a production directory on loopback in temporary browser contexts. The browser check covers recruiter navigation, history, reduced motion, all 18 Earth events, Survey, simulated WebGL loss and nine fallback events. It also exercises the mobile project list, two-finger flight controls, 3D map, pinch zoom, ring controls and Star globe gestures. Set `ORBIT_SCREENSHOTS` to a local output directory to save event and mobile screenshots.
+Both scripts serve a production directory on loopback in temporary browser contexts. The browser check covers recruiter navigation, history, reduced motion, all 18 Earth events, Survey, simulated WebGL loss and nine fallback events. It also exercises the mobile project list, two-finger flight controls, 3D map, pinch zoom, ring controls, a skippable landing and the live Night Bloom sculpture. Set `ORBIT_SCREENSHOTS` to a local output directory to save event and mobile screenshots.
 
 The profiler accepts a build directory and optional routes, for example `node tools/profile.mjs dist fly/2 rings/5`. See the [software rendering measurements](ROADMAP.md#software-rendering-measurements) for the test conditions and interpretation.
 
@@ -48,12 +50,12 @@ The profiler accepts a build directory and optional routes, for example `node to
 | --- | --- |
 | Résumé | Edit [art/resume.py](art/resume.py) or replace [public/Harsh-Khatri.pdf](public/Harsh-Khatri.pdf). |
 | Contact details, bio, skills and projects | [src/data.js](src/data.js) for the existing contact profile, [src/showcase.js](src/showcase.js) for the current case studies and the About text in [src/Profile.jsx](src/Profile.jsx). The fallback for visitors with JavaScript disabled is in [index.html](index.html). |
-| Character, clothes or expressions | [art/expedition.py](art/expedition.py) builds the GLB and all fallback poses. [src/puppet.js](src/puppet.js) controls the live model. |
+| Flight guide | [src/luna.js](src/luna.js) defines the articulated mesh and wing shader. [src/lookout.js](src/lookout.js) anchors Moth to the terrain. |
 | Multiverse, landing families and names | [src/worlds.js](src/worlds.js) and [src/geometry.js](src/geometry.js). Keep existing numeric IDs stable so bookmarks survive. |
 | Landing artwork | [art/landforms.cpp](art/landforms.cpp) renders the default landscapes. [src/Landscape.jsx](src/Landscape.jsx) also retains the original Earthrise and Eclipse scenes. |
 | Habitat notes and wildlife | [src/ecology.js](src/ecology.js) and [src/Wildlife.jsx](src/Wildlife.jsx) |
 | Portal and atmospheric particles | [src/Journey.jsx](src/Journey.jsx), [engine/transit.h](engine/transit.h), [src/optics.js](src/optics.js) and [src/Transit.jsx](src/Transit.jsx) |
-| Typography and layout | [src/letters.js](src/letters.js), [src/cast.js](src/cast.js), [src/finish.css](src/finish.css), [src/edition.css](src/edition.css), [src/style.css](src/style.css), [src/panels.css](src/panels.css), [src/cinema.css](src/cinema.css) [src/journey.css](src/journey.css) and [src/studio.css](src/studio.css) |
+| Portfolio and explorer layout | [src/folio.js](src/folio.js), [src/folio.css](src/folio.css), [src/helm.css](src/helm.css) |
 
 Running `python art/resume.py` regenerates the included one-page résumé. It uses ReportLab and the two Lato faces under `LATO_DIR`.
 
@@ -65,7 +67,7 @@ Running `python art/resume.py` regenerates the included one-page résumé. It us
 - In free flight, drag the sky to look around. Touch anywhere on the stick to start at rest. Slide forward or back for thrust and sideways to steer. Hold **Boost** with your other thumb. On a keyboard use W, A, S, D. Arrow keys turn the camera. Space and C change altitude. Hold Shift while moving or press and hold **Boost** to accelerate. Tap a planet or approach it head-on to enter orbit. **Wormhole** brings you into free flight near a random fictional world. **Skip** completes the jump immediately. Escape cancels it before arrival. The system reduced-motion setting skips the tunnel and floating particles.
 - On Saturn or another ringed world choose **Fly rings**. Drag to steer and cross the plane. Use the slider or W/S to change radius. Arrow keys steer and adjust altitude. Choose **Back to orbit** to return. Inactive flight controls reappear on input.
 - Use the scan icon or **I** in orbit or free flight. Inspect the active render passes, view the source, or compare the measured draw count and frame times as you change layers. Close the inspector to restore the original settings.
-- Land to open the portfolio menu. Select **Watch sky** and open **Sky log** to choose a pass. On Earth, track the lunar relay, follow a meteor breakup and watch the expanding light echo. With WebGL 2, Earth's programme contains 18 passes of 22 seconds each. On a device without WebGL, nine passes remain available. Tap the sky to aim. Tap the water while playing to send out a ripple. Drag to pan, pinch or use +/− to zoom, and tap the magnification to recenter. Scrubbing pauses the view. The camera button cycles through Lookout, Waterline and High pass. WebGL adds a fourth view, **Survey**. Fly over the valley with the stick or WASD, use the height buttons or Q and E, and drag to aim. Reset the lens to return to the starting point. Select the expand icon to hide the controls, then tap the corner icon or press Escape to restore them. Sightings are saved on this device after a little over a second of viewing. Use **Visual style** to choose Realistic, Earthrise or Eclipse. Escape closes a panel or leaves the scene. The orbital symbol returns home. Sound starts muted. Settings, last destination and discoveries are saved only in the current browser.
+- Land to see the terrain and local weather. Select **Watch sky** and open **Sky log** to choose a pass. On Earth, track the lunar relay, follow a meteor breakup and watch the expanding light echo. With WebGL 2, Earth's programme contains 18 passes of 22 seconds each. On a device without WebGL, nine passes remain available. Tap the sky to aim. Tap the water while playing to send out a ripple. Drag to pan, pinch or use +/− to zoom, and tap the magnification to recenter. Scrubbing pauses the view. The camera button cycles through Lookout, Waterline and High pass. WebGL adds a fourth view, **Survey**. Fly over the valley with the stick or WASD, use the height buttons or Q and E, and drag to aim. Reset the lens to return to the starting point. Select the expand icon to hide the controls, then tap the corner icon or press Escape to restore them. Sightings are saved on this device after a little over a second of viewing. Use **Visual style** to choose Realistic, Earthrise or Eclipse. Escape closes a panel or leaves the scene. The orbital symbol returns home. Sound starts muted. Settings, last destination and discoveries are saved only in the current browser.
 - Append `#classic`, `#projects/game`, `#lab/moth`, `#about`, `#contact`, `#world/16`, `#fly/2`, `#rings/5` or `#land/32` to a deployed URL to open a section or destination directly.
 
 ## Build the optional assets
@@ -77,7 +79,7 @@ Compiled assets are checked in. Regular site edits need only Node.js.
 - With g++ and OpenMP installed, run `node tools/vista.mjs` for the title and sky, `node tools/landforms.mjs` for the 12 landing views with depth, and `node tools/landforms.mjs storms` for the two gas maps. The tools read the checked-in source maps and require no network access.
 - Run `node tools/vista.mjs horizon` to render the black hole from [art/horizon.cpp](art/horizon.cpp) with g++ and OpenMP. Run `magick public/cinema/horizon.webp -resize 1360x -quality 89 public/cinema/horizon-medium.webp` for the phone version. Run `node tools/covers.mjs` to regenerate the four original project covers from the local assets.
 - After changing the list of worlds, their textures or their silhouettes, regenerate the miniature atlas with `node tools/atlas.mjs`. Commit the new `public/maps/atlas.webp` alongside the changes. The site uses the checked-in atlas at runtime.
-- `npm run expedition` runs Blender 4.3 to rebuild the expedition character and its rendered poses. `npm run model` retains the earlier model generation workflow.
+- `npm run expedition` runs Blender 4.3 to rebuild the archived expedition character and its rendered poses. `npm run model` retains the earlier model generation workflow.
 
 ## Scope and credits
 

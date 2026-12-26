@@ -30,3 +30,16 @@ The script counts clears of the primary WebGL canvas’s default framebuffer. Th
 | Saturn · Ring flight | 9.3 → 12.3 | 190 → 132 | 763 × 477 → 820 × 513 |
 
 These are short, single runs with adaptive resolution. The observatory trades some resolution for lower render time. Load and shader compilation can change the results between runs. These measurements exclude physical display presentation and input latency. Validate frame pacing, memory and thermals on a phone and laptop GPU before making hardware performance claims.
+## Moonrise build measurements
+
+On 26 December 2026, `tools/profile.mjs` ran in Chromium 158 with SwiftShader on a 1440 × 900 viewport. Each sample covers eight seconds after a 4.5 second warm-up. These counts measure WebGL submissions. They cannot establish a physical GPU or phone frame rate.
+
+| Scene | Submissions/s | P95 interval (ms) | Drawing buffer |
+| --- | ---: | ---: | ---: |
+| Night Bloom | 30.0 | 34 | 668 × 596 |
+| Earth · Watch sky | 10.9 | 149 | 720 × 450 |
+| Earth · Free flight | 9.6 | 234 | 835 × 522 |
+| Gemini Drift | 17.9 | 82 | 673 × 673 |
+| Saturn · Ring flight | 17.8 | 104 | 820 × 513 |
+
+The first free-flight pass with live wings in a second software context measured 6.9 submissions/s at 979 × 612. The follow-up used a smaller adaptive minimum and a pre-rendered wing cycle on software graphics. Both changes were present in the second run, so the individual effects are unknown. Slow flight and sky frames remain a priority for hardware profiling.

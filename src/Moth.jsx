@@ -1,54 +1,64 @@
 import React,{useEffect,useRef,useState} from 'react'
-import {enhance} from './enhance'
-import {companion} from './showcase'
+import {softwareGL} from './quality.js'
 
-export function Moth({action='idle',onClick,label,hidden=false,air,steering,wind,source,rig}){
-  const ref=useRef(),live=useRef(action),[ready,setReady]=useState(false)
-  const [curious,setCurious]=useState(false),[beat,setBeat]=useState(false)
-  // Pause briefly on a smile, even on devices that have no hover.
+// The small offline render remains underneath until the first successful draw.
+// There is no need for an extra GL context for the tiny globe marker.
+export function Moth({action='idle',air,steering}){
+  const ref=useRef(),[ready,setReady]=useState(false)
+  const [flutter,setFlutter]=useState(false)
   useEffect(()=>{
-    if(action!=='idle'||matchMedia('(prefers-reduced-motion: reduce)').matches)return
-    let timer,alive=true
-    const grin=()=>{
-      if(!alive)return
-      setBeat(true)
-      timer=setTimeout(()=>{setBeat(false);timer=setTimeout(grin,5600)},2600)
+    const canvas=ref.current,media=matchMedia('(prefers-reduced-motion: reduce)')
+    if(action==='walk'||action==='jump')return
+    let model,hidden=true,dead=false,frame=0,elapsed=0,last=0
+    function tick(now){
+      if(now-last>=32){
+        elapsed+=Math.min(.06,(now-last)/1000)
+        last=now
+        const {bank=0,pitch=0,thrust=0}=steering?.current||{}
+        model.frame(elapsed,bank,pitch,thrust)
+      }
+      frame=requestAnimationFrame(tick)
     }
-    timer=setTimeout(grin,3400)
-    return ()=>{alive=false;clearTimeout(timer)}
-  },[action])
-  const smile=curious||beat||action!=='idle'
-  live.current={mode:action,smile,steering,air,wind,source}
-  useEffect(()=>{
-    let quit=false,kill
-    const canvas=ref.current
-    const start=()=>{
-    if(quit||!canvas.offsetWidth)return
-    // Avoid a second software rasterizer competing with the planet on slow GPUs.
-    const secondary=!!canvas.closest('.transit,.flight,.belt,.planet-wrap')
-    if(!canvas.getContext('webgl2',{alpha:true,antialias:true,failIfMajorPerformanceCaveat:secondary}))return
-    import('./puppet.js').then(async({puppet})=>{
-      if(quit)return
-      kill=await puppet(canvas,live,()=>{if(!quit)setReady(true)})
-      if(quit)kill()
-    }).catch(()=>setReady(false))
+    function sync(){
+      cancelAnimationFrame(frame)
+      if(hidden||media.matches||document.hidden||!model)return
+      last=performance.now();frame=requestAnimationFrame(tick)
     }
-    // The first frame is the offline render. Give text and the hero fetch priority.
-    const cancel=action==='idle'?enhance(canvas,2100,start):()=>{}
-    if(action!=='idle'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)start()
-    const lose=()=>setReady(false)
+    function lose(){
+      setReady(false)
+      model?.dispose();model=null
+      sync()
+    }
+    const visible=new IntersectionObserver(([e])=>{hidden=!e.isIntersecting;sync()})
+    visible.observe(canvas)
+    const start=async()=>{
+      if(media.matches){setFlutter(false);return sync()}
+      if(!canvas.offsetWidth||model)return sync()
+      try{
+        const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
+        // A second software renderer contends with the planet for the same CPU.
+        if(!gl||softwareGL(gl)){setFlutter(!navigator.connection?.saveData);return}
+        const {portrait}=await import('./luna.js')
+        if(dead||model||media.matches||gl.isContextLost())return
+        model=portrait(canvas,air)
+        model.frame(0)
+        setReady(true);sync()
+      }catch{lose()}
+    }
+    start()
     canvas.addEventListener('webglcontextlost',lose)
-    return ()=>{quit=true;cancel();kill?.();canvas.removeEventListener('webglcontextlost',lose)}
-  },[])
-  const poster=action==='walk'?companion.walk:action==='jump'?companion.stride:
-    action==='seated'?(rig?'./poses/sit-'+rig+'.webp':companion.seated):companion.poster
-  const Tag=onClick?'button':'div'
-  return <Tag className={'moth '+action} onClick={onClick} onPointerEnter={()=>setCurious(true)} onPointerLeave={()=>setCurious(false)}
-    onFocus={()=>setCurious(true)} onBlur={()=>setCurious(false)} aria-label={label} aria-hidden={!onClick} hidden={hidden}>
-    {!ready&&action==='idle'&&<img alt="" draggable="false" className="expression" src={companion.wistful} style={{opacity:smile?0:1}}/>}
-    {!ready&&action==='fly'&&<span className="glide"/>}
-    {!ready&&action!=='fly'&&<>{(action!=='idle'||smile)&&<img style={{opacity:action==='idle'&&!smile?0:1}} alt="" draggable="false" src={poster}/>}
-      {action==='walk'&&<img className="alternate" alt="" draggable="false" src={companion.stride}/>}</>}
+    document.addEventListener('visibilitychange',sync)
+    media.addEventListener('change',start)
+    return ()=>{
+      dead=true;cancelAnimationFrame(frame);visible.disconnect()
+      document.removeEventListener('visibilitychange',sync)
+      media.removeEventListener('change',start)
+      canvas.removeEventListener('webglcontextlost',lose)
+      model?.dispose()
+    }
+  },[action,steering])
+  return <div className={'moth '+action} aria-hidden="true">
+    {!ready&&<img src={flutter?'./folio/flutter.webp':'./folio/luna.webp'} onError={()=>setFlutter(false)} draggable="false" alt=""/>}
     <canvas ref={ref} style={{opacity:ready?1:0}}/>
-  </Tag>
+  </div>
 }

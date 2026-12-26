@@ -102,7 +102,7 @@ export function drawTransit(c,w,h,event,t,eye){
 export function softwareView(world,site){
   const base='./surfaces/'+site.terrain
   const photo=asset(base+'.webp'),depth=asset(base+'-z.webp')
-  const galaxy=asset('./cinema/cosmos.webp'),actor=asset('./poses/wistful.webp')
+  const galaxy=asset('./cinema/cosmos.webp'),actor=asset('./folio/luna.webp')
   const rand=rng(world.seed),stars=Array.from({length:470},()=>[rand(),rand(),rand()])
   const light=site.terrain==='lava'?'#bd5034':site.flora?'#608f71':site.ice?'#6583ac':'#b28267'
   let ridge
@@ -152,7 +152,7 @@ export function softwareView(world,site){
         const size=Math.min(w*.33,h*.198)*eye.zoom,x=w*(.73+eye.x*.56),foot=h*(.798+eye.y*.71+eye.travel)
         const stone=asset('./field/'+(site.ice?'frost':site.flora?'moss':site.terrain==='lava'?'cinder':'ledge-medium')+'.webp')
         if(stone.naturalWidth)c.drawImage(stone,x-size*.74,foot-size*.23,size*3.68,size*1.95)
-        c.drawImage(actor,x-size*.46,foot-size*.932,size,size)
+        c.drawImage(actor,x-size*.39,foot-size*1.02,size*.82,size*.82)
       }
     }
   }

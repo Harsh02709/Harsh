@@ -2,23 +2,23 @@
 
 ## Scenes
 
-React owns the entrance, orbit, free-flight and landing scenes. A native dialog hosts the portfolio and the searchable map. Project content is independent of the renderer. The hash URL points to a shareable destination or section. A shared timer list cancels journeys when a visitor opens a project mid-animation.
+The opening portfolio is a standalone HTML and CSS view assembled by `folio.js`. React loads for the explorer, Classic and case study routes. A native dialog hosts the portfolio and the searchable map. Project content is independent of the renderer. The hash URL points to a shareable destination or section. A shared timer list cancels journeys when a visitor opens a project mid-animation.
 
 The hash codec in `routes.js` restores Classic view, destinations and individual case studies. A panel stores its parent scene in browser history. Switching tabs updates that entry so closing the panel returns to the original scene. Direct links also work on subdirectory static hosts.
 
 ## Homepage and projects
 
-The inscription uses the same original vector outlines for its initial paint, reduced-motion view and beveled WebGL geometry. The graphics layer uses a moving specular band and edge particles. `enhance.js` defers optional contexts and respects data saver. Classic view mounts no 3D scene. The gallery reserves cover dimensions and requests media on approach.
+`screening.js` assigns video sources on intersection and stops hidden media. The first film selects a portrait or landscape cut. The selected-work index, contact actions and résumé run without React or Three.js. Each direct project route mounts its dialog without rendering an old home scene behind it.
 
-`Exhibit.jsx` draws the interactive sky and the scrollable project gallery. In Star globe, `constellations.js` moves a seeded point cloud between a sphere and a three-armed spiral in a perspective camera. `radiance.js` projects the same addresses for labels, links and the Canvas fallback. Touch release handles a tap even when a preceding drag prevents the browser from generating a click. The black hole pairs a C++ render with an animated foreground disc. The canvas pauses offscreen and renders single frames for visitors who prefer reduced motion.
+`bloom.js` starts only on request. A single WebGL 2 draw uses a deterministic buffer of 12,320 points, a ten-letter atlas and two instances for the flower and its reflection. A shared clock drives the surface and the ripples. Interaction still updates the frame when animation is disabled. Losing the context restores the Python film.
 
-`Projects.jsx` shares the same cover component between the gallery and dialog. Art IDs belong in `data-cover` attributes. Using them as classes would apply full-scene rules such as `.moth` to a thumbnail. The list and story share one selection. At widths up to 760 pixels the story replaces the list and the back button restores focus to the active row.
+`Projects.jsx` shares the same cover component between the list and detail views. Art IDs belong in `data-cover` attributes. Using them as classes would apply full-scene rules such as `.moth` to a thumbnail. The list and story share one selection. At widths up to 760 pixels the story replaces the list and the back button restores focus to the active row.
 
-The project drawer imports `exhibits.js` on demand. Each of the four studies has four camera marks keyed to the case study's steps. Closing or changing studies tears down the scene. Reduced motion draws the requested stage directly.
+The project drawer imports `exhibits.js` on demand. Each of the three projects has four camera marks keyed to the case study's steps. Closing or changing studies tears down the scene. Reduced motion draws the requested stage directly.
 
 ## Rendering paths
 
-The entry image loads first. The 3D library, glTF loader and space controls load in separate chunks. Moth is a jointed Blender model with expression keys on both eyebrows and the mouth. WebGL 2 animates the model. The alternate path uses transparent renders from the same model, crossfades expressions, and cycles a twelve-pose flight atlas.
+The explorer imports the space controls and 3D library on demand. The current Moth uses an offline still for small markers and a live mesh during flight. Software rasterizers share CPU time with planet rendering, so a short WebP cycle replaces the second live renderer there. Reduced motion keeps the still. The surface shares its existing WebGL context with the guide.
 
 All eight shape families share a layout from `geometry.js`. On WebGL 2, `system.js` builds meshes for each body, its atmosphere and its rings. In flight the camera projects world positions and angular radii in JavaScript. An orthographic WebGL layer then draws the nearby meshes at those exact screen coordinates. This applies perspective once and keeps picking and the software path aligned. Storm maps are baked by advecting the Jupiter texture through zonal winds and elliptical vortices. The second member of a pair can use a separate satellite or storm map. The software path projects the same materials onto ellipsoids with a silhouette function for irregular bodies. A depth buffer determines where each tilted ring is visible. Dragging vertically updates texture coordinates, while longitudinal spin uses a wrapping offset. The position of paired bodies and ring planes stays fixed during spin.
 
@@ -42,12 +42,6 @@ The lens first bends the local sky logarithmically. The C++ `lens` function prec
 
 `audio.js` creates the score, effects, filter and stereo panning nodes after opt-in. A 40-second crossfaded score runs beneath the existing ambience. The mix changes with scene, bank, thrust and transit. Backgrounding the page pauses playback.
 
-The summit places instanced fragments on the rendered relief triangles. The directional light projects Moth’s rig into a separate orthographic target that the shelf samples for penumbra and boot contact. The shadow map updates more slowly on software graphics. Cloth, hair, eyes and the fittings share a light tint with the surrounding sky.
-
-## Homepage star globe
-
-`constellations.js` keeps positions for both a sphere and a three-arm galaxy on the GPU. A perspective camera projects the points around a graticule and three orbital tracks. The canvas overlay projects the same numbered points with matching rotation, perspective and tilt so text stays readable. WebGL loss keeps the interactive canvas path. A drag turns the field without also switching layouts.
-
 ## Star map
 
 The catalogue works independently of WebGL. On wide displays it shares a dialog with a perspective chart. Phones can switch to that chart on demand. `cartography.js` keeps world addresses stable through searches. The spiral and the three real system diagrams use schematic distances and inclinations. `chart.js` draws instanced spheres, orbital guides and stellar dust only on invalidation. A tap picks the nearest projected destination. Keyboard users can step with arrow keys and travel with Enter. On context loss, the existing list retains the query and category.
@@ -58,9 +52,9 @@ The catalogue works independently of WebGL. On wide displays it shares a dialog 
 
 The offline C++ renderer walks a height field from the camera to the horizon and evaluates shadows, reflected sky and atmospheric haze. Each view has a 1920 × 1080 colour image and a 480 × 270 companion image containing inverse distance in red and a liquid or gas mask in green. On WebGL 2 a displaced grid responds to pointer movement. The fallback uses the colour view alone. Only the selected scene loads. Landing families map to the twelve shared views in `ecology.js`. Earthrise and Eclipse keep the original artwork. Wildlife and notes are limited to six fictional sites. In the live valley, `grove.js` builds layered windblown tree crowns, floating islands and instanced wildlife. The animals respond to the projected pointer after camera movement. Illustrated landings keep the canvas flock. The low terrain grid and shorter draw list reduce work on software GL while preserving the foreground and moving relay.
 
-## Character and exposure
+## Moth and exposure
 
-`art/expedition.py` models the individual hair bundles, garment seams, face and articulated rig, bakes vertex occlusion and exports the GLB. Cycles also renders transparent images under neutral, cold, volcanic and twilight lights. On WebGL, the head tracks the pointer, morph targets animate the brows and mouth, and each scarf tail uses nine constrained links. The material shaders add the weave, fibre highlights, skin wrap and horizon reflections. Small projected stitches fade to avoid aliasing.
+`luna.js` builds four wing surfaces with a shared clock, markings in UV coordinates, two steering-sensitive tails and an articulated silhouette. `Moth.jsx` schedules the transparent flight portrait when in view. In the valley, `lookout.js` adds the same geometry to the platform. The old Blender rigs, summit and star globe remain in the repository as archived work.
 
 `art/horizon.cpp` integrates a procedural disc and a lensed star map with a logarithmic deflection approximation near the critical radius. Exposure compresses hot values. `radiance.js` adds separate time-dependent orbits and thin arcs. This is an artistic approximation of a black hole.
 
@@ -71,8 +65,6 @@ Keep search labels and technical claims in sync with the project data. A new wor
 ## Frame budgets
 
 An isolated stall does not change resolution. Two consecutive frames over 150 ms reduce it immediately. Four or more slow frames can trigger a drop after 320 ms. Recovery still needs three fast windows. Software WebGL starts with a smaller buffer and a lighter mesh budget. The observatory refreshes the lake reflection at a lower rate and skips subpixel trees in that pass.
-
-The distance rig retains the facial morphs, articulated joints, vertex colours and cloth. Blender reduces the fibre count and radial segments at authoring time before baking occlusion. Regenerate it after editing Moth with `MOTH_DISTANCE=1 npm run expedition`. Small canvases, mobile or software summits and the lookout use it. The full model remains the fallback if loading the smaller file fails.
 
 ## Flight camera
 

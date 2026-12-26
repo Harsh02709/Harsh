@@ -8,7 +8,7 @@ export const person = {
   linkedin: 'https://www.linkedin.com/in/harshkhatri27',
   github: 'https://github.com/Harsh02709',
   resume: './Harsh-Khatri.pdf',
-  resumeLabel: 'Sample résumé',
+  resumeLabel: 'Résumé',
   bio: 'I’m a computer science student in Jabalpur, India. I like problems where a small change in code has a visible effect, whether that’s the way a character moves or how quickly a service responds.',
   education: 'B.Tech in Computer Science & Engineering, Gyan Ganga Institute of Technology and Sciences, Jabalpur. Expected graduation in 2028.',
   skills: ['C++','JavaScript','React','Node.js','Express','REST APIs','PostgreSQL','Git','Blender','Unreal Engine']

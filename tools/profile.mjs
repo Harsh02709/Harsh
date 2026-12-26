@@ -8,7 +8,7 @@ const {chromium}=createRequire(import.meta.url)('playwright')
 const scenes={
   'land/2':'.scope canvas:last-child',
   'fly/2':'.near-field',
-  '':'.summit-stage',
+  'bloom':'#flower canvas',
   'world/16':'.sphere',
   'rings/5':'.belt>canvas'
 }
@@ -37,10 +37,10 @@ try{
   })
   const filter=process.argv.slice(3)
   for(const [route,selector] of Object.entries(scenes)){
-    if(filter.length&&!filter.includes(route||'home'))continue
+    if(filter.length&&!filter.includes(route))continue
     await page.goto(server.resolvedUrls.local[0]+'#'+route)
     if(route==='land/2')await page.locator('.scenic-switch').evaluate(e=>e.click())
-    if(!route)await page.mouse.move(1120,520)
+    if(route==='bloom')await page.getByRole('button',{name:'Open sculpture'}).click()
     await page.waitForTimeout(4500)
     await page.locator(selector).evaluate(c=>{window.measuringCanvas=c;window.orbitFrames.length=0})
     await page.waitForTimeout(8000)
@@ -52,7 +52,7 @@ try{
         fps:Math.round(10000*ms.length/(a.at(-1)-a[0]))/10,
         median:Math.round(ms[Math.floor(ms.length*.5)]),p95:Math.round(ms[Math.floor(ms.length*.95)])}
     })
-    console.log(JSON.stringify({scene:route||'home',...sample}))
+    console.log(JSON.stringify({scene:route,...sample}))
     await page.goto('about:blank')
   }
 }finally{await browser.close();await server.close()}

@@ -14,7 +14,7 @@ const shots=['Lookout','Waterline','High pass','Survey']
 const startTime=paused=>({time:paused?10:0,seen:0,last:null})
 const number=i=>String(i).padStart(2,'0')
 
-export function SkyWatch({world,site,active,busy,close,live,onStage,walking}){
+export function SkyWatch({world,site,active,busy,close,live,onStage}){
   const [extended,enable]=useState(false)
   const shared=live||active
   const saving=navigator.connection?.saveData&&!active
@@ -31,8 +31,6 @@ export function SkyWatch({world,site,active,busy,close,live,onStage,walking}){
   const position=useRef({...lens.current})
   const blend=useRef(active?0:1)
   const approach=useRef(0)
-  const step=useRef(0)
-  useEffect(()=>{step.current=walking?performance.now():0},[walking])
   useEffect(()=>{
     if(!active)hide(false)
   },[active])
@@ -196,8 +194,7 @@ export function SkyWatch({world,site,active,busy,close,live,onStage,walking}){
       const target=active?0:1
       blend.current+=(target-blend.current)*(pref.matches?1:1-Math.exp(-Math.min(75,dt)*.0046))
       if(Math.abs(blend.current-target)<.0008)blend.current=target
-      const walk=step.current&&!pref.matches?Math.min(1,(now-step.current)/480):0
-      if(previous===t&&!moving&&!renderer?.dirty&&blend.current===target&&!walk)return
+      if(previous===t&&!moving&&!renderer?.dirty&&blend.current===target)return
       previous=t
       if(range.current){
         range.current.value=String(t)
@@ -215,7 +212,7 @@ export function SkyWatch({world,site,active,busy,close,live,onStage,walking}){
       let rendered=false
       if(renderer){
         try{
-          rendered=renderer.draw(event,t,eye,w,h,dt,mode,blend.current,walk)
+          rendered=renderer.draw(event,t,eye,w,h,dt,mode,blend.current)
           if(approach.current!==rendered){approach.current=rendered;onStage(rendered)}
         }
         catch{renderer.dispose();stage.current=null;sky.current.hidden=true;enable(false);select(0);onStage(false)}
