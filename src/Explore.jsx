@@ -74,6 +74,7 @@ export function Catalog({world,jump,select,close,visited}){
  </div>
 }
 export function Globe({world,jump,busy,art,go,land,landing,showMap}){
+ const [software,fallBack]=useState(false)
  const canvas=useRef(),[zoom,setZoom]=useState(1),[ready,setReady]=useState(false)
  useEffect(()=>{
    let done=false,cleanup
@@ -81,10 +82,13 @@ export function Globe({world,jump,busy,art,go,land,landing,showMap}){
    const atlas=new Image()
    atlas.fetchPriority='low'
    atlas.src=atlasURL
-   sphere(canvas.current,world,art,()=>!done&&setReady(true),setZoom,flightAssets)
-    .then(f=>{cleanup=f;if(done)f?.()}).catch(()=>{if(!done)setReady(false)})
-   return()=>{done=true;cleanup?.()}
- },[world,art])
+   const node=canvas.current
+   const lost=()=>{if(!done){setReady(false);fallBack(true)}}
+   node.addEventListener('webglcontextlost',lost)
+   sphere(node,world,art,()=>!done&&setReady(true),setZoom,flightAssets,software)
+    .then(f=>{cleanup=f;if(done)f?.()}).catch(lost)
+   return()=>{done=true;node.removeEventListener('webglcontextlost',lost);cleanup?.()}
+ },[world,art,software])
  const body=bodies(world)[0]
  const multi=world.id>=firstFiction
  return <main inert={busy} className={'space scene '+(landing?'landing':'')} style={{'--air':world.id===2?'#589ffd':world.sky,'--planet':world.mid}}>
@@ -92,7 +96,7 @@ export function Globe({world,jump,busy,art,go,land,landing,showMap}){
    <div className={'planet-wrap form-'+world.form} style={{'--zoom':zoom,'--body-size':body.size,'--path':walkerPath(world)}}>
     {world.form==='sphere'&&<div className="planet-shadow"/>}
     {!ready&&<div className="planet-preview" style={position(world.id,worlds.length)}/>}
-    <canvas key={world.id+String(art)} ref={canvas} aria-label={world.name+' · Drag to rotate'} className="sphere"/>
+    <canvas key={world.id+String(art)+software} ref={canvas} aria-label={world.name+' · Drag to rotate'} className="sphere"/>
     <div className={world.form==='sphere'?'walker':'walker shape-walk'}><Moth key={world.id} air={world.id===2?'#71afff':world.sky} action={landing?'jump':'walk'}/></div>
    </div>
    <section className="globe-details">

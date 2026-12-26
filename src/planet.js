@@ -391,10 +391,10 @@ function software(node,maps,world,art){
   const project=projector(node,maps,world,art,innerWidth<700?720:1064)
   return {paint:(yaw,tilt)=>project(yaw,tilt),dispose:()=>{},slow:true}
 }
-export async function sphere(node,world,art,ready,zoom,stream){
+export async function sphere(node,world,art,ready,zoom,stream,forceCanvas=false){
   const w=world.id<8&&innerWidth>=640?2048:1024
   await initEngine()
-  const hardware=!!node.getContext('webgl2',{alpha:true,antialias:true})
+  const hardware=!forceCanvas&&!!node.getContext('webgl2',{alpha:true,antialias:true})
   const maps=await mapsFor(world,hardware&&stream?512:w,art,false,hardware)
   if(!node.isConnected)return
   let view

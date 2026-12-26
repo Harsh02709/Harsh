@@ -27,6 +27,10 @@ npm run dev
 
 Run `npm run verify` for the tests and production build. Serve the contents of `dist/` on a static host. Relative URLs support a repository subdirectory. There is no paid service, API key, database or login in the application.
 
+### Private browser checks
+
+After building, run `node tools/browser-check.mjs` with Playwright and Chromium installed separately. Set `ORBIT_CHROMIUM` to use a specific Chromium executable. The script serves the production directory on loopback, checks recruiter navigation, reduced motion, simulated WebGL loss, the no-WebGL path, touch flight with two fingers, the star map, pinch zoom and ring controls. Each browser context is temporary.
+
 ## Make it yours
 
 | Change | Edit |
