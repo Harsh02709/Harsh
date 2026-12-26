@@ -1,0 +1,43 @@
+.catalog .chart-switch{margin-left:auto;margin-right:12px;color:#ffd6ae;gap:7px;min-height:42px;font-size:.88rem}
+.atlas-body{min-height:0;display:flex}
+.atlas-body .list{flex:1;min-width:0}
+.catalog.has-chart{height:min(88svh,810px);padding-bottom:clamp(14px,2vw,26px)}
+.has-chart .atlas-body{flex:1;margin-top:8px;gap:20px}
+.has-chart .list{padding-bottom:10px;padding-right:6px}
+.result.located{background:#db965217;box-shadow:inset 2px 0 #ffb279}
+.chart{display:flex;flex-direction:column;min-width:0;flex:1.36;border-radius:16px;border:1px solid #ffffff20;overflow:hidden;
+ background:radial-gradient(ellipse at 50% 44%,#15233b 0,#080e1a 56%,#04080e 90%)}
+.chart-view{flex:1;position:relative;min-height:0;overflow:hidden}
+.chart-view canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.chart-view canvas:active{cursor:grabbing}
+.chart-view canvas:focus-visible{outline-offset:-3px}
+.chart-view small,.chart-view>span{position:absolute;left:18px;pointer-events:none;color:#cadbf2;font-size:.8rem;text-shadow:0 1px 3px black}
+.chart-view small{top:22px;text-transform:uppercase;font:500 .72rem var(--mono);letter-spacing:.09em;color:#f7c69e}
+.chart-view>span{bottom:13px}
+.target-ring{position:absolute;pointer-events:none;border:1.5px solid #ffbf87;width:27px;height:27px;box-shadow:0 0 12px #ffb77777,inset 0 0 9px #ffb77744;transform:translate(-50%,-50%);border-radius:50%}
+.chart-lens{position:absolute;right:9px;top:8px;display:flex;gap:1px;background:#0c1324a8;border-radius:12px}
+.chart button{width:44px;height:44px;border-radius:10px}
+.chart button:hover{background:#ffffff10}
+.chart-info{display:flex;align-items:center;gap:6px;background:#111927;min-height:76px;border-top:1px solid #ffffff20;padding:4px 8px}
+.chart .chart-route{flex:1;height:100%;gap:12px;text-align:left;justify-content:flex-start;padding:0 10px;font-size:1.08rem}
+.chart-route i{width:50px;aspect-ratio:1;flex-shrink:0}
+.chart-route small{display:block;font-size:.79rem;color:#c9d3e6;text-transform:capitalize;font-weight:450}
+.chart-route svg{margin-left:auto;color:#ffb578;flex-shrink:0}
+@media(min-width:960px) and (min-height:570px){
+ dialog:has(.has-chart){width:min(94vw,1220px)}
+ .has-chart .atlas-tabs{gap:28px;justify-content:flex-start}
+}
+@media(max-width:959px),(max-height:569px){
+ .has-chart .list{display:none}
+ .chart-lens{flex-direction:column;top:4px;right:4px}
+ .chart-view small{top:14px;left:11px;font-size:.63rem}
+ .chart-view>span{left:10px;font-size:.71rem}
+ .chart-info{gap:0;min-height:64px;padding:3px}
+ .chart .chart-route{font-size:.92rem;gap:7px;padding:0 3px}
+ .chart-route i{width:36px}
+}
+@media(max-height:540px){
+ .has-chart .search,.has-chart .atlas-tabs,.chart-view>span{display:none}
+ .chart-lens{flex-direction:row}
+ .chart-info{min-height:49px}
+}

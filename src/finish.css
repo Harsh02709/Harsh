@@ -1,0 +1,72 @@
+:root{--ledge:url('/field/ledge-medium.webp')}
+@media(min-width:1550px),(min-resolution:1.7dppx) and (min-width:950px){:root{--ledge:url('/field/ledge.webp')}}
+.gravity .sky-plane{background-image:image-set(url('/cinema/horizon.avif') type('image/avif'),url('/cinema/horizon.webp') type('image/webp'))}
+@media(max-width:760px){.gravity .sky-plane{
+  background-image:url('/cinema/horizon-medium.webp');
+  background-image:image-set(url('/cinema/horizon-medium.avif') type('image/avif'),url('/cinema/horizon-medium.webp') type('image/webp'))
+}}
+/* The rock and its contact patch share the rig's local coordinates. */
+.home-mode .hero-model,.surface .ground-guide{isolation:isolate}
+.home-mode .hero .hero-model .moth,.surface .ground-guide .moth{animation:none;filter:none}
+.home-mode .hero-model .moth,.surface .moth{backface-visibility:hidden}
+.home-mode .moth.idle:hover{transform:none}
+.home-mode .moth.idle img{animation:none}
+.home-mode:is(.view-gravity,.view-atlas) .hero-model{left:78%;bottom:11%;width:min(29svh,20vw)}
+.home-mode:is(.view-gravity,.view-atlas) .hero-model:before,.surface .ground-guide:before{
+ content:"";position:absolute;pointer-events:none;z-index:-2;left:-39%;top:62%;width:max(370%,44vw);height:133%;
+ background:var(--ledge) left top/100% 100% no-repeat}
+.home-mode .hero .hero-model:after,.surface .ground-guide:after{
+ display:block;content:"";position:absolute;bottom:3%;left:25%;width:45%;height:6.6%;z-index:-1;filter:none;transform:none;
+ background:radial-gradient(ellipse,#000 8%,#000b 31%,transparent 70%)}
+.surface .ground-guide:before{top:42%;left:-35%;height:126%}
+.surface .ground-guide:after{bottom:28%;left:23%;height:10%;width:40%}
+.surface .ground-guide .walk{bottom:21%}
+.surface .ground-guide:has(.walk):after{bottom:24%}
+.home-mode .depart .hero-model{animation:none}
+.home-mode .depart .hero-model .moth{animation:depart-ledge 1.14s cubic-bezier(.58,.13,.8,.53) both}
+@keyframes depart-ledge{
+  0%{transform:translate(0,0)}
+  38%{transform:translate(-42%,0)}
+  67%{transform:translate(-11vw,-51%) scale(.72)}
+  100%{transform:translate(-24vw,-93%) scale(.02);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){.home-mode .depart .hero-model .moth{animation:none}}
+.surface[data-covering="moss"]{--ledge:url('/field/moss.webp')}
+.surface[data-covering="cinder"]{--ledge:url('/field/cinder.webp')}
+.surface[data-light="frost"]{--ledge:url('/field/frost.webp')}
+.surface .scenic-plate{animation:none}
+.surface .scenic-plate.crystal{object-position:72% 55%}
+.surface .scenic-plate.halo{object-position:78% 50%}
+.surface .scenic-plate.polar{object-position:68% 50%}
+.surface .scenic-plate.ridge{object-position:54% 50%}
+.surface .veil{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.home-mode .scenes .which{width:auto;border:1px solid #dce7ff2b;background:#080a109e;gap:12px;padding-inline:16px;border-radius:24px}
+.home-mode .scenes .which[aria-expanded=true] svg{transform:rotate(180deg)}
+.home-mode .scene-count{font:500 .67rem var(--mono);color:#c8cdd8;letter-spacing:.1em;text-transform:uppercase}
+.home-mode .scenes .guide-switch{border-top:1px solid #ffffff26;margin-top:4px;border-radius:0 0 8px 8px;color:#f7e6d9}
+.project-story .project-scope{border-left:2px solid var(--orange);padding-left:15px;color:#bfc7d3}
+.home-mode .hero-copy p{max-width:min(36vw,27em);line-height:1.55;text-wrap:pretty}
+.home-mode .hero .role{letter-spacing:.095em}
+.home-mode .hero .role span{letter-spacing:.012em}
+@media(max-width:760px) and (orientation:portrait){
+ .home-mode:is(.view-gravity,.view-atlas) .hero-model{left:80%;width:min(34vw,18svh);bottom:10%}
+ .home-mode .scenes .which{padding-inline:14px;gap:7px}
+ .home-mode .scenes .scene-count{display:none}
+ .home-mode .hero-copy p{max-width:min(91%,29em)}
+}
+@media(max-height:560px) and (orientation:landscape){
+ .home-mode:is(.view-gravity,.view-atlas) .hero-model{bottom:13%;left:82%;width:29svh}
+ .home-mode .hero-copy p{max-width:49vw}
+}
+.surface .ground-guide{translate:var(--near-shift,0) 0}
+.home-mode .hero .location{right:var(--edge);color:#f4f3ee;text-shadow:0 1px 3px #000,0 1px 9px #000}
+.home-mode:is(.view-gravity,.view-atlas) .hero-model:before{background-image:linear-gradient(transparent 27%,#02040b9e 47%,#02040b 68%),var(--ledge);mask-image:linear-gradient(90deg,transparent,#000 6%)}
+.home-mode .hero-model .moth:active{translate:0}
+.flight .pilot{width:clamp(120px,21vmin,245px);top:64%}
+.flight .reticle{width:16px;height:16px;border-color:#ffffff60}
+.flight .target .overline{letter-spacing:.15em}
+@media(max-width:700px) and (orientation:portrait){
+ .flight .pilot{width:27vw;top:57%}
+ .info-panel>.tabs button{font-size:clamp(.7rem,3.1vw,.85rem);line-height:1.15;padding:4px 1px}
+}
+@media(max-height:480px) and (orientation:landscape){.flight .pilot{width:24svh;top:55%}}

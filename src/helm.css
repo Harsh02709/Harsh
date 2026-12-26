@@ -1,0 +1,7 @@
+/* Keep the film portfolio's typography on its direct project panels. */
+@font-face{font-family:Titles;src:url('/type/instrument.woff2');font-display:swap}
+.shell.home-mode{background:#050b13}
+.shell.home-mode dialog::backdrop{background:radial-gradient(ellipse at 50% 15%,#183040,#050b13 78%)}
+.home-mode :is(.info-panel h2,.story-copy h3,.catalog h2){font:400 clamp(36px,3.2vw,64px)/1.05 Titles,serif;letter-spacing:-.025em;color:#faf2de}
+@media(max-width:760px){.home-mode :is(.info-panel h2,.story-copy h3,.catalog h2){font-size:clamp(30px,8.5vw,41px)}}
+.style-menu .choices{overflow-y:auto;max-height:calc(100dvh - 110px)}

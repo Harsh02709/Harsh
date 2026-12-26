@@ -1,0 +1,73 @@
+.shell{
+ --machined:repeating-linear-gradient(0deg,#bbdfff06 0 1px,#090d1706 1px 2px),linear-gradient(170deg,#354158,#151f31 46%,#0e1420 53%,#1b2738);
+ --lip:inset 0 1px #fff6,inset 0 -1px #8393ac70,inset 1px 0 #fff2,0 2px #090f19,0 3px #536475,0 7px 18px #0009
+}
+.home-mode .hero-copy h1.inscription{filter:drop-shadow(0 6px 9px #000a)}
+.home-mode .hero .role{font-weight:600;text-shadow:0 1px 4px #000}
+.home-mode .hero .role:before{content:'';height:11px;width:18px;transform:skewX(-23deg);background:repeating-linear-gradient(90deg,#ffc08b 0 4px,transparent 4px 7px)}
+.home-mode .hero .role span{font-weight:400}
+.home-mode .logo .orbit-lockup{color:#e9f3ff;text-shadow:0 1px #738da6,0 2px #24324a,0 4px 6px #010812}
+.home-mode .orbit-lockup svg{filter:drop-shadow(0 2px 0 #84654b) drop-shadow(0 0 6px #ffc0866b)}
+.shell header a.cv,.shell .hero .scenes .which,.shell .hero-copy .group .ghost,.shell .flight-actions button.ghost{
+ background:var(--machined);box-shadow:var(--lip);border:1px solid #8b9ab080;color:#f6f8ff;text-shadow:0 2px 2px #030913
+}
+.shell .hero-copy .group button,.shell .target button.primary{font-weight:750;letter-spacing:.005em;border-radius:13px}
+.shell .hero-copy .group button.primary,.shell .target button.primary{
+ background:repeating-linear-gradient(0deg,#fff0d819 0 1px,#cd5e0d09 1px 2px),linear-gradient(170deg,#fff2c1,#ffbc75 41%,#ff984f 70%,#ffc375);
+ border:1px solid #ffe5b3;color:#281306;box-shadow:inset 0 2px #fff7,0 3px #9c4415,0 4px #fdb176,0 9px 25px #ff934844;text-shadow:0 1px #fff5
+}
+.shell .hero-copy .group button svg.enamel{display:block;width:28px;height:28px;stroke-width:initial;filter:drop-shadow(0 1px 1px #08111a77);transition:transform .4s}
+.hero-copy button:hover svg.enamel{transform:perspective(120px) rotateY(26deg) rotate(-9deg) scale(1.12)}
+.shell .hero-copy .group button:active,.shell header .cv:active{translate:0 3px;box-shadow:inset 0 3px 6px #070a134f}
+.shell header :is(.cv,.classic-switch,.menu) svg,.shell .flight-actions svg,.shell .hero .scenes .which svg{color:#ffd19c;filter:drop-shadow(0 1px #873d1d) drop-shadow(0 2px 2px #020916)}
+@media(min-width:1050px){
+ .home-mode header nav:not(.visible){gap:0;border-radius:42px;padding:3px 6px;background:var(--machined);box-shadow:var(--lip);border:1px solid #66779285;left:47%}
+ .home-mode header nav:not(.visible) button{font-size:clamp(.81rem,1.02vw,1rem);padding:0 clamp(14px,1.52vw,26px);height:40px;font-weight:600;text-shadow:0 2px 3px #000}
+ .home-mode header nav:not(.visible) button+button:before{content:'';position:absolute;left:0;top:26%;height:48%;width:1px;background:#0008;box-shadow:1px 0 #fff3}
+ .home-mode header nav:not(.visible) button:hover{color:#ffc48d}
+ .home-mode header nav:not(.visible) button:after{left:21%;right:21%;background:#ffc48d;box-shadow:0 0 8px #ff995b}
+}
+@media(max-width:760px){
+ .home-mode .hero .role:before{display:none}
+ .shell .hero-copy .group button svg.enamel{width:22px;height:22px}
+ .home-mode header .menu{background:var(--machined);box-shadow:var(--lip);border-radius:10px}
+}
+@media(max-width:350px){
+ .shell .hero-copy .group button svg.enamel{width:17px;height:17px}
+}
+@media(prefers-reduced-motion:reduce){.shell .hero-copy .group svg.enamel{transition:none;transform:none}}
+/* First paint and fallback for the ocean moon. */
+.blue-hour{position:absolute;left:var(--axis);top:var(--focus);width:calc(var(--disc)*.38125);aspect-ratio:1;translate:-50% -50%;rotate:-24deg}
+.blue-hour i,.blue-hour b{position:absolute;inset:0;border-radius:50%}
+.blue-hour i{background:radial-gradient(circle at 22% 17%,#fff7,transparent 38%,#000523ed 78%),url('/maps/earth.webp') 75% 50%/210% 106%;box-shadow:inset 0 0 25px #64dfff,0 0 6px #8eefff,0 0 50px #1c8fff88}
+.blue-hour b,.blue-hour:before{content:'';position:absolute;inset:-66%;border-radius:50%;transform:scaleY(.22);background:repeating-radial-gradient(circle,transparent 0 1%,#ffe1b6aa 1.2% 1.7%,#a7d5ff88 1.8% 2.6%);mask-image:radial-gradient(closest-side,transparent 56%,#000 60% 80%,transparent 81% 83%,#000 84%,transparent 100%)}
+.blue-hour b{clip-path:inset(50% 0 0)}
+.home-mode.view-tide .hero-copy h1.inscription{width:min(36vw,48svh,800px)}
+.view-tide .summit:after{background:linear-gradient(90deg,#02060fef,#020915ab 29%,transparent 59%),linear-gradient(#02060a70,transparent 19% 75%,#020610e8)}
+@media(max-width:760px) and (orientation:portrait){
+ .home-mode.view-tide .hero-copy h1.inscription{width:min(100%,55svh)}
+ .view-tide .summit:after{background:linear-gradient(#01050e95,transparent 20% 42%,#030814ae 53%,#050913f5 66%,#030710)}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .home-mode.view-tide .hero-copy h1.inscription{width:31vw}
+}
+.blue-hour canvas{display:none;position:absolute;width:250%;height:150%;left:-75%;top:-25%;rotate:24deg}
+.resolved .blue-hour canvas{display:block}
+.resolved .blue-hour i,.resolved .blue-hour:before,.resolved .blue-hour b{opacity:0}
+.view-tide .summit-back{background:linear-gradient(90deg,#04060ab8,#04060a69),url('/cinema/cosmos.webp') center / cover}
+@media(min-width:761px){
+ .view-tide .summit:after{background:linear-gradient(90deg,#02060fef,#020915c9 33%,transparent 54%),linear-gradient(#02060a70,transparent 19% 75%,#020610e8)}
+}
+@media(max-height:610px) and (orientation:portrait){
+ .home-mode.view-tide .hero-copy{bottom:calc(var(--rail) + 11.5svh)}
+ .home-mode.view-tide .hero-copy .role span{white-space:nowrap}
+}
+/* Keep the controls on their existing hit targets while the rig banks. */
+.fly-mode .flight .pilot{width:clamp(148px,27vmin,294px);top:59%}
+.flight .pilot .wake{height:calc(46% + var(--thrust)*104%);opacity:calc(.58 + var(--thrust)*.4);inset-inline:41%}
+.flight .pilot .wake:before,.flight .pilot .wake:after{box-shadow:0 0 14px #64bfff77;filter:blur(2px)}
+.flight .throttle .boost,.flight .flight-actions .round,.flight .throttle .stick{background:var(--machined);box-shadow:var(--lip);border:1px solid #91abc9a8}
+.flight .throttle .boost:active{background:radial-gradient(#6b3016,#191f32);box-shadow:inset 0 0 13px #ff9348,0 0 25px #ffa55360}
+.flight .throttle .stick span{background:radial-gradient(circle at 35% 15%,#fff,#bacee5 34%,#6c86aa 61%,#293646 75%,#a8ccde 78%,#415668 82%);box-shadow:0 6px 13px #0009}
+@media(orientation:portrait){.fly-mode .flight .pilot{top:55%;width:min(38vw,18svh)}}
+@media(orientation:landscape) and (max-height:560px){.fly-mode .flight .pilot{width:25svh;top:53%}}

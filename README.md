@@ -1,2 +1,96 @@
-# Harsh
-ehh
+# Harsh Khatri · Orbit
+
+A film-led portfolio and an optional Three.js space explorer. Start with **View projects** to open the case studies directly or **Play Orbit** to join Moth above Earth. The résumé downloads from the header. The footer has an email link and a copy button.
+
+## Browse the portfolio
+
+Use the arrows on the opening reel to choose Moonrise, The Crossing, The Mystic Town or Night Bloom. The films are silent. Pause stops playback across the page. Reduced motion and data saving start on posters. Read [how the films were made](art/films.md).
+
+**Work** jumps to the index. The Steam game appears under both its original name, Intergalacto-1, and its current title, ZERO: The Mystic Town. The novel section contains the premise of Empty Inside. In [Night Bloom](src/bloom.js), choose **Open sculpture** and drag horizontally or press the arrow keys. The plus and minus controls adjust the petals. Home restores the initial pose. Without WebGL 2 the original Python film stays available.
+
+Choose **Text portfolio** (`?play#classic`) for education, competencies and project links. **More Projects** (`?play#lab`) opens the terrain, Moth and globe studies. On a phone, tap a row for details, use the arrows to switch projects and choose **All projects** to return to the list.
+
+In Orbit, the **HK** mark returns to the opening reel. The visual style selector switches between Realistic, Earthrise and Eclipse and lets you hide or show Moth. Land to open Featured Work, More Projects, About me or Contact.
+
+Each major case study includes an optional **Enter scene** button. Step through four views of the project using the arrows. The scenes are interpretive illustrations. All the project text and links remain available without WebGL.
+
+### Backend case study
+
+Open `#projects/orvyn` for an access-history design. The browser demo uses simulated data. The [Node.js and SQLite study](studies/orvyn/README.md) runs separately and includes five database tests. The shipped portfolio needs no database, account or backend service.
+
+## Run locally
+
+Use Node.js 22.12 or newer and npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+Run `npm run verify` for the tests and production build. Serve the contents of `dist/` on a static host. Relative URLs support a repository subdirectory. There is no paid service, API key, database or login in the application.
+
+### Private browser checks
+
+After `npm run verify`, install Playwright separately. Use `ORBIT_CHROMIUM` to point to an existing Chromium executable or install one with Playwright.
+
+```sh
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+node tools/browser-check.mjs
+node tools/profile.mjs dist
+```
+
+Both scripts serve a production directory on loopback in temporary browser contexts. The browser check covers recruiter navigation, history, reduced motion, all 18 Earth events, Survey, simulated WebGL loss and nine fallback events. It also exercises the mobile project list, two-finger flight controls, 3D map, pinch zoom, ring controls, a skippable landing and the live Night Bloom sculpture. Set `ORBIT_SCREENSHOTS` to a local output directory to save event and mobile screenshots.
+
+The profiler accepts a build directory and optional routes, for example `node tools/profile.mjs dist fly/2 rings/5`. See the [software rendering measurements](ROADMAP.md#software-rendering-measurements) for the test conditions and interpretation.
+
+## Make it yours
+
+| Change | Edit |
+| --- | --- |
+| Résumé | Edit [art/resume.py](art/resume.py) or replace [public/Harsh-Khatri.pdf](public/Harsh-Khatri.pdf). |
+| Contact details, bio, skills and projects | [src/data.js](src/data.js) for the existing contact profile, [src/showcase.js](src/showcase.js) for the current case studies and the About text in [src/Profile.jsx](src/Profile.jsx). The fallback for visitors with JavaScript disabled is in [index.html](index.html). |
+| Flight guide | [src/puppet.js](src/puppet.js) animates the traveller and scarf. [src/lookout.js](src/lookout.js) anchors Moth to the terrain. |
+| Multiverse, landing families and names | [src/worlds.js](src/worlds.js) and [src/geometry.js](src/geometry.js). Keep existing numeric IDs stable so bookmarks survive. |
+| Landing artwork | [art/landforms.cpp](art/landforms.cpp) renders the default landscapes. [src/Landscape.jsx](src/Landscape.jsx) also retains the original Earthrise and Eclipse scenes. |
+| Habitat notes and wildlife | [src/ecology.js](src/ecology.js) and [src/Wildlife.jsx](src/Wildlife.jsx) |
+| Portal and atmospheric particles | [src/Journey.jsx](src/Journey.jsx), [engine/transit.h](engine/transit.h), [src/optics.js](src/optics.js) and [src/Transit.jsx](src/Transit.jsx) |
+| Portfolio and explorer layout | [src/folio.js](src/folio.js), [src/folio.css](src/folio.css), [src/helm.css](src/helm.css) |
+
+Running `python art/resume.py` regenerates the included one-page résumé. It uses ReportLab and the two Lato faces under `LATO_DIR`.
+
+## Travel
+
+- Drag a planet to turn it. Use the wheel, a pinch, or the zoom buttons. The left and right arrow keys change worlds.
+- Open **Star map**. The multiverse contains 256 fictional destinations. **Real systems** contains eight Solar System planets and eight known exoplanets. Use **Random world** to jump through a wormhole to a different fictional destination. Choosing a specific list entry takes you straight there. Choose **3D map** for the interactive chart. Drag to rotate, scroll or pinch to zoom, then select a point and tap its name. Keyboard users can focus the map and use left and right arrows, Enter and Home.
+- Try Gemini Drift for crossed rings, The Hollow for a contact binary and Vesper Tide for a flattened ice giant. Open **Living worlds** and land on Serein to watch glasswings above the forest. Six fictional destinations have wildlife and field notes.
+- In free flight, swipe up to look up and down to look down. Tap **…** for Star map, Wormhole and Reset flight. Touch anywhere on the stick to start at rest. Slide forward or back for thrust and sideways to steer. Hold **Boost** with your other thumb. On a keyboard use W, A, S, D. Arrow keys turn the camera. Space and C change altitude. Hold Shift while moving or press and hold **Boost** to accelerate. Tap a planet or approach it head-on to enter orbit. **Wormhole** brings you into free flight near a random fictional world. **Skip** completes the jump immediately. Escape cancels it before arrival. The system reduced-motion setting skips the tunnel and floating particles.
+- On Saturn or another ringed world choose **Fly rings**. Drag to steer and cross the plane. Use the slider or W/S to change radius. Arrow keys steer and adjust altitude. Choose **Back to orbit** to return. Inactive flight controls reappear on input.
+- Use the scan icon or **I** in orbit or free flight. Inspect the active render passes, view the source, or compare the measured draw count and frame times as you change layers. Close the inspector to restore the original settings.
+- Land to see the terrain and local weather. Select **Watch sky** and use the arrows beside the event name to switch sightings, or open **Sky log** to choose a pass. On Earth, track the lunar relay, follow a meteor breakup and watch the expanding light echo. With WebGL 2, Earth's programme contains 18 passes of 22 seconds each. On a device without WebGL, nine passes remain available. Tap the sky to aim. Tap the water while playing to send out a ripple. Drag to pan. Use the arrow keys to change sightings and Space to pause motion. The camera button cycles through Lookout, Waterline and High pass. WebGL adds a fourth view, **Survey**. Fly over the valley with the stick or WASD, use the height buttons or Q and E, and drag to aim. Select the expand icon to hide the controls, then tap the corner icon or press Escape to restore them. Sightings are saved on this device after a little over a second of viewing. Use **Visual style** to choose Realistic, Earthrise or Eclipse. Escape closes a panel or leaves the scene. The HK mark returns home. Sound starts muted. Settings, last destination and discoveries are saved only in the current browser.
+- Append `#classic`, `#projects/game`, `#lab/moth`, `#about`, `#contact`, `#world/16`, `#fly/2`, `#rings/5` or `#land/32` to a deployed URL to open a section or destination directly.
+
+## Build the optional assets
+
+Compiled assets are checked in. Regular site edits need only Node.js.
+
+- `npm run engine` compiles [engine/sky.cpp](engine/sky.cpp) with Clang and wasm-ld. An optional `YOWASP` environment variable can point to the installed YoWASP Clang JavaScript bundle.
+- The optional image tools below use `@napi-rs/canvas`. Install it with `npm install --no-save --package-lock=false @napi-rs/canvas@0.1.100`.
+- With g++ and OpenMP installed, run `node tools/vista.mjs` for the title and sky, `node tools/landforms.mjs` for the 12 landing views with depth, and `node tools/landforms.mjs storms` for the two gas maps. The tools read the checked-in source maps and require no network access.
+- Run `node tools/vista.mjs horizon` to render the black hole from [art/horizon.cpp](art/horizon.cpp) with g++ and OpenMP. Run `magick public/cinema/horizon.webp -resize 1360x -quality 89 public/cinema/horizon-medium.webp` for the phone version. Run `node tools/covers.mjs` to regenerate the four original project covers from the local assets.
+- After changing the list of worlds, their textures or their silhouettes, regenerate the miniature atlas with `node tools/atlas.mjs`. Commit the new `public/maps/atlas.webp` alongside the changes. The site uses the checked-in atlas at runtime.
+- `npm run expedition` runs Blender 4.3 to rebuild the expedition character and its rendered poses. `npm run model` retains the earlier model generation workflow.
+
+## Scope and credits
+
+This is an artistic journey. The 256 worlds use deterministic procedural variation across eight shape families and nine landing families, with twelve reusable terrain views and seven selected landscapes in Realistic mode. Flying generates more sectors populated from that catalogue. Orbital scales, twin rings and exoplanet appearances are imaginative. Landings on gas giants are cloud-level scenes.
+
+The sky uses [NASA Deep Star Maps 2020](https://science.nasa.gov/svs/deep-star-maps-2020/). Planet surfaces use [Solar System Scope](https://www.solarsystemscope.com/textures/) maps adapted under CC BY 4.0. See [the full credits and licences](public/NOTICE.txt). The foreground illustrations and sound assets were made for this project.
+
+See [the implementation notes](ARCHITECTURE.md) for the rendering paths and [the release checklist](ROADMAP.md) for follow-up work.
+
+### Guided flybys and rendering detail
+
+Free flight gives you seven seconds at the controls after launch. Leave them idle or tap **Auto** for a continuous tour. Each planet gets a full orbit with a **Land** button. Tap the sky to reveal the controls. Drag, steer or boost to take over. Tap **Auto** again to keep automatic flight off. Reduced motion disables the tour. Flying into a planet opens its orbit just like tapping the planet.
+
+Open the renderer inspector with **I** to see the largest visible material map separately from the render resolution. Flight and orbit start with a small material and refine it up to 2048 × 1024 using a worker. The renderer blends the terrain, clouds, shadows, lights and companion together. Data Saver keeps the small map.

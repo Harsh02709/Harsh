@@ -1,0 +1,109 @@
+.scope,.scope canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.scope{z-index:-1}
+.scope.observing{z-index:0;touch-action:none;pointer-events:auto;cursor:grab}
+.scope.observing:active{cursor:grabbing}
+.scenic .field-notes{display:none}
+.scenic .scenic-switch,.scenic .return-space,.watch{z-index:2}
+.watch,.shots{position:absolute;left:var(--gutter);color:#f8f9fc;z-index:2}
+.shots{display:flex;gap:3px;align-items:center}
+.shots{bottom:var(--bottom);left:50%;transform:translateX(-50%)}
+.scenic .scenic-switch{top:max(12svh,90px)}
+.scenic :is(.shots) button,.scenic .scenic-switch{
+  background:linear-gradient(165deg,#34445a99,#08101bc9 61%,#0e1a2cee);
+  box-shadow:inset 0 1px 0 #ffffff32,0 2px 0 #040814ad,0 6px 16px #03050b35;
+  border:1px solid #e4f0ff38;border-radius:10px;backdrop-filter:blur(13px);
+  transition:transform .19s,box-shadow .17s,background .2s
+}
+.scenic :is(.shots) button:active,.scenic .scenic-switch:active{
+  box-shadow:inset 0 3px 8px #03091899,0 0 13px #aaccff33
+}
+.scenic :is(.shots) button{min-width:44px;min-height:44px;gap:6px}
+.scenic :is(.shots,.catalogue) svg{width:18px;height:18px}
+.shots span{font-size:.82rem;padding:0 9px 0 1px}
+.shots .camera-shot{padding-left:9px}
+.watch{width:min(375px,45vw);bottom:calc(var(--bottom) + 66px);filter:drop-shadow(0 2px 7px #000)}
+.watch .catalogue{display:flex;min-height:40px;font:500 .76rem var(--mono);letter-spacing:.07em;text-transform:uppercase;color:#ffd2b1;gap:8px}
+.watch .catalogue span{color:#e8f2ff;margin-left:5px}
+.watch h2,.sky-list h2{font-size:clamp(1.55rem,2.3vw,2.3rem);line-height:1.12;letter-spacing:-.045em;text-shadow:0 2px 0 #28384a,0 4px 15px #000}
+.watch p,.sky-list p{font-size:.88rem;line-height:1.5;color:#deedff;margin:6px 0 12px}
+.scenic .scope:after{content:'';pointer-events:none;position:absolute;inset:0;background:linear-gradient(#0208196b,transparent 18%,transparent 64%,#030815a8 87%,#02060ecf)}
+.scenic:has(.shots[data-quiet=true]) :is(.scenic-switch,.watch,.camera-shot,.return-space,.scope:after),
+.land-mode:has(.shots[data-quiet=true]) :is(header,.sound){display:none}
+.scenic:has(.shots[data-quiet=true]) .scope:after{display:none}
+.scenic .shots[data-quiet=true]{bottom:14px;left:auto;right:var(--gutter);transform:none;opacity:.55}
+.sky-list button em{display:block;font-size:.75rem;font-style:normal;font-weight:400;line-height:1.38;color:#beccdc;margin-top:4px}
+.sky-list button span{text-align:left;padding-block:10px}
+.sky-list button svg{width:19px;height:19px}
+dialog.sky-list{width:min(375px,92vw);border-radius:16px;background:#080e18;max-height:84dvh;overflow-y:auto;overscroll-behavior:contain}
+.sky-list>div{padding:15px 22px}
+.log-title{display:flex;align-items:center;justify-content:space-between}
+.sky-list>div>button{font-size:.96rem;display:flex;width:100%;justify-content:flex-start;gap:16px;border-top:1px solid #ffffff1f;min-height:49px}
+.sky-list small{font:400 .73rem var(--mono);color:#b4c5d8}
+.sky-list [aria-current=true]{color:#ffb882}
+.sky-list button>svg{margin-left:auto}
+.sky-list>div>button svg{color:#97e5ca}
+@media(hover:hover){:is(.watch,.sky-list) button:hover{background:#e4f0ff14;color:#ffbf91}}
+@media(max-width:760px){
+ .scenic .scenic-switch{top:max(70px,calc(env(safe-area-inset-top) + 60px));min-height:44px;font-size:.8rem}
+ .watch{width:calc(100% - var(--gutter)*2);bottom:calc(var(--bottom) + 57px);display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px}
+ .watch .catalogue{grid-column:2;grid-row:1;font-size:.64rem;gap:6px;min-height:37px}
+ .sighting{grid-column:1;grid-row:1}
+
+ .watch p{display:none}
+ .shots{left:calc(var(--gutter) + 55px);transform:none}
+ .shots .camera-shot{padding-left:0}
+ .shots span{display:none}
+ .scenic .return-space{font-size:.8rem;padding-inline:12px}
+}
+@media(max-width:360px){
+ .scenic .scenic-switch{padding:0 7px;gap:5px}
+ .scenic .return-space{padding-inline:9px}
+ .scenic .return-space svg{display:none}
+ .watch .catalogue span{display:none}
+}
+@media(max-height:615px){
+ .scenic .scenic-switch{top:60px}
+ .watch p{display:none}
+ .watch h2{font-size:1.16rem}
+}
+@media(orientation:landscape) and (max-height:510px){
+ .scenic .scenic-switch{top:max(52px,calc(env(safe-area-inset-top) + 46px))}
+ .watch{bottom:calc(var(--bottom) + 49px);width:min(51vw,295px);display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px}
+ .sighting{grid-area:1/1}
+ .watch h2{font-size:1.06rem}
+ .watch .catalogue{grid-area:1/2;font-size:.64rem;min-height:38px}
+ .shots{left:calc(var(--gutter) + 61px);transform:none}
+}
+@media(prefers-reduced-motion:reduce){dialog.sky-list[open]{animation:none}.scenic button{transition:none!important;transform:none!important}}
+@media(min-width:701px) and (max-width:760px){
+ .scenic .shots{left:50%;transform:translateX(-50%)}
+}
+.no-traveller .ground-guide{display:none}
+.survey-pad{position:absolute;right:var(--gutter);bottom:calc(var(--bottom) + 73px);display:grid;grid-template-columns:94px 44px;align-items:center;gap:7px 10px;color:#e8eef5;z-index:2}
+.survey-pad>span{white-space:nowrap;display:flex;align-items:center;gap:5px;grid-column:1/-1;font:500 .67rem var(--mono);text-shadow:0 1px 4px #000}
+.survey-pad>span svg{color:#ffc98e}
+.survey-stick,.elevation button{border:1px solid #e1eeff70;background:#091325b3;touch-action:none;user-select:none;box-shadow:0 4px 12px #0004}
+.survey-stick{height:94px;border-radius:50%;cursor:grab;display:grid;place-items:center;box-shadow:inset 0 0 0 6px #c5eaff14}
+.survey-stick i{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#fff,#9faec6)}
+.survey-stick.held i{background:#ffc58a}
+.elevation{display:grid;gap:4px}
+.elevation button{border-radius:12px}
+.elevation button:active{background:#965326}
+@media(max-width:760px){.survey-pad{bottom:calc(var(--bottom) + 172px)}.survey-pad>span span{display:none}}
+@media(max-height:510px){.survey-pad{bottom:calc(var(--bottom) + 54px)}.survey-pad>span{display:none}}
+
+/* Step between sightings without putting a transport bar over the sky. */
+.sighting{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:5px;min-width:0;margin-left:-10px}
+.sighting h2{margin:0;min-width:0;overflow-wrap:anywhere;text-wrap:balance;text-align:center}
+.sighting button{width:44px;min-height:44px;border-radius:50%;color:#ffdcbd}
+.sighting button:active{background:#121d30bd}
+.sighting svg{width:22px;height:22px}
+@media(max-width:760px),(max-height:510px){
+ .watch .catalogue{min-height:44px}
+ .sighting{gap:0}
+ .sighting h2{font-size:clamp(1rem,4.7vw,1.4rem)}
+ .watch .catalogue span{display:none}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .scenic:has(.survey-pad) .watch{max-width:calc(100% - 210px)}
+}

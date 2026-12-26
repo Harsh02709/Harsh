@@ -1,0 +1,27 @@
+{
+  "name": "harsh-orbit",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --experimental-sqlite --test tests/*.test.js",
+    "verify": "npm test && npm run build",
+    "expedition": "blender -b --factory-startup --python-exit-code 1 -P art/expedition.py",
+    "model": "blender -b --factory-startup --python art/traveller.py",
+    "engine": "node tools/compile.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "5.2.8",
+    "lucide-react": "0.525.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^7.3.1"
+  },
+  "engines": {"node": ">=22.12"}
+}
