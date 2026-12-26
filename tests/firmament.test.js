@@ -13,17 +13,27 @@ test('flight ray projection is invertible through turns and pitch extrema',()=>{
   }
 })
 
-import {flyby} from '../src/flyby.js'
-test('guided flyby starts on pose, clears the entire ring system and stops',()=>{
+import {flyby,firstContact,nextDestination} from '../src/flyby.js'
+import {neighbourhood,sightlines} from '../src/flight.js'
+import {swipeYaw} from '../src/pilot.js'
+import {initEngine} from '../src/worlds.js'
+import {readFileSync} from 'node:fs'
+test('a guided leg starts on pose, clears the rings and completes one full orbit',()=>{
   const pose={x:-30,y:5,z:125,yaw:14,pitch:-.5}
   const path=flyby(pose,{centre:[123,-90,630],radius:130})
   for(const k in pose)assert.ok(Math.abs(path(0)[k]-pose[k])<.000001)
-  for(let i=0;i<1800;i++){
+  for(let i=0;i<2500;i++){
     const a=path(i/100)
     assert.ok(Math.hypot(a.x-123,a.y+90,a.z-630)>=130*2.33)
     assert.ok(Number.isFinite(a.yaw+a.pitch+a.bank))
   }
-  assert.ok(path(18).done)
+  assert.ok(!path(0).orbiting&&path(8).orbiting&&path(18).orbiting)
+  const end=path(30)
+  assert.ok(end.done&&!end.orbiting)
+  const start=path(3.5)
+  assert.ok(start.orbiting)
+  assert.ok(Math.abs(end.yaw-start.yaw-Math.PI*2)<.03)
+  assert.ok(Math.abs(end.bank)<1e-12)
 })
 
 test('a stable bearing resolves once and turning or resizing invalidates the cached projection',()=>{
@@ -37,4 +47,60 @@ test('a stable bearing resolves once and turning or resizing invalidates the cac
   assert.equal(choose('north',230),'direct')
   assert.equal(choose('north',420),'resolve')
   assert.equal(choose('portrait',600),'direct')
+})
+
+
+test('horizontal swipes turn in the same direction as the stick, including across north',()=>{
+  assert.equal(swipeYaw(0,50),.2)
+  assert.equal(swipeYaw(0,-50),-.2)
+  assert.equal(swipeYaw(swipeYaw(6.26,50),-50),6.26)
+})
+
+test('contact uses the first physical hit even for reverse flight or a skipped frame',()=>{
+  const left=[-40,0,0,5,2],right=[25,0,0,8,12]
+  const point=(x,y=0)=>({x,y,z:0})
+  assert.equal(firstContact(point(-90),point(90),[right,left]),left)
+  assert.equal(firstContact(point(90),point(-90),[left,right]),right)
+  assert.equal(firstContact(point(40,9),point(25,9),[right]),right)
+  assert.equal(firstContact(point(40,10),point(25,10),[right]),null)
+  assert.equal(firstContact(point(34),point(36),[right]),null)
+  assert.equal(firstContact(point(26),point(26),[right]),null)
+})
+
+test('continuous Auto transfers keep their pose, avoid neighbouring bodies and move to other worlds',()=>{
+  for(const portrait of [false,true]){
+    let pose={x:0,y:0,z:54,yaw:0,pitch:0}
+    const recent=[]
+    for(let leg=0;leg<24;leg++){
+      const cluster=neighbourhood(...[pose.x,pose.y,pose.z].map(v=>Math.round(v/680)),2,portrait)
+      const target=nextDestination(pose,cluster,recent)
+      assert.ok(target)
+      if(!leg)assert.equal(target.id,2)
+      assert.ok(!recent.includes(target.id))
+      recent.push(target.id)
+      if(recent.length>10)recent.shift()
+      const path=flyby(pose,target)
+      for(const k of ['x','y','z','yaw','pitch'])assert.ok(Math.abs(path(0)[k]-pose[k])<1e-6)
+      for(let t=0;t<30;t+=.25){
+        const next=path(t)
+        assert.equal(firstContact(pose,next,cluster),null)
+        pose=next
+        if(pose.done)break
+      }
+      assert.ok(pose.done)
+    }
+  }
+})
+
+test('loading the native engine mid-flight cannot reseed the scene',async()=>{
+  const before=neighbourhood(2,-5,6,2,true)
+  await initEngine(readFileSync('public/sky.wasm'))
+  assert.deepEqual(neighbourhood(2,-5,6,2,true),before)
+})
+
+test('an off-axis projected disc cannot replace the subject of an Auto orbit',()=>{
+  const near={id:4,x:-180,y:285,r:255,d:230}
+  const subject={id:2,x:190,y:285,r:126,d:370}
+  assert.equal(sightlines([near,subject],400,subject)[0].id,2)
+  assert.equal(sightlines([near,subject],400)[0].id,4)
 })

@@ -116,3 +116,7 @@
  .flight-tools{max-height:calc(100svh - 122px)}
 }
 @media(prefers-reduced-motion:reduce){.flight .flyby{display:none}}
+
+/* Retain the landing decision even when the rest of the cockpit fades. */
+.shell.quiet .flight .target.auto-land{opacity:1;pointer-events:auto}
+.shell.quiet .flight .auto-land .overline{visibility:hidden}

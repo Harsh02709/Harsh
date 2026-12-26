@@ -82,7 +82,7 @@ function Header({go,open,view,changeArt,scene,busy,visible,toggleMoth,last}){
 function soundtrack(state){
  toggle(state)
 }
-// Play the original ascent only on entry from the film homepage. Bookmarks
+// Play the ascent only on entry from the film homepage. Bookmarks
 // and the back button should open free flight without replaying it.
 const launching=location.hash==='#launch/2'
 if(launching)history.replaceState(null,'','#fly/2')
@@ -156,18 +156,18 @@ function App(){
    else if(next==='land'&&!art){
      import('./Landing').catch(()=>{})
      const photo=new Image()
-     photo.src=landingImage(world,view)
+     photo.src=landingImage(selectWorld(destination),view)
    }
    if(kind==='warp')prepareLens()
    if(kind==='land')prepareClouds()
    setPage(null)
    setTrip({kind,next,target,world:selectWorld(destination),started:performance.now()})
    if(kind!=='approach')cue(kind==='land'?'entry':'jump')
-   if(kind==='launch')cue('step')
+   if(kind==='launch'){cue('step');arrive(next,destination)}
    const ms=durations[kind]
    clock.current=[
      setTimeout(()=>{if(kind==='warp')cue('portal')},410),
-     setTimeout(()=>arrive(next,destination),ms*(kind==='land'?.51:kind==='approach'?.61:.59)),
+     ...(kind==='launch'?[]:[setTimeout(()=>arrive(next,destination),ms*(kind==='land'?.51:kind==='approach'?.61:.59))]),
      setTimeout(stop,ms)
    ]
  }
@@ -216,9 +216,10 @@ function App(){
      visible={visible} last={visited.length&&last!==id?last:null} toggleMoth={()=>{save('traveller',!visible);setVisible(!visible)}}/>}
    {scene==='classic'&&<Classic open={open} explore={()=>travel('launch',2)}/>}
    <SceneBoundary key={scene+'/'+id} back={()=>go('classic',2)}>
-   <Suspense fallback={<div className="loading">Loading orbit…</div>}>
+   <Suspense fallback={trip?.kind==='launch'?<div className="launch-ridge"/>:<div className="loading">Loading orbit…</div>}>
     {(scene==='space'||scene==='fly'||scene==='rings')&&<Explorer rings={scene==='rings'} flying={scene==='fly'} jump={wormhole} busy={!!trip} key={world.id}
-      world={world} art={art} go={go} approach={(i,p)=>travel('approach',i,p)} landing={trip?.kind==='land'} land={()=>travel('land',id)} showMap={()=>open('map')}/>}
+      launch={trip?.kind==='launch'?{started:trip.started,duration:durations.launch}:null}
+      world={world} art={art} go={go} approach={(i,p)=>travel('approach',i,p)} landing={trip?.kind==='land'} land={(destination=id)=>travel('land',destination)} showMap={()=>open('map')}/>}
    </Suspense>
    {scene==='land'&&<Suspense fallback={<div className="loading">Preparing the surface…</div>}><Surface key={world.id} view={view} busy={!!trip} world={world} art={art} go={go} visitCount={visited.length} open={open}/></Suspense>}
    </SceneBoundary>

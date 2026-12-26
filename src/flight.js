@@ -1,5 +1,6 @@
 import {exposure,horizon,insertion} from './capture.js'
-import {attachStick,propulsion,swipePitch} from './pilot.js'
+import {firstContact,flyby,nextDestination} from './flyby.js'
+import {attachStick,propulsion,swipePitch,swipeYaw} from './pilot.js'
 import {motionAudio} from './audio.js'
 import {recordFrame} from './instruments.js'
 import {governor,softwareGL} from './quality.js'
@@ -8,6 +9,14 @@ import {worlds,rng,engine,clamp,smooth,fiction,firstFiction} from './worlds.js'
 import {flightAssets} from './flightAssets.js'
 const tau=2*Math.PI
 const sectorSize=680
+// Match sky.cpp while the engine is loading, including unsigned sector IDs.
+// Otherwise the first rebuild can replace the entire procedural star system.
+function mix(x){
+  x=Math.imul(x^(x>>>16),0x7feb352d)
+  x=Math.imul(x^(x>>>15),0x846ca68b)
+  return x^(x>>>16)
+}
+export const sectorKey=(i,j,k)=>(engine?.sector(i,j,k)??mix(mix(i)^mix(j+167)^mix(k+19509)))>>>0
 
 // An initial conjunction gives the pilot an immediately recognisable landmark.
 // Beyond it, jittered sectors are stable in all directions, including behind you.
@@ -25,7 +34,7 @@ export function neighbourhood(X,Y,Z,start,compact=false){
   ]
   for(let i=X-3;i<=X+3;i++)for(let j=Y-3;j<=Y+3;j++)for(let k=Z-3;k<=Z+3;k++){
     if(!i&&!j&&(k===0||k===1))continue
-    const key=engine?.sector(i,j,k)??((i*73856093^j*19349663^k*83492791)>>>0)
+    const key=sectorKey(i,j,k)
     const r=rng(key)
     if(r()<.60)continue
     const id=firstFiction+((key>>>0)%fiction.length)
@@ -50,9 +59,11 @@ export function projectedRadius(radius,depth,focus){
 // Screen-space reservations include the rings, atmosphere and the
 // additional safety margin of nearby spheres. Use the same selection
 // for rendering, picking, route selection and labels.
-export function sightlines(input,focus){
+export function sightlines(input,focus,tracked=null){
   const visible=[]
-  for(const p of input.sort((a,b)=>a.d-b.d||a.id-b.id)){
+  // During a cleared orbit, an off-axis neighbour can have less projected
+  // depth without being closer. Reserve the orbit subject's silhouette first.
+  for(const p of input.sort((a,b)=>Number(b===tracked)-Number(a===tracked)||a.d-b.d||a.id-b.id)){
     const bound=p.r*(1.23+.26*Math.min(1,(p.r/focus)**2))
     let margin=Infinity
     for(const q of visible){
@@ -92,7 +103,42 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   let lift=0,rudder=0,lastTarget=null
   let capture,drag,found=[],target=start,joystick=[0,0],ux=0,uy=0,uz=0,bank=0,turn=0,manual=false
   let lastSector='',cluster=[],ended=false,view,assets
-  const captureOrbit=e=>{capture=e.detail}
+  let resizePending=true,entering=false,compact
+  const guide=steering.current
+  let launch=guide.launch,revealAt
+  const recent=[]
+  let destination,orbit=null
+  function setOrbit(id){
+    if(id===orbit)return
+    orbit=id;guide.setOrbit(id)
+  }
+  function beginLeg(pose,preferred){
+    destination=nextDestination(pose,cluster,recent,preferred)
+    if(!destination)return false
+    recent.push(destination.id)
+    if(recent.length>10)recent.shift()
+    guide.path=flyby(pose,destination)
+    guide.elapsed=0
+    assets?.load(destination.id,192)
+    return true
+  }
+  guide.startAuto=()=>{
+    if(guide.path||entering||capture||!guide.pose||drag||guide.boost||keys.size||stick.classList.contains('held'))return
+    recent.length=0
+    if(beginLeg(guide.pose,found.find(p=>p.id===target))){
+      manual=true
+      forward=side=lift=rudder=turn=0
+      guide.track(true)
+    }
+  }
+  guide.stopAuto=takeOver
+  function enter(body){
+    if(entering||capture)return
+    entering=true
+    takeOver();blur()
+    navigate(body.id,body)
+  }
+  const captureOrbit=e=>{capture=e.detail;entering=!!capture}
   canvas.addEventListener('capture-orbit',captureOrbit)
   const sky=new Image(),atlas=new Image()
   sky.src='./cinema/cosmos.webp'
@@ -100,14 +146,21 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   const ready=v=>{
     if(ended){v?.dispose();return}
     view=v;assets=flightAssets(art,view,w<700)
-    resize();assets.load(start,focus*.38*Math.max(1,pixel))
+    resizePending=true
+    if(focus)assets.load(start,focus*.38*Math.max(1,pixel))
   }
   function resize(){
+    resizePending=false
     const box=canvas.getBoundingClientRect()
     if(w&&(w!==box.width||h!==box.height))blur()
     w=box.width;h=box.height;pixel=Math.min(devicePixelRatio,1.6,2080/Math.max(w,h))*quality
     if(!w||!h)return
-    canvas.width=w*pixel;canvas.height=h*pixel;ctx.setTransform(pixel,0,0,pixel,0,0)
+    // Rotating the device changes the projection, never the orbit centre.
+    compact??=w<h
+    const width=Math.floor(w*pixel),height=Math.floor(h*pixel)
+    if(canvas.width!==width)canvas.width=width
+    if(canvas.height!==height)canvas.height=height
+    ctx.setTransform(pixel,0,0,pixel,0,0)
     focus=Math.min(w*1.08,h*.99)
     lastSector=''
     view?.resize(w,h,pixel,focus)
@@ -119,8 +172,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   const offset=x=>((x+450)%900+900)%900-450
   // A full key press or pointer tap can fall between two rendered frames.
   function takeOver(){
-    const guide=steering.current
-    if(guide.path){guide.path=null;guide.track(false)}
+    if(guide.path){guide.path=null;guide.track(false);setOrbit(null)}
   }
   const keydown=e=>{
     if(document.querySelector('dialog[open],.transit,.flight-options[aria-expanded=true],header [aria-expanded=true]')||e.target.closest('input,textarea,select,.engine-panel'))return
@@ -138,25 +190,24 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   }
   canvas.onpointerdown=e=>{
     if(drag||e.button!==0){if(drag)drag.d=Infinity;return}
-    takeOver()
     const wakeOnly=!!canvas.closest('.quiet')||!!document.querySelector('.flight-options[aria-expanded=true]')
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,d:wakeOnly?Infinity:0};canvas.setPointerCapture(e.pointerId)
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,d:0,wakeOnly};canvas.setPointerCapture(e.pointerId)
   }
   canvas.onpointermove=e=>{
     if(!drag||drag.id!==e.pointerId)return
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y
     if(!drag.d&&Math.hypot(dx,dy)<5)return
-    manual=true
-    yaw-=dx*.004;pitch=swipePitch(pitch,dy)
-    turn=clamp(turn-dx*.026,-1,1)
+    takeOver();manual=true
+    yaw=swipeYaw(yaw,dx);pitch=swipePitch(pitch,dy)
+    turn=clamp(turn+dx*.026,-1,1)
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,d:drag.d+Math.hypot(dx,dy)}
   }
   canvas.onpointerup=e=>{
     if(drag?.id!==e.pointerId)return
-    if(drag.d<8&&!stick.classList.contains("held")&&!steering.current.boost){
+    if(!drag.wakeOnly&&!drag.d&&!stick.classList.contains("held")&&!steering.current.boost){
       const bounds=canvas.getBoundingClientRect()
       const hit=found.find(p=>p.fade>.1&&Math.hypot(p.x-e.clientX+bounds.left,p.y-e.clientY+bounds.top)<Math.max(23,p.r+6))
-      if(hit)navigate(hit.id,hit)
+      if(hit)enter(hit)
     }
     drag=null
   }
@@ -166,17 +217,30 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   function draw(ms){
     raf=requestAnimationFrame(draw)
     if(ms-old<15)return
-    if(document.hidden||w<1||h<1||document.querySelector('dialog[open],.flight-options[aria-expanded=true],header [aria-expanded=true]')){blur();old=0;return}
+    if(document.hidden||document.querySelector('dialog[open],.flight-options[aria-expanded=true],header [aria-expanded=true]')){blur();old=0;return}
     const nextQuality=adapt(old?ms-old:0)
-    if(quality!==nextQuality){quality=nextQuality;resize()}
+    if(resizePending||quality!==nextQuality){quality=nextQuality;resize()}
+    if(w<1||h<1){old=0;return}
     const dt=old?Math.min(.09,(ms-old)*.001):.016;old=ms
 
     // Keep drawing under the fading wormhole. Resizing clears both canvases,
     // and the worker can return the first detailed body during that fade.
-    const paused=!!document.querySelector('.transit')
+    const paused=entering||!!document.querySelector('.transit')
     if(paused)blur()
     else time+=dt
+    // Pull the live camera back from Earth's limb. The last launch frame
+    // and the first interactive frame use this same camera and materials.
+    if(launch){
+      const t=paused?clamp((ms-launch.started)/launch.duration,0,1):1
+      const near=1-smooth(clamp((t-.26)/.74,0,1))
+      ux=near*(compact?16:78)*.64
+      uy=near*(compact?84:41)*.64
+      uz=near*408*.64
+      yaw=-near*.25;pitch=near*.40
+      if(!paused){launch=null;guide.ridge=null}
+    }
     const boost=keys.has('ShiftLeft')||keys.has('ShiftRight')||steering.current.boost
+    if(boost)manual=true
     const [throttle,strafe,climb]=propulsion(
       clamp(input('KeyW','KeyS')+joystick[1],-1,1),input('KeyD','KeyA'),input('Space','KeyC'),boost,!!steering.current.boost)
     forward=approach(forward,throttle,dt)
@@ -186,10 +250,10 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     const rotate=clamp(input('ArrowRight','ArrowLeft')+rudder,-1,1)
     yaw+=dt*1.36*rotate
     pitch=clamp(pitch+dt*1.36*input('ArrowUp','ArrowDown'),-1.48,1.48)
-    const guide=steering.current
+    const previous=guide.pose
     let pathSpeed=0,pathBank=0
     if(guide.path){
-      if(keys.size||drag||stick.classList.contains('held')||boost||paused){
+      if(keys.size||stick.classList.contains('held')||boost||paused){
         takeOver()
       }else{
         manual=true
@@ -199,7 +263,8 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
         ux=pose.x;uy=pose.y;uz=pose.z
         yaw=pose.yaw;pitch=pose.pitch;pathBank=pose.bank
         forward=side=lift=rudder=0
-        if(pose.done){guide.path=null;guide.track(false)}
+        setOrbit(pose.orbiting?destination.id:null)
+        if(pose.done&&!beginLeg(pose))takeOver()
       }
     }
     const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch)
@@ -249,7 +314,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     const X=Math.round(ux/sectorSize),Y=Math.round(uy/sectorSize),Z=Math.round(uz/sectorSize)
     const key=[X,Y,Z].join()
     if(lastSector!==key){
-      lastSector=key;cluster=neighbourhood(X,Y,Z,start,w<h)
+      lastSector=key;cluster=neighbourhood(X,Y,Z,start,compact)
     }
     found=[];let best=Infinity
     const bob=reduced.matches?0:Math.sin(time*.44)*1.6
@@ -262,7 +327,8 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
         phase:(Math.atan2(a-ux,c-uz)-Math.atan2(a,c))/tau,
         elevation:Math.atan2(b-uy,Math.hypot(a-ux,c-uz))-Math.atan2(b,Math.hypot(a,c))})
     }
-    found=sightlines(found,focus)
+    const subject=orbit==null?null:found.find(p=>p.id===orbit&&p.centre.every((v,i)=>v===destination.centre[i]))
+    found=sightlines(found,focus,subject)
     if(capture){
       const {target:chosen,start,duration}=capture
       capture.limb??=horizon(chosen.id)
@@ -290,6 +356,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
       const rank=Math.hypot(x-w/2,y-h/2)/focus+.00036*d
       if(rank<best){best=rank;target=id}
     }
+    if(subject)target=orbit
     let high=0
     for(const p of found){
       if(p.x<-p.r*1.2||p.y<-p.r*1.2||p.x>w+p.r*1.2||p.y>h+p.r*1.2)continue
@@ -324,6 +391,17 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     // Rotate the world-space key into the camera frame once for all materials.
     const forwardSun=-.87*sy-.29*cy
     view?.draw(found,w,h,focus,reduced.matches?0:time,[-.87*cy+.29*sy,.47*cp-forwardSun*sp,-forwardSun*cp-.47*sp])
+    if(launch&&guide.ridge){
+      // Do not expose empty WebGL buffers or a low-res enlargement while
+      // shaders compile. The atlas can take over if maps are running late.
+      const t=clamp((ms-launch.started)/launch.duration,0,1)
+      const earth=found.find(p=>p.id===start)
+      if(earth&&(earth.gpu||assets?.tile(start)||(t>.57&&atlas.naturalWidth)))revealAt??=Math.max(t,.34)
+      if(revealAt!=null){
+        const fade=smooth(clamp((t-revealAt)/clamp(.97-revealAt,.01,.32),0,1))
+        guide.ridge.style.opacity=String(1-fade)
+      }
+    }
     if(capture?.ready&&capture.gate&&!capture.gate.plate){
       capture.gate.plate=exposure(canvas,view?layer:null)
     }
@@ -360,8 +438,16 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     if(target!==lastTarget||!(frame++%5)){
       lastTarget=target;flyHUD(target,Math.round(velocity))
     }
-    const close=found.find(p=>p.fade>.1&&p.d<p.radius*1.23&&Math.hypot(p.x-w/2,p.y-h/2)<focus*.82)
-    if(close&&forward>29&&throttle>0&&!paused)navigate(close.id,close)
+    if(previous&&!paused&&!capture&&!entering&&!guide.path){
+      const hit=firstContact(previous,guide.pose,cluster)
+      if(hit){
+        const [a,b,c,radius,id]=hit
+        // Off-axis and reverse contacts have no projected marker. Supply
+        // a centred capture so the same orbit transition still runs.
+        enter(found.find(p=>p.id===id&&p.centre[0]===a&&p.centre[1]===b&&p.centre[2]===c)
+          ??{id,x:w*.5,y:h*.5,r:focus,radius,centre:[a,b,c]})
+      }
+    }
   }
   function lose(){
     if(ended)return
@@ -371,7 +457,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   }
   layer.hidden=false
   layer.addEventListener('webglcontextlost',lose)
-  const ro=new ResizeObserver(resize);ro.observe(canvas);raf=requestAnimationFrame(draw)
+  const ro=new ResizeObserver(()=>{resizePending=true});ro.observe(canvas);raf=requestAnimationFrame(draw)
   window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',blur);document.addEventListener('visibilitychange',blur)
   return ()=>{
     ended=true

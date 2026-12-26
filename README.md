@@ -91,6 +91,6 @@ See [the implementation notes](ARCHITECTURE.md) for the rendering paths and [the
 
 ### Guided flybys and rendering detail
 
-In Free flight, choose **Auto** to bank around the current target. Tap **Auto** again, drag the sky or use thrust or steering to resume manual control from that point. Guided motion is hidden under reduced motion. Ring flight now has individually tumbling fragments in the gaps between the fine grains.
+Free flight gives you seven seconds at the controls after launch. Leave them idle or tap **Auto** for a continuous tour. Each planet gets a full orbit with a **Land** button. Tap the sky to reveal the controls. Drag, steer or boost to take over. Tap **Auto** again to keep automatic flight off. Reduced motion disables the tour. Flying into a planet opens its orbit just like tapping the planet.
 
 Open the renderer inspector with **I** to see the largest visible material map separately from the render resolution. Flight and orbit start with a small material and refine it up to 2048 × 1024 using a worker. The renderer blends the terrain, clouds, shadows, lights and companion together. Data Saver keeps the small map.

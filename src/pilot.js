@@ -1,3 +1,6 @@
+// Positive yaw points right, just like the stick and ArrowRight.
+export function swipeYaw(yaw,dx){return yaw+dx*.004}
+
 // Screen Y increases downwards. Positive camera pitch looks up.
 export function swipePitch(pitch,dy){
   return Math.max(-1.48,Math.min(1.48,pitch-dy*.004))

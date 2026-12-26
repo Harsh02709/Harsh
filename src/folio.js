@@ -1,4 +1,5 @@
 import './press.js'
+import {atlasURL} from './atlas.js'
 import {person,projects} from './showcase.js'
 import {screening} from './screening.js'
 
@@ -11,6 +12,15 @@ const films=[
   ['bloom','Night Bloom','A flower made of points of light opens over water.']
 ]
 if(explore()){
+  // Get the cover and the low-cost planet fallback moving while React loads.
+  if(/^#(fly|launch)\//.test(location.hash)){
+    if(location.hash==='#launch/2'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const cover=document.createElement('div')
+      cover.style.cssText='min-height:100svh;background:#050b13 url(./field/dawn.webp) 67% 50% / cover'
+      root.append(cover)
+    }
+    for(const src of [atlasURL,'./cinema/cosmos.webp'])new Image().src=src
+  }
   import('./main.jsx')
   addEventListener('hashchange',()=>{if(!explore())location.reload()})
 }else{

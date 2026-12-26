@@ -161,7 +161,11 @@ async function run(url,fallback){
     }
     // Idle controls intentionally disappear. The first tap brings them
     // back without initiating a journey, even if the pilot taps on Earth.
-    await touch.locator('.shell.quiet').waitFor()
+    await touch.locator('.shell.quiet .flyby[aria-pressed=true]').waitFor()
+    const land=touch.locator('.auto-land button')
+    await land.waitFor()
+    assert.equal(await land.textContent(),'Land on Earth')
+    assert.equal(await land.evaluate(el=>getComputedStyle(el.parentElement).opacity),'1')
     await touch.touchscreen.tap(190,320)
     await touch.locator('.shell:not(.quiet) .stick').waitFor()
     assert.equal(await touch.locator('.transit').count(),0)
@@ -180,6 +184,7 @@ async function run(url,fallback){
       +document.querySelector('.pilot').style.getPropertyValue('--thrust')>.5)
     await send('touchEnd')
     await touch.locator('.stick.held').waitFor({state:'detached'})
+    await touch.locator('.flyby[aria-pressed=false]').waitFor()
     await wide(touch)
     const options=touch.getByRole('button',{name:'Flight options'})
     const tools=touch.locator('#flight-tools')

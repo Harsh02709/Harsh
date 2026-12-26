@@ -208,36 +208,30 @@ function descent(ctx,w,h,t,dust,world,relief){
 
 // Ascend through a curved atmosphere. Each scan line samples its own
 // chord on a spherical shell. The planet recedes as the camera climbs.
-function ascent(ctx,w,h,t,map,dust){
-  const rise=progress(t,.04,.81),fade=progress(t,.65,1)
-  ctx.rotate(-.14*(1-rise))
-  const r=Math.max(w,h)*(2.22-1.86*rise)
-  const y=h*(.26-.65*rise)+r
-  ctx.globalAlpha=progress(t,.12,.42)
-  ctx.fillStyle='#02050c';ctx.fillRect(-w,-h,w*2,h*2)
-  for(let i=0;i<dust.length;i+=3){
-    const p=dust[i]
-    ctx.fillStyle='#ebf3ff';ctx.globalAlpha=rise*p.weight*.62
-    ctx.fillRect(Math.sin(p.angle)*w*p.z,Math.cos(p.angle)*h*p.z,1.4,1.4)
+// Backlit ice passes the lens at different depths as the ridge falls
+// away. Earth itself is the live flight mesh, never a second painted disc.
+function ascent(ctx,w,h,t,dust){
+  const lift=progress(t,.09,.83),reach=Math.min(w,h)
+  const flash=progress(t,.18,.43)*(1-progress(t,.43,.72))
+  const x=w*(.044-.29*lift),y=h*(-.17-.145*lift)
+  ctx.save()
+  ctx.globalCompositeOperation='lighter'
+  ctx.globalAlpha=flash*.72
+  bloom(ctx,x,y,reach*.78,[[0,'#fff6da'],[.05,'#ffce90ad'],[.32,'#c5deff32'],[1,'#44689b00']])
+  ctx.translate(x,y);ctx.scale(1,.012)
+  bloom(ctx,0,0,w*.64,[[0,'#fff'],[.13,'#ffcf9b80'],[1,'#f98a4e00']])
+  ctx.restore()
+  const intensity=progress(t,.04,.33)*(1-progress(t,.51,.91))
+  ctx.strokeStyle='#deeeff'
+  for(let i=0;i<dust.length;i+=4){
+    const p=dust[i],depth=(p.z+lift*p.speed)%1
+    const scale=.18+depth*depth*1.15
+    const dx=Math.sin(p.angle)*w*scale,dy=Math.cos(p.angle)*h*scale
+    const trail=.003+.046*flash*depth
+    ctx.globalAlpha=intensity*p.weight*Math.sin(Math.PI*depth)*.66
+    ctx.lineWidth=.6+depth*p.radius
+    ctx.beginPath();ctx.moveTo(dx,dy);ctx.lineTo(dx*(1+trail),dy*(1+trail));ctx.stroke()
   }
-  ctx.globalAlpha=progress(t,.08,.34)*(1-fade)
-  const limb=ctx.createRadialGradient(0,y,r*.94,0,y,r*1.1)
-  for(const [u,c] of [[0,'#0b192e'],[.3,'#448bd9'],[.38,'#cde9ff'],[.4,'#7ec4ff'],[.52,'#226fc967'],[1,'#1b559000']])limb.addColorStop(u,c)
-  ctx.fillStyle=limb;ctx.fillRect(-w,-h,w*2,h*2)
-  if(map.naturalWidth){
-    ctx.save();ctx.beginPath();ctx.arc(0,y,r,0,Math.PI*2);ctx.clip()
-    for(let j=Math.max(-h,Math.floor(y-r));j<Math.min(h,y+r);j+=3){
-      const v=Math.max(-1,Math.min(1,(j-y)/r)),half=r*Math.sqrt(1-v*v)
-      const sy=(.5+Math.asin(v)/Math.PI)*(map.height-4)
-      ctx.drawImage(map,map.width*(.21+t*.06),sy,map.width*.49,4,-half,j,2*half,3.3)
-    }
-    const shade=ctx.createRadialGradient(.19*r,y-.94*r,0,0,y,r*1.46)
-    shade.addColorStop(0,'#bedfff24');shade.addColorStop(.32,'#0d234ba8');shade.addColorStop(.68,'#020611ee');shade.addColorStop(1,'#030914')
-    ctx.fillStyle=shade;ctx.fillRect(-w,-h,w*2,h*2);ctx.restore()
-  }
-  ctx.globalCompositeOperation='screen'
-  bloom(ctx,r*.12,y-.99*r,.23*r,[[0,'#fff4cb'],[.07,'#ffb066a6'],[.33,'#fd82302b'],[1,'#ad681200']])
-  ctx.globalCompositeOperation='source-over'
 }
 
 export function Journey({trip,skip,skipRef}){
@@ -245,17 +239,15 @@ export function Journey({trip,skip,skipRef}){
   const {world,kind,started}=trip,land=kind==='land'
   const duration=durations[kind]
   useEffect(()=>{
-    const destination=new Image()
     const gate={}
     const reset=cameraMove(trip,duration,gate)
     const relief=land?reliefPass(world):null
-    if(kind==='launch'&&!trip.plane)destination.src='./maps/earth.webp'
     if(kind==='warp'||trip.plane)prepareLens()
     const canvas=ref.current,ctx=canvas.getContext('2d')
     const dust=kind==='approach'?null:streams(world.seed,innerWidth<680?680:1380)
     const glow=document.createElement('canvas')
     glow.width=glow.height=innerWidth<680?192:304
-    let raf,w,h,projection,last=0
+    let raf,w,h,projection,last=0,dirty=true
     const resize=()=>{
       const ratio=Math.min(1.4,devicePixelRatio,1880/Math.max(innerWidth,innerHeight))
       w=canvas.width=Math.round(canvas.clientWidth*ratio)
@@ -266,6 +258,7 @@ export function Journey({trip,skip,skipRef}){
       if(t<1)raf=requestAnimationFrame(draw)
       if(now-last<16||document.hidden)return
       last=now
+      if(dirty){resize();dirty=false}
       ctx.setTransform(1,0,0,1,w/2,h/2)
       ctx.globalAlpha=1;ctx.clearRect(-w/2,-h/2,w,h)
       if(kind==='approach'){
@@ -299,7 +292,7 @@ export function Journey({trip,skip,skipRef}){
         bloom(ctx,0,0,reach*.46,[[0,'#fff'],[.11,'#ffd9aba1'],[.36,air+'55'],[1,air+'00']])
         ctx.restore()
       }
-      else if(kind==='launch'&&!trip.plane)ascent(ctx,w,h,t,destination,dust)
+      else if(kind==='launch'&&!trip.plane)ascent(ctx,w,h,t,dust)
       else if(land)descent(ctx,w,h,t,dust,world,relief)
       else{
         if(!projection&&t>.16)projection=cachedCylinder
@@ -308,14 +301,13 @@ export function Journey({trip,skip,skipRef}){
         if(!trip.plane||t>.29)tunnel(ctx,w,h,u,dust,projection,glow)
       }
     }
-    resize()
-    const ro=new ResizeObserver(resize);ro.observe(canvas)
+    const ro=new ResizeObserver(()=>{dirty=true});ro.observe(canvas)
     raf=requestAnimationFrame(draw)
     return ()=>{reset();cancelAnimationFrame(raf);ro.disconnect()}
   },[trip])
   return <div className={'transit '+kind+(trip.plane?' gravity-dive':'')} style={{'--duration':duration+'ms'}}>
     <canvas aria-hidden="true" ref={ref} className="tunnel"/>
-    {kind!=='approach'&&<div className="travelling"><Moth action="fly"/></div>}
+    {kind!=='approach'&&(kind!=='launch'||trip.plane)&&<div className="travelling"><Moth action="fly"/></div>}
     <div className="passage" role="status"><span>{land?'Atmospheric entry':trip.plane?'Event horizon':kind==='approach'?'Capturing orbit':kind==='launch'?'Leaving the ridge':'Wormhole transit'}</span>{world.name}</div>
     <button ref={skipRef} className="skip" onClick={skip}><FastForward size={16}/>Skip</button>
   </div>

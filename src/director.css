@@ -131,3 +131,19 @@
 }
 .engine-panel>small{display:block;line-height:1.55}
 .enroute .flight :is(.pilot,.inspect-trigger){opacity:0;transition:opacity .4s}
+
+/* A single traveller flies from the ridge into the interactive camera. */
+.transit.launch:not(.gravity-dive){background:transparent;animation:none}
+.launch-ridge{position:absolute;inset:0;background:#050b13 url('/field/dawn.webp') 67% 50%/cover;pointer-events:none}
+.lifting .launch-ridge{z-index:-1;animation:clear-ridge var(--duration) cubic-bezier(.44,.02,.36,1) both}
+.shell.enroute .flight.lifting .pilot{animation:climb-out var(--duration) cubic-bezier(.37,0,.25,1) both}
+@keyframes clear-ridge{
+  0%{transform:scale(1)}
+  78%,100%{transform:translate(-5%,14%) scale(1.48)}
+}
+@keyframes climb-out{
+  0%{opacity:0;translate:9vw 30vh;scale:1.6;rotate:-19deg}
+  21%{opacity:1;translate:-3vw 2vh;scale:1.24;rotate:-12deg}
+  54%{opacity:1;translate:-6vw -16vh;scale:.78;rotate:9deg}
+  100%{opacity:1;translate:0 0;scale:1;rotate:0deg}
+}

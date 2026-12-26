@@ -4,14 +4,13 @@ import {Inspector} from './Inspector'
 import {RingFlight} from './RingFlight'
 import {Sky} from './Sky'
 import {survey} from './field'
-import React,{useState,useRef,useEffect} from 'react'
+import React,{useState,useRef,useEffect,useEffectEvent} from 'react'
 import {Eclipse,Leaf,ChevronsUp,Shuffle,Orbit,Plus,Minus,ChevronLeft,ChevronRight,Search,Check,Globe2,Navigation,Ellipsis,Footprints,X,RotateCcw} from 'lucide-react'
 import {worlds,wrap,clamp,fiction,firstFiction} from './worlds'
 import {sphere} from './planet'
 import {position,atlasURL} from './atlas.js'
 import {habitats,fieldNote} from './ecology.js'
 import {flight} from './flight'
-import {flyby} from './flyby.js'
 import {flightAssets} from './flightAssets'
 import {walkerPath,bodies} from './geometry'
 import {Moth} from './Moth'
@@ -109,7 +108,7 @@ export function Globe({world,jump,busy,art,go,land,landing,showMap}){
     {multi&&!fieldNote(world.id)&&<p className="orbit-weather">{survey(world).region} · {survey(world).weather}</p>}
     {fieldNote(world.id)&&<span className="biosignal"><Leaf size={16}/>Life detected · {fieldNote(world.id)[0]}</span>}
     <div className="group">
-      <button className="primary" onClick={land}><Footprints/>Land here</button>
+      <button className="primary" onClick={()=>land()}><Footprints/>Land here</button>
       <button className="ghost" onClick={()=>go('fly',world.id)}><Navigation/>Free flight</button>
     </div>
    </section>
@@ -166,37 +165,39 @@ function FlightOptions({showMap,jump,reset}){
  </div>
 }
 
-export function Flight({world,jump,busy,approach,showMap,art}){
- const canvas=useRef(),stick=useRef(),layer=useRef(),pilot=useRef(),steering=useRef({})
- const [tracking,track]=useState(false)
+export function Flight({world,jump,busy,approach,showMap,art,land,steering,launch}){
+ const canvas=useRef(),stick=useRef(),layer=useRef(),pilot=useRef(),ridge=useRef()
+ // The renderer survives the launch. Its original callback still sees
+ // the launch trip and would silently reject later taps and collisions.
+ const navigate=useEffectEvent(approach)
+ const [tracking,track]=useState(false),[orbit,setOrbit]=useState(null)
  const [info,setInfo]=useState([null,0]),[reset,resetView]=useState(0)
  useEffect(()=>{
-   track(false)
-   steering.current={track,pilot:pilot.current,bank:0,pitch:0,boost:false}
-   return flight(canvas.current,stick.current,approach,
+   track(false);setOrbit(null)
+   steering.current={track,setOrbit,launch,ridge:ridge.current,pilot:pilot.current,bank:0,pitch:0,boost:false}
+   return flight(canvas.current,stick.current,navigate,
      (id,d)=>setInfo(prev=>prev[0]===id&&prev[1]===d?prev:[id,d]),world.id,art,layer.current,steering)
  },[world.id,reset,art])
  const boost=(on,id='key')=>{
    const control=steering.current
    if(id!=null&&control.boostId!=null&&control.boostId!==id)return
-   if(on&&control.path){control.path=null;track(false)}
+   if(on)control.stopAuto?.()
    control.boostId=on?id:null;control.boost=on
  }
- return <main inert={busy} className="scene flight">
-   <canvas className="flight-field" ref={canvas} tabIndex={0} aria-label="Free flight. Drag the sky to turn. Move the stick up or down to fly, left or right to steer. Use WASD to move and arrow keys to turn. Tap any planet to approach it."/>
+ return <main inert={busy} className={'scene flight'+(launch?' lifting':'')} style={launch?{'--duration':launch.duration+'ms'}:undefined}>
+   <canvas className="flight-field" ref={canvas} tabIndex={0} aria-label="Free flight. Swipe in the direction you want to turn. Move the stick up or down to fly, left or right to steer. Use WASD to move and arrow keys to turn. Tap a planet to approach it. Auto circles each planet until you steer or land."/>
    <canvas className="near-field" ref={layer} aria-hidden="true"/>
+   {launch&&<div ref={ridge} className="launch-ridge" aria-hidden="true"/>}
    <div ref={pilot} className="pilot"><div className="wake"/><Moth air={info[0]===2?'#71afff':worlds[info[0]??world.id].sky} action="fly" steering={steering}/></div>
    <span className="reticle"/>
    <Inspector world={world} flying/>
    <div className="flight-actions">
      <FlightOptions showMap={showMap} jump={jump} reset={()=>resetView(n=>n+1)}/>
-     <button className="ghost flyby" title={tracking?'Resume manual flight':'Auto flight around the target'} aria-pressed={tracking} disabled={info[0]==null&&!tracking} onClick={()=>{
+     <button className="ghost flyby" title={tracking?'Resume manual flight':'Tour nearby planets'} aria-pressed={tracking} onClick={()=>{
        const s=steering.current
-       const target=s.targets?.find(p=>p.id===info[0])
-       if(!s.path&&(!target||!s.pose))return
-       s.path=s.path?null:flyby(s.pose,target)
-       s.elapsed=0
-       track(!!s.path)
+       s.manualOnly=!!s.path
+       if(s.path)s.stopAuto()
+       else s.startAuto?.()
      }}><Navigation/>Auto</button>
    </div>
    <div className="flight-guide"><span className="desktop-only">WASD to fly · Shift to boost · </span>Drag to turn · Tap a planet</div>
@@ -209,7 +210,10 @@ export function Flight({world,jump,busy,approach,showMap,art}){
        <ChevronsUp size={19}/><span>{info[1]>150?info[1]+' km/s':'Boost'}</span>
      </button>
    </div>
-   {info[0]!=null&&<div className="target">
+   {orbit!=null?<div key={orbit} className="target auto-land">
+     <span className="overline">In orbit</span>
+     <button className="primary" onClick={()=>land(orbit)}><Footprints/>Land on {worlds[orbit].name}</button>
+   </div>:info[0]!=null&&<div className="target">
      <span className="overline">In sight</span>
      <button className="primary" onClick={()=>approach(info[0],steering.current.targets?.find(p=>p.id===info[0]))}><Globe2/>Orbit {worlds[info[0]].name}</button>
    </div>}
@@ -218,27 +222,39 @@ export function Flight({world,jump,busy,approach,showMap,art}){
 
 // Keep one lazy boundary so flight to orbit doesn't flash a loading screen.
 export function Explorer({flying,rings,...props}){
+  const steering=useRef({})
   useEffect(()=>{
-    if(!flying&&!rings)return
+    if(props.busy||(!flying&&!rings))return
     const shell=document.querySelector('.shell'),held=new Set()
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    const motion=matchMedia('(prefers-reduced-motion: reduce)')
     let timer
     const wake=e=>{
       if(e?.type==='pointerdown')held.add(e.pointerId)
       if(e?.type==='pointerup'||e?.type==='pointercancel')held.delete(e.pointerId)
-      if(e?.type==='blur')held.clear()
+      if(e?.type==='blur'||e?.type==='visibilitychange')held.clear()
       shell.classList.remove('quiet')
       clearTimeout(timer)
+      if(document.hidden||motion.matches)return
       timer=setTimeout(()=>{
-        if(!held.size&&!shell.querySelector(':focus-visible,[aria-expanded=true],dialog[open],.transit'))shell.classList.add('quiet')
-        else wake()
-      },5400)
+        if(held.size||shell.querySelector(':focus-visible,[aria-expanded=true],dialog[open],.transit,.engine-panel'))return wake()
+        const s=steering.current
+        if(flying&&!s.manualOnly&&!s.path)s.startAuto?.()
+        shell.classList.add('quiet')
+      },flying?7000:5400)
     }
-    const events=['pointermove','pointerdown','pointerup','pointercancel','keydown','focusin','blur']
+    const events=['pointermove','pointerdown','pointerup','pointercancel','keydown','keyup','focusin','blur']
     wake()
     events.forEach(k=>window.addEventListener(k,wake,{passive:true}))
-    return ()=>{clearTimeout(timer);shell.classList.remove('quiet');events.forEach(k=>window.removeEventListener(k,wake))}
-  },[flying,rings])
+    document.addEventListener('visibilitychange',wake)
+    const preference=()=>{if(motion.matches)steering.current.stopAuto?.();wake()}
+    motion.addEventListener('change',preference)
+    return ()=>{
+      clearTimeout(timer);shell.classList.remove('quiet')
+      events.forEach(k=>window.removeEventListener(k,wake))
+      document.removeEventListener('visibilitychange',wake)
+      motion.removeEventListener('change',preference)
+    }
+  },[flying,rings,props.busy])
   if(rings)return <RingFlight {...props}/>
-  return flying?<Flight {...props}/>:<Globe {...props}/>
+  return flying?<Flight {...props} steering={steering}/>:<Globe {...props}/>
 }

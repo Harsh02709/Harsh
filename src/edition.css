@@ -285,14 +285,6 @@ dialog.work-panel[open]{animation:drawer .34s cubic-bezier(.19,.74,.16,1)}
 @keyframes orbit-settle{from{opacity:.14;translate:4vw 1.5vw;scale:.82}to{opacity:1;translate:0;scale:1}}
 .enroute .landing .planet-wrap{animation:plunge 2s cubic-bezier(.57,0,.89,.65) both}
 .transit.launch,.transit.warp{background:transparent}
-.transit.launch .travelling{animation-name:lift-off}
-@keyframes lift-off{
- 0%,8%{opacity:0;transform:translate(16vw,22vh) scale(1.2)}
- 22%{opacity:1;transform:translate(4vw,6vh) rotate(-28deg) scale(1.42)}
- 48%{transform:translate(-73%,-39%) rotate(-17deg) scale(.9)}
- 77%{opacity:1;transform:translate(-43%,-67%) rotate(7deg) scale(.41)}
- 100%{opacity:0;transform:translate(-50%,3%) scale(.67)}
-}
 @media(max-width:999px){
  .surface .land-title{width:49%}
  .space .orbit-weather{margin:-2px 0 11px;font-size:.9rem}
