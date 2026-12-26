@@ -4,7 +4,7 @@ import {screening} from './screening.js'
 const explore=()=>/^#(world|land|rings|fly|map|projects|lab|classic|about|contact)(\/|$)/.test(location.hash)
 const root=document.getElementById('root')
 const films=[
-  ['moonrise','Moonrise','A copper moth flying above a mountain lake in moonlight.'],
+  ['moonrise','Moonrise','A small blue butterfly crosses the moon above a mountain lake.'],
   ['eclipse','The Crossing','A figure looks out over a sea of clouds under a solar eclipse.'],
   ['town','The Mystic Town','A locked door and an underground passage from my Steam trailer.'],
   ['bloom','Night Bloom','A flower made of points of light opens over water.']

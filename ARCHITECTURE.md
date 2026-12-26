@@ -18,7 +18,7 @@ The project drawer imports `exhibits.js` on demand. Each of the three projects h
 
 ## Rendering paths
 
-The explorer imports the space controls and 3D library on demand. The current Moth uses an offline still for small markers and a live mesh during flight. Software rasterizers share CPU time with planet rendering, so a short WebP cycle replaces the second live renderer there. Reduced motion keeps the still. The surface shares its existing WebGL context with the guide.
+The explorer imports the space controls and 3D library on demand. Moth uses the expedition character rig with pre-rendered fallback poses. The surface shares its existing WebGL context with the traveller.
 
 All eight shape families share a layout from `geometry.js`. On WebGL 2, `system.js` builds meshes for each body, its atmosphere and its rings. In flight the camera projects world positions and angular radii in JavaScript. An orthographic WebGL layer then draws the nearby meshes at those exact screen coordinates. This applies perspective once and keeps picking and the software path aligned. Storm maps are baked by advecting the Jupiter texture through zonal winds and elliptical vortices. The second member of a pair can use a separate satellite or storm map. The software path projects the same materials onto ellipsoids with a silhouette function for irregular bodies. A depth buffer determines where each tilted ring is visible. Dragging vertically updates texture coordinates, while longitudinal spin uses a wrapping offset. The position of paired bodies and ring planes stays fixed during spin.
 
@@ -54,7 +54,7 @@ The offline C++ renderer walks a height field from the camera to the horizon and
 
 ## Moth and exposure
 
-`luna.js` builds four wing surfaces with a shared clock, markings in UV coordinates, two steering-sensitive tails and an articulated silhouette. `Moth.jsx` schedules the transparent flight portrait when in view. In the valley, `lookout.js` adds the same geometry to the platform. The old Blender rigs, summit and star globe remain in the repository as archived work.
+`Moth.jsx` uses `puppet.js` to animate the traveller’s eyes, limbs and orange scarf. `lookout.js` mounts the rig on the landing platform. The wing shader in `luna.js` is used only to produce the small blue butterfly in the homepage film.
 
 `art/horizon.cpp` integrates a procedural disc and a lensed star map with a logarithmic deflection approximation near the critical radius. Exposure compresses hot values. `radiance.js` adds separate time-dependent orbits and thin arcs. This is an artistic approximation of a black hole.
 

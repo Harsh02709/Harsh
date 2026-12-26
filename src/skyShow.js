@@ -236,7 +236,7 @@ export function observatory(canvas,world,site){
       stage.dirty=true
       return true
     },
-    draw(event,t,eye,w,h,dt,mode=0,menu=0){
+    draw(event,t,eye,w,h,dt,mode=0,menu=0,step=0){
       const changed=event!==last||stage.dirty
       stage.dirty=false
       const now=performance.now()
@@ -293,7 +293,7 @@ export function observatory(canvas,world,site){
       platform.visible=eye.travel<.155
       const base=Math.tan((aspect<.85?29:24)*Math.PI/180)
       platform.position.set((aspect<.85?.58:.46)*base*aspect*4.2-(aspect<.85?.041:.38)*menu,4.5-4.2*base*(.36+(aspect<.85?.27:.056)*menu),-4.2)
-      actor?.(t,eye.x,menu,!canvas.closest('.no-traveller'),flash)
+      actor?.(t,eye.x,menu,step,!canvas.closest('.no-traveller'),flash)
       const key=[eye.zoom,eye.x,eye.y,eye.travel,eye.rise,mode,eye.scout,eye.east,eye.forward,eye.lift].map(k=>k.toFixed(4)).join()
       landscape.draw(renderer,camera,t,cw,ph,dpr,changed||key!==previousEye,quality)
       recordFrame(canvas,renderer.info.render)

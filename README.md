@@ -50,7 +50,7 @@ The profiler accepts a build directory and optional routes, for example `node to
 | --- | --- |
 | Résumé | Edit [art/resume.py](art/resume.py) or replace [public/Harsh-Khatri.pdf](public/Harsh-Khatri.pdf). |
 | Contact details, bio, skills and projects | [src/data.js](src/data.js) for the existing contact profile, [src/showcase.js](src/showcase.js) for the current case studies and the About text in [src/Profile.jsx](src/Profile.jsx). The fallback for visitors with JavaScript disabled is in [index.html](index.html). |
-| Flight guide | [src/luna.js](src/luna.js) defines the articulated mesh and wing shader. [src/lookout.js](src/lookout.js) anchors Moth to the terrain. |
+| Flight guide | [src/puppet.js](src/puppet.js) animates the traveller and scarf. [src/lookout.js](src/lookout.js) anchors Moth to the terrain. |
 | Multiverse, landing families and names | [src/worlds.js](src/worlds.js) and [src/geometry.js](src/geometry.js). Keep existing numeric IDs stable so bookmarks survive. |
 | Landing artwork | [art/landforms.cpp](art/landforms.cpp) renders the default landscapes. [src/Landscape.jsx](src/Landscape.jsx) also retains the original Earthrise and Eclipse scenes. |
 | Habitat notes and wildlife | [src/ecology.js](src/ecology.js) and [src/Wildlife.jsx](src/Wildlife.jsx) |
@@ -79,7 +79,7 @@ Compiled assets are checked in. Regular site edits need only Node.js.
 - With g++ and OpenMP installed, run `node tools/vista.mjs` for the title and sky, `node tools/landforms.mjs` for the 12 landing views with depth, and `node tools/landforms.mjs storms` for the two gas maps. The tools read the checked-in source maps and require no network access.
 - Run `node tools/vista.mjs horizon` to render the black hole from [art/horizon.cpp](art/horizon.cpp) with g++ and OpenMP. Run `magick public/cinema/horizon.webp -resize 1360x -quality 89 public/cinema/horizon-medium.webp` for the phone version. Run `node tools/covers.mjs` to regenerate the four original project covers from the local assets.
 - After changing the list of worlds, their textures or their silhouettes, regenerate the miniature atlas with `node tools/atlas.mjs`. Commit the new `public/maps/atlas.webp` alongside the changes. The site uses the checked-in atlas at runtime.
-- `npm run expedition` runs Blender 4.3 to rebuild the archived expedition character and its rendered poses. `npm run model` retains the earlier model generation workflow.
+- `npm run expedition` runs Blender 4.3 to rebuild the expedition character and its rendered poses. `npm run model` retains the earlier model generation workflow.
 
 ## Scope and credits
 

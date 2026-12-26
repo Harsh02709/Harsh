@@ -1,7 +1,7 @@
 import * as T from 'three'
 
 // One pair of segmented forewings, two scalloped hindwings and long, flexible tails.
-// The same surfaces and motion curves fly in the film, the valley and free flight.
+// Source geometry for the butterfly in the Moonrise film. The compositor grades it blue.
 const vertex=`
   varying vec2 st;
   varying float shine;

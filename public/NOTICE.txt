@@ -2,7 +2,7 @@ PORTFOLIO FILMS
 
 Moonrise and its portrait cut use the Solar System Scope / INOVE lunar
 map (CC BY 4.0, credited below), projected and relit in art/moonrise.cpp.
-The landscape, water, Moth model and animation were made for this portfolio.
+The landscape, water, butterfly model and animation were made for this portfolio.
 
 The Crossing combines a generated eclipse landscape and C++ effects by
 this project (art/eclipse.cpp). The novel plate is a generated illustration.

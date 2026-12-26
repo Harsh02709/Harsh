@@ -18,10 +18,6 @@
 .shell .world-name.long-name h1{font-size:clamp(35px,4vw,68px)}
 .shell.home-mode{background:#050b13}
 .shell.home-mode dialog::backdrop{background:radial-gradient(ellipse at 50% 15%,#183040,#050b13 78%)}
-.shell .moth{filter:drop-shadow(0 2px 4px #04040ab3)}
-.shell .flight .pilot{width:clamp(92px,17vmin,200px)}
-.shell .belt-pilot{width:clamp(90px,17vmin,188px)}
-.shell .ground-guide{width:min(23vw,25svh);bottom:17%}
 @media(max-width:760px){
  .shell .surface .land-title{width:63%;bottom:max(110px,17%)}
  .shell .surface .land-title h1{font-size:clamp(35px,11vw,57px)}
@@ -34,13 +30,10 @@
  .shell .helm .logo img{width:36px}
  .shell header.helm{gap:12px}
  .shell .helm .logo{gap:9px;font-size:13px}
- .shell .flight .pilot{top:58%;width:24vw}
 }
 @media(max-height:510px) and (orientation:landscape){
  .shell .surface .land-title{bottom:22%;width:55%}
  .shell .surface .land-title h1{font-size:clamp(28px,8vh,40px);margin:4px 0}
  .shell .world-name h1{font-size:30px}
- .shell .flight .pilot{width:22svh;top:54%}
- .shell .belt-pilot{width:18svh}
  .shell .helm .drawer{max-height:calc(100dvh - 72px)}
 }

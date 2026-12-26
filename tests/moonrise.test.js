@@ -18,7 +18,7 @@ test('Night Bloom reproduces four petal layers, stamens and airborne letters',()
   assert.deepEqual([...layers],[0,1,2,3,-1,-2])
 })
 
-test('Moth has four hinged surfaces and two steering ribbons that loop at eight seconds',()=>{
+test('The Moonrise butterfly has four hinged surfaces and two steering ribbons that loop at eight seconds',()=>{
   const moth=luna(),parts=moth.body.children
   const wings=parts.filter(part=>part.material.isShaderMaterial)
   assert.equal(wings.length,4)

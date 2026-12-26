@@ -112,7 +112,9 @@ int main(int argc,char**argv){
  for(int frame=0;frame<192;frame++){
    if(fread(wing,1,sizeof(wing),frames)!=sizeof(wing))return 3;
    float t=frame*pi/96.f,cs=cos(t),sn=sin(t);
-   float mx=cx-.046f*sn,my=.404f+.046f*cos(t+.35f)+.013f*cos(3*t),width=.332f+.04f*cs;
+   // A small blue butterfly follows the lunar limb, well behind the titles.
+   float mx=cx+.112f*cos(t+.32f),my=.43f+.124f*sn+.028f*sin(t*3),width=.109f+.022f*cs;
+   float roll=.46f*sin(t+.4f),co=cos(roll),si=sin(roll);
    #pragma omp parallel for
    for(int j=0;j<H;j++)for(int i=0;i<W;i++){
      float x=float(i)/W,y=float(j)/H,dx=(x-mx)*W/H,dy=y-my;
@@ -124,8 +126,8 @@ int main(int argc,char**argv){
        c=field[k][i]*(.65f+.27f*wave);
        c=c+RGB{224,139,67}*(exp(-sq((x-.59f)*12.f))*sat(wave*2-.57f)*exp(-d*9.f));
      }
-     float fire=exp(-sqrt(dx*dx+dy*dy)*17.f);
-     c=c+RGB{145,58,8}*fire;
+     float fire=exp(-sqrt(dx*dx+dy*dy)*37.f);
+     c=c+RGB{4,84,185}*fire;
      float haze=noise(x*14+cs*.5f,35*y+sn*.45f)*noise(x*22+sn,50*y);
      c=c+RGB{39,64,71}*(haze*exp(-abs(y-water)*18.f));
      // Scattered moving flecks in three focal planes
@@ -137,10 +139,17 @@ int main(int argc,char**argv){
        float r=sq(xx-a-.5f-.4f*sin(t+q*70))+sq(yy-b-.5f-.4f*cos(t+q*25));
        if(r<.04f)c=c+RGB{255,147,58}*((.14f+.86f*sq(cos(q*128+t)))*(exp(-r*2280.f)+.16f*exp(-r*106.f))*(.43f+fire*2.4f));
      }
-     float sx=(.5f+dx/width)*N,sy=(.5f+dy/width)*N;
-     if(sx>=0&&sy>=0&&sx<N&&sy<N){
-       auto p=wing+(int(sy)*N+int(sx))*4;
-       c=mix(c,{float(p[0]),float(p[1]),float(p[2])},p[3]/255.f);
+     float sx=(.5f+(dx*co-dy*si)/width)*N,sy=(.5f+(dy*co+dx*si)/width)*N;
+     if(sx>=3&&sy>=3&&sx<N-3&&sy<N-3){
+       RGB wingLight={0,0,0};
+       float opacity=0;
+       for(int a=-2;a<=2;a++)for(int b=-2;b<=2;b++){
+         auto p=wing+((int(sy)+a)*N+int(sx)+b)*4;
+         float alpha=p[3]/(255.f*25);
+         wingLight=wingLight+RGB{.58f*p[2],.83f*p[1]+.11f*p[0],1.17f*p[0]}*alpha;
+         opacity+=alpha;
+       }
+       c=c*(1-opacity)+wingLight;
      }
      float vignette=1-.32f*sat(1.8f*(sq(x-.60f)+sq(y-.43f)));
      float grain=(hash(i,j)-.5f)*3;

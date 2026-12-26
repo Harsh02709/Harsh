@@ -26,7 +26,7 @@ export default function Surface({world,art,view,go,visitCount,busy}){
     </>}
     <SkyWatch live={live} onStage={setRendering} world={world} site={site} active={clear} close={()=>setClear(false)} busy={busy}/>
     <button className="scenic-switch" aria-pressed={clear} onClick={()=>setClear(!clear)}>{clear?<EyeOff size={17}/>:<Eye size={17}/>}{clear?'Close sky':'Watch sky'}</button>
-    {!clear&&!present&&<div className="ground-guide"><Moth action="seated" air={air}/></div>}
+    {!clear&&!present&&<div className="ground-guide">{live?<img className="arrival-stand" alt="" src="./poses/idle.webp"/>:<Moth wind={site.wind} source={rig==='embers'||cold||site.plate==='halo'?1:-1} air={air} rig={rig} action="seated"/>}</div>}
     {!clear&&fieldNote(world.id)&&<Wildlife world={world} immersive={present}/>}
     <div className="land-title" hidden={clear}>
       <span className="overline"><MapPin size={16}/>{world.zone} · {visitCount} {visitCount===1?'world':'worlds'} visited</span>
