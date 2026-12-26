@@ -14,7 +14,7 @@ test('flight ray projection is invertible through turns and pitch extrema',()=>{
 })
 
 import {flyby,firstContact,nextDestination} from '../src/flyby.js'
-import {neighbourhood,sightlines} from '../src/flight.js'
+import {neighbourhood,sightlines,projectBody} from '../src/flight.js'
 import {swipeYaw} from '../src/pilot.js'
 import {initEngine} from '../src/worlds.js'
 import {readFileSync} from 'node:fs'
@@ -103,4 +103,22 @@ test('an off-axis projected disc cannot replace the subject of an Auto orbit',()
   const subject={id:2,x:190,y:285,r:126,d:370}
   assert.equal(sightlines([near,subject],400,subject)[0].id,2)
   assert.equal(sightlines([near,subject],400)[0].id,4)
+})
+
+
+test('turning past nearby Earth clears the screen once without a second limb or a radius spike',()=>{
+  const w=390,h=744,f=w*1.08
+  for(const side of [-1,1])for(const distance of [135,200,255,360]){
+    let initial,exited=false
+    for(let i=0;i<=899;i++){
+      const a=i*Math.PI/1800
+      const p=projectBody([w/2+side*f*Math.tan(a),h/2,distance*Math.cos(a)],106,distance,w,h,f)
+      if(!p){exited=true;continue}
+      assert.equal(exited,false)
+      initial??=p.r
+      assert.equal(p.r,initial)
+      assert.equal(p.d,distance)
+    }
+    assert.ok(initial&&exited)
+  }
 })

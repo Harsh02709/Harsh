@@ -50,11 +50,20 @@ export function neighbourhood(X,Y,Z,start,compact=false){
   return cluster
 }
 
-export function projectedRadius(radius,depth,focus){
-  if(depth<=0)return 0
+export function projectedRadius(radius,range,focus){
+  if(range<=0)return 0
   // Angular silhouette of a sphere viewed from outside. Limit only the
   // final metres of the approach, when the limb fills the viewport.
-  return focus*radius/Math.sqrt(Math.max(radius*radius*.21,depth*depth-radius*radius))
+  return focus*radius/Math.sqrt(Math.max(radius*radius*.21,range*range-radius*radius))
+}
+// Flight draws circular impostors and orthographic spheres. Only their
+// centres use perspective division. Using camera Z for their size as well
+// makes Earth swell back over the pilot just before leaving the viewport.
+export function projectBody(point,radius,range,w,h,focus){
+  if(!point||range>3400)return null
+  const [x,y]=point,r=projectedRadius(radius,range,focus)
+  if(r<focus*.015||x< -1.2*r||x>w+1.2*r||y< -1.2*r||y>h+1.2*r)return null
+  return {x,y,r,d:range}
 }
 // Screen-space reservations include the rings, atmosphere and the
 // additional safety margin of nearby spheres. Use the same selection
@@ -317,13 +326,13 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
       lastSector=key;cluster=neighbourhood(X,Y,Z,start,compact)
     }
     found=[];let best=Infinity
-    const bob=reduced.matches?0:Math.sin(time*.44)*1.6
     for(const [a,b,c,r,id] of cluster){
-      const pt=project(a-ux,b-uy-bob,c-uz)
+      const dx=a-ux,dy=b-uy,dz=c-uz
+      const pt=project(dx,dy,dz)
       if(!pt)continue
-      const [x,y,d]=pt,R=projectedRadius(r,d,focus)
-      if(x< -1.2*R||x>w+1.2*R||y< -1.2*R||y>h+1.2*R||d>3400||R<focus*.015)continue
-      found.push({x,y,r:R,d,id,radius:r,centre:[a,b,c],
+      const disc=projectBody(pt,r,Math.hypot(dx,dy,dz),w,h,focus)
+      if(!disc)continue
+      found.push({...disc,id,radius:r,centre:[a,b,c],
         phase:(Math.atan2(a-ux,c-uz)-Math.atan2(a,c))/tau,
         elevation:Math.atan2(b-uy,Math.hypot(a-ux,c-uz))-Math.atan2(b,Math.hypot(a,c))})
     }
