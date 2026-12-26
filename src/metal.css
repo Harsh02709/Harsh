@@ -36,3 +36,18 @@
  .shell .hero-copy .group button svg.enamel{width:17px;height:17px}
 }
 @media(prefers-reduced-motion:reduce){.shell .hero-copy .group svg.enamel{transition:none;transform:none}}
+/* First paint and fallback for the ocean moon. */
+.blue-hour{position:absolute;left:var(--axis);top:var(--focus);width:calc(var(--disc)*.38125);aspect-ratio:1;translate:-50% -50%;rotate:-24deg}
+.blue-hour i,.blue-hour b{position:absolute;inset:0;border-radius:50%}
+.blue-hour i{background:radial-gradient(circle at 22% 17%,#fff7,transparent 38%,#000523ed 78%),url('/maps/earth.webp') 75% 50%/210% 106%;box-shadow:inset 0 0 25px #64dfff,0 0 6px #8eefff,0 0 50px #1c8fff88}
+.blue-hour b,.blue-hour:before{content:'';position:absolute;inset:-66%;border-radius:50%;transform:scaleY(.22);background:repeating-radial-gradient(circle,transparent 0 1%,#ffe1b6aa 1.2% 1.7%,#a7d5ff88 1.8% 2.6%);mask-image:radial-gradient(closest-side,transparent 56%,#000 60% 80%,transparent 81% 83%,#000 84%,transparent 100%)}
+.blue-hour b{clip-path:inset(50% 0 0)}
+.home-mode.view-tide .hero-copy h1.inscription{width:min(36vw,48svh,800px)}
+.view-tide .summit:after{background:linear-gradient(90deg,#02060fef,#020915ab 29%,transparent 59%),linear-gradient(#02060a70,transparent 19% 75%,#020610e8)}
+@media(max-width:760px) and (orientation:portrait){
+ .home-mode.view-tide .hero-copy h1.inscription{width:min(100%,55svh)}
+ .view-tide .summit:after{background:linear-gradient(#01050e95,transparent 20% 42%,#030814ae 53%,#050913f5 66%,#030710)}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .home-mode.view-tide .hero-copy h1.inscription{width:31vw}
+}

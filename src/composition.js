@@ -36,3 +36,12 @@ export function divePose(elapsed){
   const pull=rise**2.38
   return {pan:ease(rise),zoom:1+5.4*pull,travel:pull*17,launch:ease(Math.min(1,rise*1.65))}
 }
+
+// Keep the horizon, focus and button hit targets aligned with both cameras.
+export function tidalView(w,h){
+  const frame=blocking(w,h),phone=frame.portrait
+  const radius=phone?Math.min(w*.348,h*.191):Math.min(w*.232,h*.315)
+  return {...frame,disc:radius/.190625,axis:phone?.495:.717,
+    focus:phone?(h<695?.263:.283):.393,
+    anchor:phone?.716:.79,size:phone?Math.min(w*.456,h*.207):Math.min(w*.273,h*.361)}
+}

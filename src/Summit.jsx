@@ -1,11 +1,11 @@
 import React,{useRef,useLayoutEffect} from 'react'
-import {blocking} from './composition'
+import {blocking,tidalView} from './composition'
 import {companion} from './showcase'
 import {skyMotion} from './radiance'
 
-export function Summit({visible,departing,launch}){
+export function Summit({visible,departing,launch,tidal}){
   const stage=useRef(),glass=useRef(),dust=useRef()
-  const signals=useRef({x:0,y:0,fire:false,visible})
+  const signals=useRef({x:0,y:0,fire:false,visible,tidal})
   const state=signals.current
   useLayoutEffect(()=>{state.visible=visible},[visible])
   useLayoutEffect(()=>{state.start=departing?performance.now():0},[departing])
@@ -14,7 +14,7 @@ export function Summit({visible,departing,launch}){
     let stopped=false,release,stopDust,loading=false
     const frame=()=>{
       const w=node.clientWidth,h=node.clientHeight
-      const f=blocking(w,h)
+      const f=tidal?tidalView(w,h):blocking(w,h)
       for(const [key,value] of Object.entries({foot:f.foot*h,anchor:f.anchor*w,axis:f.axis*w,focus:f.focus*h,disc:f.disc,size:f.size,span:h*3.75,shift:h*.44}))
         node.style.setProperty('--'+key,value+'px')
       node.dataset.phone=f.portrait?'yes':'no'
@@ -27,7 +27,7 @@ export function Summit({visible,departing,launch}){
     }
     function poster(){
       node.classList.remove('exposed','performing')
-      if(!stopDust&&!stopped)stopDust=skyMotion(dust.current,'gravity',signals)
+      if(!tidal&&!stopDust&&!stopped)stopDust=skyMotion(dust.current,'gravity',signals)
     }
     const reveal=(actor)=>{
       if(stopped)return
@@ -66,11 +66,12 @@ export function Summit({visible,departing,launch}){
   },[])
   return <div className="summit gravity" ref={stage}>
     <div className="summit-back" aria-hidden="true">
-      <div className="sky-plane"><canvas ref={dust}/></div>
+      {tidal?<div className="blue-hour"><i/><b/></div>:<div className="sky-plane"><canvas ref={dust}/></div>}
       <div className="lunar-shelf"/>
     </div>
     <canvas className="summit-stage" ref={glass} aria-hidden="true"/>
-    <button className="sky-touch" onClick={()=>{state.fire=true;state.refresh?.()}} aria-label="Pulse the rings"><span>Pulse the rings</span></button>
+    <button className="sky-touch" onClick={()=>{state.fire=true;state.refresh?.()
+      if(tidal&&!matchMedia('(prefers-reduced-motion: reduce)').matches)stage.current.querySelector('.blue-hour b')?.animate([{scale:'1'},{scale:'1.23'},{scale:'1'}],1000)}} aria-label="Pulse the rings"><span>Pulse the rings</span></button>
     {visible&&<button onClick={launch} aria-label={'Enter space with '+companion.name} className="summit-actor">
       <img alt="" src={companion.wistful}/></button>}
   </div>

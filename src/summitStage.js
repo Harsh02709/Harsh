@@ -1,7 +1,8 @@
+import {tide} from './tide'
 import {equip} from './outfit'
 import {scree,silhouette} from './regolith'
 import * as T from 'three'
-import {aperture,blocking,divePose,elevations,station} from './composition'
+import {aperture,blocking,tidalView,divePose,elevations,station} from './composition'
 import {singularity,satellite} from './singularity'
 import {finish,loadRig,clothTail} from './puppet'
 import {governor,softwareGL} from './quality'
@@ -9,8 +10,8 @@ import {recordFrame} from './instruments'
 import {rng,clamp} from './worlds'
 
 const tau=2*Math.PI
-function traveller(scene,u){
-  const flow=new T.Vector4(),gaze=new T.Vector2(),air=new T.Color(0xffab66)
+function traveller(scene,u,tidal){
+  const flow=new T.Vector4(),gaze=new T.Vector2(),air=new T.Color(tidal?0x9bdcff:0xffab66)
   const actor=new T.Group()
   scene.add(actor)
   function assign(root){
@@ -140,7 +141,7 @@ export async function summit(canvas,state,reveal,poster,motion){
   const [map,bytes,disk,galaxy,moon]=await Promise.all([
     read('regolith.webp'),
     fetch('./cinema/relief.bin').then(r=>r.arrayBuffer()),
-    read(small?'horizon-medium.avif':'horizon.avif').catch(()=>read('horizon.webp')),
+    state.tidal?Promise.all(['earth.webp','clouds.webp','nightmap.webp','rings.png'].map(file=>loader.loadAsync('./maps/'+file))):read(small?'horizon-medium.avif':'horizon.avif').catch(()=>read('horizon.webp')),
     read('cosmos.webp'),loader.loadAsync('./maps/moon.webp')
   ])
   if(!canvas.isConnected||motion.matches)return ()=>{}
@@ -151,14 +152,20 @@ export async function summit(canvas,state,reveal,poster,motion){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(46,1,.018,500)
   const u={clock:{value:0},pulse:{value:1},extent:{value:new T.Vector2()},pole:{value:new T.Vector2()},
     sway:{value:new T.Vector2()},radius:{value:1},approach:{value:0},flash:{value:0},standing:{value:1}}
-  singularity(scene,disk,galaxy,u)
+  if(state.tidal)tide(scene,disk,galaxy,u)
+  else singularity(scene,disk,galaxy,u)
   const cast=silhouette(renderer,scene,u,soft)
   highlands(scene,bytes,map,u,small||soft?2:1)
   const body=satellite(scene,moon,u),scatter=fragments(scene)
   const key=new T.DirectionalLight(0xffe8ce,2.23),rim=new T.DirectionalLight(0xffad61,7.85)
   key.position.set(-3,4,2);rim.position.set(-2,1.66,-4)
   scene.add(key,rim,new T.HemisphereLight(0xcde0ff,0x99765b,1.79))
-  const assign=traveller(scene,u)
+  if(state.tidal){
+    key.color.setHex(0xffead5)
+    rim.color.setHex(0x89dbff)
+    rim.position.set(2,2,-4)
+  }
+  const assign=traveller(scene,u,state.tidal)
   let dead=false,actor,lost=false,frame=0,last=0,active=true,quality=1,f,w,h,first=false
   loadRig(small||soft).then(({scene:model})=>{if(!dead)actor=assign(model)}).catch(()=>{})
   const adjust=governor(.58,soft?.73:1)
@@ -166,7 +173,7 @@ export async function summit(canvas,state,reveal,poster,motion){
   function resize(){
     w=canvas.clientWidth;h=canvas.clientHeight
     if(!w||!h)return
-    f=blocking(w,h)
+    f=state.tidal?tidalView(w,h):blocking(w,h)
     const ratio=Math.min(2,devicePixelRatio,Math.sqrt((small?1080000:2420000)/(w*h)))*quality
     renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false)
     u.extent.value.set(w,h)
@@ -200,8 +207,8 @@ export async function summit(canvas,state,reveal,poster,motion){
     centre.set((f.axis*(1-pan)+.5*pan)*w+px*49,(f.focus*(1-pan)+.5*pan-.064*scroll)*h+py*68)
     u.radius.value=f.disc*.190625*zoom
     const d=69
-    const screenX=f.axis+(f.portrait?-.342:.177)+Math.sin(t*.037)*.021
-    const screenY=f.focus+(f.portrait?.094:.161)+.019*Math.cos(t*.061)
+    const screenX=f.axis+(state.tidal?(f.portrait?-.374:-.237):(f.portrait?-.342:.177))+Math.sin(t*.037)*.021
+    const screenY=f.focus+(state.tidal?(f.portrait?.042:.062):(f.portrait?.094:.161))+.019*Math.cos(t*.061)
     body.position.set((screenX-f.anchor)*aperture*d*w/h,(f.foot-.218/aperture-screenY)*aperture*d,-d)
     body.rotation.set(.31,t*.026,-.29);body.scale.setScalar(.052*aperture*d*(f.portrait?.59:.86))
     body.material.uniforms.star.value.set(-.94,.54,-.63)
@@ -226,7 +233,7 @@ export async function summit(canvas,state,reveal,poster,motion){
     document.removeEventListener('visibilitychange',run)
     canvas.removeEventListener('webglcontextlost',off);canvas.removeEventListener('webglcontextrestored',on)
     scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose()})
-    for(const tex of [disk,map,galaxy,moon])tex.dispose()
+    for(const tex of [disk,map,galaxy,moon].flat())tex.dispose()
     cast.dispose();renderer.dispose();delete canvas.dataset.live
     if(!canvas.isConnected)renderer.forceContextLoss()
   }

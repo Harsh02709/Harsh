@@ -36,3 +36,12 @@ test('Launch starts in the still projection and ends in the centre of the tunnel
   }
   assert.equal(divePose(1.7).pan,1)
 })
+
+import {tidalView} from '../src/composition.js'
+test('High Tide keeps the planetary centre and Moth within the usable stage',()=>{
+  for(const [w,h] of [[320,568],[390,844],[760,900],[900,412],[1280,720],[1680,1050]]){
+    const {foot,size,disc,anchor,axis,focus}=tidalView(w,h)
+    assert.ok(foot*h-size>0&&anchor*w+.45*size<w)
+    assert.ok(focus>0&&axis*w-.190625*disc>0&&axis*w+.190625*disc<w)
+  }
+})

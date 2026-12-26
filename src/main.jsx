@@ -57,7 +57,7 @@ function Hero({departing,launch,open,resume,view,changeArt,visible,toggleMoth}){
   const [jump,setJump]=useState(false)
   useEffect(()=>{if(!departing){setJump(false);return}const tm=setTimeout(()=>setJump(true),525);return()=>clearTimeout(tm)},[departing])
   return <main inert={departing} className={'scene hero '+(departing?'depart':'')}>
-    {view==='dawn'?<div className="sunrise"><img className="dawn" alt="" src="./field/dawn.webp" srcSet="./field/dawn-sm.webp 1040w, ./field/dawn.webp 1672w" sizes="100vw" fetchPriority="high" onError={e=>{e.currentTarget.hidden=true}}/><Sky horizon/></div>:view==='gravity'?<Summit visible={visible} launch={launch} departing={departing}/>:view==='atlas'?<LiveSky key={view} mode={view}/>:<div key={view} className="hero-art"/>}
+    {view==='dawn'?<div className="sunrise"><img className="dawn" alt="" src="./field/dawn.webp" srcSet="./field/dawn-sm.webp 1040w, ./field/dawn.webp 1672w" sizes="100vw" fetchPriority="high" onError={e=>{e.currentTarget.hidden=true}}/><Sky horizon/></div>:(view==='gravity'||view==='tide')?<Summit key={view} tidal={view==='tide'} visible={visible} launch={launch} departing={departing}/>:view==='atlas'?<LiveSky key={view} mode={view}/>:<div key={view} className="hero-art"/>}
     {view==='vista'&&<div className="embers" aria-hidden="true">{embers}</div>}
     <section className="hero-copy">
       <div className="role">{person.focus}<span>C++ &amp; Backend Engineering</span></div>
@@ -69,7 +69,7 @@ function Hero({departing,launch,open,resume,view,changeArt,visible,toggleMoth}){
       </div>
     </section>
 
-    {visible&&view!=='gravity'&&<div className="hero-model"><Moth key={view} air={light[view]} source={view==='dawn'?1:-1} wind={view==='moon'?0:view==='gravity'?1.6:.8} onClick={launch} label={'Enter space with '+companion.name} action={!departing?'idle':jump?'jump':'walk'}/></div>}
+    {visible&&view!=='gravity'&&view!=='tide'&&<div className="hero-model"><Moth key={view} air={light[view]} source={view==='dawn'?1:-1} wind={view==='moon'?0:view==='gravity'?1.6:.8} onClick={launch} label={'Enter space with '+companion.name} action={!departing?'idle':jump?'jump':'walk'}/></div>}
     {resume}
     <Scenes visible={visible} toggleMoth={toggleMoth} view={view} styles={styles} changeArt={changeArt}/>
     <Clock/>
@@ -81,6 +81,7 @@ const surfaceStyles=[
  ['eclipse','Eclipse','Anime & dark fantasy',Eclipse]
 ]
 const styles=[
+ ['tide','High Tide','Above the ice rings',Orbit],
  ['dawn','Daybreak','Earth from the ridge',Sunrise],
  ['gravity','Event Horizon','Light & gravity',Aperture],
  ['atlas','Star globe',worlds.length+' names in motion',Waypoints],
@@ -128,8 +129,8 @@ function App(){
  const [scene,setScene]=useState(entry.scene),[id,setId]=useState(entry.id),[page,setPage]=useState(entry.page)
  const [view,setView]=useState(()=>{
    if(read('art',false))return 'eclipse'
-   const saved=read('backdrop','gravity')
-   return styles.some(s=>s[0]===saved)?saved:'gravity'
+   const saved=read('backdrop','tide')
+   return styles.some(s=>s[0]===saved)?saved:'tide'
  })
  const [initial,setInitial]=useState(entry.initial)
  const [visible,setVisible]=useState(()=>read('traveller',true))
@@ -240,7 +241,7 @@ function App(){
  })
 
  const resume=visited.length>0&&<button className="resume-orbit" onClick={()=>go('space',last)}><Globe2 size={16}/>Resume at {selectWorld(last).name}</button>
- return <div className={'shell '+(art?'illustrated':'real')+' '+scene+'-mode view-'+view+(trip?' enroute':'')+(visible?'':' no-traveller')}>
+ return <div className={'shell '+(art?'illustrated':'real')+' '+scene+'-mode view-'+view+(view==='tide'?' view-gravity':'')+(trip?' enroute':'')+(visible?'':' no-traveller')}>
    <Header busy={!!trip} go={go} open={open} view={surfaceView} changeArt={changeArt} scene={scene}/>
    {scene==='classic'&&<Classic open={open} explore={()=>travel('launch',2)}/>}
    {scene==='home'&&<Hero visible={visible} toggleMoth={()=>{save('traveller',!visible);setVisible(!visible)}} changeArt={changeArt} view={view} departing={!!trip} launch={()=>travel('launch',2)} open={open} resume={resume}/>}
