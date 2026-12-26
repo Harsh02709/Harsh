@@ -10,7 +10,7 @@ The hash codec in `routes.js` restores Classic view, destinations and individual
 
 The inscription uses the same original vector outlines for its initial paint, reduced-motion view and beveled WebGL geometry. The graphics layer uses a moving specular band and edge particles. `enhance.js` defers optional contexts and respects data saver. Classic view mounts no 3D scene. The gallery reserves cover dimensions and requests media on approach.
 
-`Exhibit.jsx` draws the interactive sky and the scrollable project gallery. `radiance.js` projects a seeded point cloud between a sphere and a three-armed spiral. The black hole pairs a C++ render with an animated foreground disc. The canvas pauses offscreen and renders single frames for visitors who prefer reduced motion.
+`Exhibit.jsx` draws the interactive sky and the scrollable project gallery. In Star globe, `constellations.js` moves a seeded point cloud between a sphere and a three-armed spiral in a perspective camera. `radiance.js` projects the same addresses for labels, links and the Canvas fallback. Touch release handles a tap even when a preceding drag prevents the browser from generating a click. The black hole pairs a C++ render with an animated foreground disc. The canvas pauses offscreen and renders single frames for visitors who prefer reduced motion.
 
 `Projects.jsx` shares the same cover component between the gallery and dialog. Art IDs belong in `data-cover` attributes. Using them as classes would apply full-scene rules such as `.moth` to a thumbnail. The list and story share one selection. At widths up to 760 pixels the story replaces the list and the back button restores focus to the active row.
 

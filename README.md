@@ -29,7 +29,18 @@ Run `npm run verify` for the tests and production build. Serve the contents of `
 
 ### Private browser checks
 
-After building, run `node tools/browser-check.mjs` with Playwright and Chromium installed separately. Set `ORBIT_CHROMIUM` to use a specific Chromium executable. The script serves the production directory on loopback, checks recruiter navigation, reduced motion, simulated WebGL loss, the no-WebGL path, touch flight with two fingers, the star map, pinch zoom and ring controls. Each browser context is temporary.
+After `npm run verify`, install Playwright separately. Use `ORBIT_CHROMIUM` to point to an existing Chromium executable or install one with Playwright.
+
+```sh
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+node tools/browser-check.mjs
+node tools/profile.mjs dist
+```
+
+Both scripts serve a production directory on loopback in temporary browser contexts. The browser check covers recruiter navigation, history, reduced motion, all 18 Earth events, Survey, simulated WebGL loss and nine fallback events. It also exercises the mobile project list, two-finger flight controls, 3D map, pinch zoom, ring controls and Star globe gestures. Set `ORBIT_SCREENSHOTS` to a local output directory to save event and mobile screenshots.
+
+The profiler accepts a build directory and optional routes, for example `node tools/profile.mjs dist fly/2 rings/5`. See the [software rendering measurements](ROADMAP.md#software-rendering-measurements) for the test conditions and interpretation.
 
 ## Make it yours
 

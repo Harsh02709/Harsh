@@ -1,9 +1,18 @@
 // Optional production-build smoke tests. Use an installed Playwright and
 // Chromium. Every route runs in a non-persistent context on loopback.
 import {preview} from 'vite'
+import {mkdir} from 'node:fs/promises'
+import {join} from 'node:path'
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 const {chromium}=createRequire(import.meta.url)('playwright')
+
+const directory=process.env.ORBIT_SCREENSHOTS
+async function capture(page,name){
+  if(!directory)return
+  await mkdir(directory,{recursive:true})
+  await page.screenshot({path:join(directory,name+'.jpg'),quality:92,scale:'css'})
+}
 
 async function run(url,fallback){
   const browser=await chromium.launch({
@@ -69,6 +78,32 @@ async function run(url,fallback){
     const count=fallback?9:18
     await desktop.waitForFunction(n=>document.querySelectorAll('.sky-list [aria-current]').length===n,count)
     assert.match(await desktop.locator('.sky-list').textContent(),/Meteor shower/)
+    const names=await desktop.locator('.sky-list [aria-current] span').evaluateAll(items=>items.map(i=>i.firstChild.textContent))
+    assert.equal(new Set(names).size,count)
+    assert(names.includes('Lunar relay')&&names.includes('Meteor shower'))
+    for(const [i,name] of names.entries()){
+      if(i)await button('Next sky event').click()
+      await desktop.locator('.watch h2',{hasText:name}).waitFor()
+      if(directory){
+        await desktop.waitForTimeout(i?490:1600)
+        await capture(desktop,'sky-'+count+'-'+String(i+1).padStart(2,'0'))
+      }
+    }
+    if(!fallback){
+      for(let i=0;i<3;i++)await desktop.locator('.camera-shot').click()
+      await desktop.locator('.survey-pad').waitFor()
+      await desktop.keyboard.down('w')
+      await desktop.waitForTimeout(620)
+      await desktop.keyboard.up('w')
+      await capture(desktop,'survey')
+      await lose(desktop.locator('.scope canvas').last())
+      await desktop.waitForFunction(()=>document.querySelectorAll('.sky-list [aria-current]').length===9)
+    }
+    await desktop.locator('.clean-sky').click()
+    await desktop.keyboard.press('Escape')
+    await desktop.locator('.watch').waitFor()
+    await desktop.keyboard.press('Escape')
+    await desktop.locator('.watch').waitFor({state:'hidden'})
     console.log('Recruiter, history, flight, orbit and sky checked with '+count+' events')
     await desktop.close()
     if(fallback)return
@@ -76,6 +111,16 @@ async function run(url,fallback){
     const touch=await create(true,'no-preference')
     await touch.goto(url+'#fly/2')
     await touch.locator('.target button').waitFor()
+    if(directory){
+      await touch.waitForTimeout(3000)
+      await capture(touch,'flight-mobile')
+    }
+    // Idle controls intentionally disappear. The first tap brings them
+    // back without initiating a journey, even if the pilot taps on Earth.
+    await touch.locator('.shell.quiet').waitFor()
+    await touch.touchscreen.tap(190,320)
+    await touch.locator('.shell:not(.quiet) .stick').waitFor()
+    assert.equal(await touch.locator('.transit').count(),0)
     const cdp=await touch.context().newCDPSession(touch)
     const centre=async selector=>{
       const {x,y,width,height}=await touch.locator(selector).boundingBox()
@@ -98,6 +143,7 @@ async function run(url,fallback){
     assert.equal(await touch.locator('.result').count(),256)
     await touch.locator('.chart-switch').tap()
     await touch.waitForSelector('.target-ring[style]')
+    await capture(touch,'map-mobile')
     await touch.locator('.atlas-tabs button').nth(1).tap()
     assert.equal(await touch.locator('.result').count(),6)
     await touch.getByLabel('Search destinations').fill('Saturn')
@@ -112,6 +158,7 @@ async function run(url,fallback){
     await touch.waitForFunction(()=>+document.querySelector('.planet-wrap').style.getPropertyValue('--zoom')>1.1)
     await touch.locator('.enter-rings').tap()
     await touch.getByLabel('Rise through rings').tap()
+    await capture(touch,'rings-mobile')
     await touch.getByLabel('Pause ring flight').tap()
     await touch.getByLabel('Resume ring flight').tap()
     await wide(touch)
@@ -119,7 +166,33 @@ async function run(url,fallback){
     await touch.getByText(/Ring flight needs WebGL/).waitFor()
     await touch.locator('.return-space').tap()
     await touch.waitForURL('**/#world/5')
-    console.log('Touch steering, simultaneous boost, map, pinch zoom and ring controls checked')
+    await touch.emulateMedia({reducedMotion:'reduce'})
+    await touch.locator('.logo').tap()
+    await touch.getByRole('button',{name:'View projects',exact:true}).first().tap()
+    await touch.locator('.project-index button',{hasText:'Orvyn'}).tap()
+    await touch.locator('[aria-label="Next project"]').tap()
+    await touch.locator('[aria-label="Previous project"]').tap()
+    await touch.waitForURL('**/#projects/orvyn')
+    await capture(touch,'project-mobile')
+    await touch.getByText('All projects',{exact:true}).tap()
+    await touch.getByLabel('Close panel').tap()
+    await touch.locator('.which').tap()
+    await touch.locator('.scenes .choices button',{hasText:'Star globe'}).tap()
+    const globe=touch.locator('.atlas .sky-touch')
+    const centrePoint=await centre('.atlas .sky-touch')
+    await send('touchStart',{...centrePoint,id:1})
+    await send('touchMove',{...centrePoint,x:centrePoint.x+60,id:1})
+    await send('touchEnd')
+    assert.equal(await globe.getAttribute('aria-pressed'),'false')
+    await globe.tap()
+    assert.equal(await globe.getAttribute('aria-pressed'),'true')
+    await capture(touch,'galaxy-mobile')
+    await globe.tap()
+    assert.equal(await globe.getAttribute('aria-pressed'),'false')
+    await globe.press('Enter')
+    assert.equal(await globe.getAttribute('aria-pressed'),'true')
+    await wide(touch)
+    console.log('Touch steering, simultaneous boost, map, pinch zoom, rings, projects and Star globe checked')
   }finally{
     await browser.close()
     assert.deepEqual(errors,[])
