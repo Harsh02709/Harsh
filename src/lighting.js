@@ -4,18 +4,31 @@
 const samples=`
 uniform sampler2D previousDay,previousNight,previousDetail;
 uniform float mixLevel;
+// The implicit texture footprint jumps by a full revolution at atan's
+// branch cut. Use the shorter longitudinal differential for every map.
+vec2 mapDx,mapDy;
+void footprint(vec2 uv){
+  mapDx=dFdx(uv);
+  mapDy=dFdy(uv);
+  mapDx.x-=floor(mapDx.x+.5);
+  mapDy.x-=floor(mapDy.x+.5);
+}
+vec4 sampleMap(sampler2D imageMap,vec2 uv){
+  return textureGrad(imageMap,uv,mapDx,mapDy);
+}
 vec4 materialAt(vec2 uv){
-  vec4 current=texture2D(materialMap,uv);
-  if(mixLevel<1.)current=mix(texture2D(previousDetail,uv),current,mixLevel);
+  vec4 current=sampleMap(materialMap,uv);
+  if(mixLevel<1.)current=mix(sampleMap(previousDetail,uv),current,mixLevel);
   return current;
 }`
 export const surface=`
 uniform sampler2D dayMap,lightMap,materialMap,bands;
 ${samples}
+uniform bool gas;
 uniform bool cloudsOn,reliefOn,lightsOn,night,ink,sea,ringed,moon,twin,detailed;
 uniform vec3 tint,sibling,localSun,keyLight;
 uniform float spin,pitch,ringAngle,outer,flatness,weather,density;
-varying vec3 point,axis,toEye;
+varying vec3 point,axis,toEye,pole;
 const float pi=3.14159265;
 vec3 film(vec3 x){
   x=max(x,vec3(0.));
@@ -29,14 +42,25 @@ void main(){
   float edge=1.-clamp(dot(n,view),0.,1.);
   float c=cos(pitch),s=sin(pitch);
   vec2 st=vec2(.5+spin+atan(p.x,p.z*c-p.y*s)/(2.*pi),.5+asin(clamp(p.y*c+p.z*s,-1.,1.))/pi);
-  vec3 base=texture2D(dayMap,st).rgb;
+  // Differential rotation of the atmospheric bands. A bounded stream
+  // function keeps the poles joined and avoids unbounded stretching.
+  if(gas&&cloudsOn){
+    float lat=st.y-.5;
+    float wind=sin(lat*57.+1.4*sin(lat*23.))*.81+cos(lat*91.)*.19;
+    float zone=max(0.,1.-4.*lat*lat);
+    st.x+=.016*zone*wind*sin(73.*weather);
+  }
+  footprint(st);
+  vec3 base=sampleMap(dayMap,st).rgb;
   // Linear-light ocean absorption. Keep high-albedo ice and coastlines intact.
   float ocean=0.;
-  if(mixLevel<1.)base=mix(texture2D(previousDay,st).rgb,base,mixLevel);
+  if(mixLevel<1.)base=mix(sampleMap(previousDay,st).rgb,base,mixLevel);
   float rough=.89,cloud=0.,shadow=1.;
   if(detailed){
     vec4 detail=materialAt(st);
-    vec3 east=normalize(vec3(n.z,0.,-n.x)+vec3(.00001,0.,0.));
+    // Terrain slopes and cloud offsets follow the tilted geographic
+    // poles even when seen edge-on from the moving ring camera.
+    vec3 east=normalize(cross(pole,n)+vec3(.00001,0.,0.));
     vec3 north=cross(n,east);
     vec2 slope=detail.rg*2.-1.;
     if(reliefOn)n=normalize(n+east*slope.x+north*slope.y);
@@ -74,8 +98,8 @@ void main(){
   if(ink)irradiance=floor(irradiance*5.)/5.;
   vec3 radiance=pow(base,vec3(2.2))*(.009+1.18*irradiance);
   if(lightsOn&&night&&!moon){
-    vec3 emission=texture2D(lightMap,st).rgb;
-    if(mixLevel<1.)emission=mix(texture2D(previousNight,st).rgb,emission,mixLevel);
+    vec3 emission=sampleMap(lightMap,st).rgb;
+    if(mixLevel<1.)emission=mix(sampleMap(previousNight,st).rgb,emission,mixLevel);
     radiance+=pow(emission,vec3(1.55))*(1.-smoothstep(-.16,.08,mu))*.87*(1.-cloud*.81);
   }
   if(sea&&!moon){
@@ -145,6 +169,7 @@ void main(){
   float c=cos(pitch),s=sin(pitch);
   vec2 uv=vec2(.5+spin+weather+atan(p.x,p.z*c-p.y*s)/6.2831853,
     .5+asin(clamp(p.y*c+p.z*s,-1.,1.))/3.14159265);
+  footprint(uv);
   float tau=materialAt(uv).a;
   float alpha=1.-exp(-2.65*tau*tau/max(.39,n.z));
   float slope=clamp(dot(vec2(dFdx(tau),dFdy(tau)),keyLight.xy),-.28,.28);

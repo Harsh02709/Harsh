@@ -115,6 +115,8 @@ async function run(url,fallback){
     await touch.getByLabel('Pause ring flight').tap()
     await touch.getByLabel('Resume ring flight').tap()
     await wide(touch)
+    await lose(touch.locator('.belt>canvas'))
+    await touch.getByText(/Ring flight needs WebGL/).waitFor()
     await touch.locator('.return-space').tap()
     await touch.waitForURL('**/#world/5')
     console.log('Touch steering, simultaneous boost, map, pinch zoom and ring controls checked')

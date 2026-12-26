@@ -22,3 +22,8 @@ export function landscapeURL(world,view){
   if(view==='vista')return './surfaces/'+landform(world)+'.webp'
   return ['ridge','basalt'].includes(world.landing)?'./'+world.landing+'.webp':'./landings/'+world.landing+'.webp'
 }
+
+export function gasGiant(world){
+  if(world.id<8)return world.id>=4
+  return !fertile(world)&&(world.form==='twins'||['bands','rings','ice','sea','amber'].includes(world.kind))
+}

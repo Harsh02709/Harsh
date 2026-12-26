@@ -95,3 +95,13 @@ test('memory pressure retires offscreen maps first and protects the visible flig
   assert.deepEqual(disposed,[1,2,3])
   assert(models.has(0))
 })
+
+test('zonal flow is limited to gas atmospheres and keeps a single two-sided ring pass',()=>{
+  for(const id of [2,5,6,7,16,19,20]){
+    const model=buildSystem(worlds[id],{day:{width:512,height:256},profile:new Uint8Array(4096)},false)
+    const primary=model.parts[0]
+    assert.equal(primary.uniforms.gas.value,[5,6,7,16].includes(id))
+    if(primary.disc)assert.equal(primary.disc.material.forceSinglePass,true)
+    model.dispose()
+  }
+})

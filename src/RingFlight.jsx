@@ -1,7 +1,7 @@
 import React,{useRef,useEffect,useState} from 'react'
 import {ArrowUp,ArrowDown,Orbit,Pause,Play} from 'lucide-react'
 import {mapsFor} from './planet'
-import {clamp} from './worlds'
+import {clamp,initEngine} from './worlds'
 import {Moth} from './Moth'
 
 export function RingFlight({world,art,go}){
@@ -12,12 +12,18 @@ export function RingFlight({world,art,go}){
     let done=false,dispose
     const el=canvas.current,c=input.current
     if(!el.getContext('webgl2',{alpha:true,antialias:true})){set('static');return}
-    Promise.all([import('./belt'),mapsFor(world,innerWidth>800?2048:1024,art,false,true)]).then(([m,maps])=>{
+    const lost=()=>{
+      done=true;dispose?.();dispose=null
+      set('static')
+    }
+    el.addEventListener('webglcontextlost',lost)
+    const preview=initEngine().then(()=>done?null:mapsFor(world,512,art,false,true))
+    Promise.all([import('./belt'),preview]).then(([m,maps])=>{
       if(done)return
       dispose=m.mountBelt(el,world,art,maps,c)
       set('live')
     }).catch(()=>{if(!done)set('static')})
-    return ()=>{done=true;dispose?.()}
+    return ()=>{done=true;el.removeEventListener('webglcontextlost',lost);dispose?.()}
   },[world,art])
   const back=()=>go('space',world.id)
   function shift(d){const c=input.current;c.lift=clamp(c.lift+d,-.4,.4)}

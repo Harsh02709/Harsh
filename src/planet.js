@@ -1,6 +1,6 @@
 import {arriving,closeMaps} from './stream.js'
 import {recordFrame} from './instruments.js'
-import {fertile} from './ecology.js'
+import {fertile,gasGiant} from './ecology.js'
 import {bodies,silhouette} from './geometry.js'
 import {engine,clamp,rng,initEngine} from './worlds.js'
 const rgb=s=>s.slice(1).match(/../g).map(h=>parseInt(h,16))
@@ -83,7 +83,7 @@ async function texture(world,w,illustrated,small=false,hardware=false){
     }
   }
   const living=fertile(world)
-  const gaseous=!living&&(world.form==='twins'||['bands','rings','ice','sea','amber'].includes(kind))
+  const gaseous=gasGiant(world)
   // Warp and recolour a real surface with the seed's elevation and weather.
   // Always finish async work before borrowing the shared WASM scratch space.
   const warm=kind!=='ice'&&kind!=='sea'

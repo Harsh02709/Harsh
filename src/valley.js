@@ -63,7 +63,9 @@ function atmosphere(scene,u,random){
         gl_FragColor=vec4(sky,1.);
       }`
   }))
-  dome.renderOrder=-100;scene.add(dome)
+  // Test the dome against the opaque depth first in both the lake and
+  // main views. Most of the lower hemisphere never needs shading.
+  dome.renderOrder=100;scene.add(dome)
   const pos=[],attr=[]
   for(let i=0;i<4500;i++){
     const a=(random()-.5)*3.9,e=random()*1.25

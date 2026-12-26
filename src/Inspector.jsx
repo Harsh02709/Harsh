@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {ScanLine,X,ArrowUpRight} from 'lucide-react'
 import {defaults,layers,setLayers,readFrame} from './instruments'
-import {fertile} from './ecology'
+import {fertile,gasGiant} from './ecology'
 import {bodies} from './geometry'
 
 const sources={
@@ -38,7 +38,9 @@ function Monitor({flying,world}){
   if(!flying){
     if(world.id!==2)delete options.lights
     if(!bodies(world)[0].ring)delete options.rings
-    if(world.id!==2&&!fertile(world))delete options.weather
+    const gas=gasGiant(world)
+    if(gas)options.weather='Jet streams'
+    else if(world.id!==2&&!fertile(world))delete options.weather
     if(world.kind==='lunar'||bodies(world)[0].rough)delete options.air
   }
   const data=frame

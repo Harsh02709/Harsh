@@ -79,3 +79,7 @@ The WebGL flight sky uses a world-space ray for the panorama, a spherical catalo
 The flight cache trims offscreen entries in least-recently-viewed order above an estimated 112 MiB on narrow or software-rendered views and 192 MiB elsewhere. These are targets for decoded maps, uploads and mipmaps. Visible bodies and active crossfades can exceed them, and the totals exclude geometry, framebuffers, workers and browser overhead.
 
 When a flight ends in orbital capture, the outgoing renderer releases its GPU resources and passes the primary system’s decoded maps, orientation, light direction and weather phase to the orbit renderer. An unclaimed transfer expires after 3.5 seconds. A matching destination takes ownership once. If a 2K material is already available, no new worker or low-resolution placeholder upload is needed. A lost orbit context remounts a fresh canvas for CPU projection.
+
+## Atmospheric and ring motion
+
+The shader computes periodic longitude derivatives before sampling the texture pyramid. Slopes follow the tilted geographic axis. On gas giants a latitude-dependent velocity field advects the bands, and the inspector can disable that pass. The ring camera uses the same material promotion as orbital capture. The distant panorama rotates with the camera without translating. The oblate planet’s shadow is evaluated in the ring plane for both the dust and the tumbling fragments. The annulus is a single two-sided draw.

@@ -4,11 +4,13 @@ import {firmament} from './firmament.js'
 import {arriving,blendMaps,closeMaps,mapBytes,trimMaps} from './stream.js'
 import {bodies,silhouette} from './geometry.js'
 import {governor,softwareGL} from './quality.js'
-import {fertile} from './ecology.js'
+import {fertile,gasGiant} from './ecology.js'
 
 const vertexShader=`
-varying vec3 point,axis,toEye;
+varying vec3 point,axis,toEye,pole;
+uniform float pitch;
 void main(){
+  pole=normalMatrix*vec3(0.,cos(pitch),sin(pitch));
   point=position;
   axis=normalize(normalMatrix*normal);
   vec4 vertex=modelViewMatrix*vec4(position,1.);
@@ -69,6 +71,7 @@ export function buildSystem(world,maps,art,compact=false){
     }
     const localSun=keyLight.value.clone().applyAxisAngle(zAxis,-b.ax)
     const uniforms={
+      gas:{value:gasGiant(world)},
       cloudsOn:{value:true},lightsOn:{value:true},reliefOn:{value:true},
       detailed:{value:!!detail&&!i},materialMap:{value:detail??tex},weather:{value:0},
       density:{value:b.rough||world.kind==='lunar'?0:world.id===2||fertile(world)?1:.43},
@@ -95,6 +98,8 @@ export function buildSystem(world,maps,art,compact=false){
         vertexShader,fragmentShader:ringShader,side:T.DoubleSide,transparent:true,depthWrite:false,
         uniforms:{bands:{value:rings},outer:uniforms.outer,ringAngle:uniforms.ringAngle,localSun:uniforms.localSun,flatness:uniforms.flatness,tint:{value:new T.Vector3(...(i?[.88,.96,1.08]:[1.09,1.035,.94]))}}
       }))
+      // A single, flat annulus has no overlapping front/back surfaces.
+      disc.material.forceSinglePass=true
       disc.rotation.x=-Math.acos(ringAngle)
       group.add(disc);part.disc=disc
     }
