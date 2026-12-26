@@ -116,3 +116,21 @@
  @keyframes shelf-dive{to{transform:scale(8)}}
  @keyframes launch-still{to{top:var(--focus);left:var(--axis);transform:translate(-50%,-50%) scale(.1);opacity:0}}
 }
+
+.atlas .sky-touch{touch-action:none;user-select:none;cursor:grab}
+.atlas .sky-touch:active{cursor:grabbing}
+.atlas .sky-touch span{white-space:nowrap;pointer-events:none;background:#080f1de0}
+.atlas .sky-touch small{color:#c9def7;font-size:inherit}
+@media(min-width:761px){
+ .view-atlas .sky-touch span{bottom:2%;margin-right:30%}
+}
+@media(min-width:761px) and (max-width:1024px){
+ .view-atlas .sky-touch small{display:none}
+}
+@media(max-width:760px) and (orientation:portrait){
+ .home-mode:not(.view-gravity) .hero-copy p{max-width:30em;font-size:clamp(.91rem,min(4vw,1.95svh),1.13rem);line-height:1.48}
+ .view-atlas .atlas .sky-touch span{bottom:-9%;font-size:.72rem}
+ .view-atlas .atlas .sky-touch small{display:none}
+}
+.atlas .sky-touch:focus-visible{outline:none}
+.atlas .sky-touch:focus-visible span{outline:2px solid #ffbe8b;outline-offset:4px}

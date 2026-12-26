@@ -44,6 +44,10 @@ The lens first bends the local sky logarithmically. The C++ `lens` function prec
 
 The summit places instanced fragments on the rendered relief triangles. The directional light projects Moth’s rig into a separate orthographic target that the shelf samples for penumbra and boot contact. The shadow map updates more slowly on software graphics. Cloth, hair, eyes and the fittings share a light tint with the surrounding sky.
 
+## Homepage star globe
+
+`constellations.js` keeps positions for both a sphere and a three-arm galaxy on the GPU. A perspective camera projects the points around a graticule and three orbital tracks. The canvas overlay projects the same numbered points with matching rotation, perspective and tilt so text stays readable. WebGL loss keeps the interactive canvas path. A drag turns the field without also switching layouts.
+
 ## Star map
 
 The catalogue works independently of WebGL. On wide displays it shares a dialog with a perspective chart. Phones can switch to that chart on demand. `cartography.js` keeps world addresses stable through searches. The spiral and the three real system diagrams use schematic distances and inclinations. `chart.js` draws instanced spheres, orbital guides and stellar dust only on invalidation. A tap picks the nearest projected destination. Keyboard users can step with arrow keys and travel with Enter. On context loss, the existing list retains the query and category.

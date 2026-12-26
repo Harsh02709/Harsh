@@ -9,7 +9,9 @@ const seed=0x41535452
 export function catalogue(count){
   const r=rng(seed)
   return Array.from({length:count},(_,i)=>{
-    const y=(i+.5)/count*2-1,a=2.39996323*i
+    // Decimating the golden angle by eleven puts the labelled subset
+    // into narrow arcs. Give it its own equal-area longitude sequence.
+    const y=(i+.5)/count*2-1,a=2.39996323*(i%11?i:i/11)
     const circle=Math.sqrt(1-y*y)
     const radius=Math.sqrt(r())*1.29,phase=i%3*tau/3+radius*3.52+r()*.41
     return {x:Math.cos(a)*circle,y,z:Math.sin(a)*circle,weight:r(),phase:r()*tau,
@@ -32,8 +34,7 @@ function flare(ctx,x,y,size,color){
   g.addColorStop(.38,color+'12');g.addColorStop(1,color+'00')
   ctx.fillStyle=g;ctx.fillRect(x-size,y-size,2*size,2*size)
 }
-function atlas(ctx,R,time,x,y,mix,points,compact,halfWidth){
-  const spin=time*.089+x*.86,tilt=-.23+.35*y-.31*mix
+function atlas(ctx,R,time,spin,tilt,mix,points,compact,halfWidth,device){
   ctx.globalCompositeOperation='lighter'
   ctx.globalAlpha=.28
   flare(ctx,0,0,1.6*R,blue)
@@ -45,13 +46,13 @@ function atlas(ctx,R,time,x,y,mix,points,compact,halfWidth){
   const paths=[new Path2D(),new Path2D(),new Path2D(),new Path2D()]
   ctx.rotate(-.19)
   const labels=[]
-  for(let i=0;i<points.length;i++){
+  for(let i=0;i<points.length;i+=device?11:1){
     const p=points[i]
     const [a,b,z]=projectSky(p,spin,tilt,mix)
     const px=a*R,py=b*R
     const idx=z<-.06?0:p.weight<.67?1:p.weight<.91?2:3
     const d=(compact?.64:.84)+p.weight**4*1.06
-    paths[idx].rect(px,py,d,d)
+    if(!device)paths[idx].rect(px,py,d,d)
     if(i%11===0)labels.push({i:i/11,x:px,y:py,z})
   }
   for(let i=0;i<paths.length;i++){
@@ -76,17 +77,21 @@ function atlas(ctx,R,time,x,y,mix,points,compact,halfWidth){
   ctx.font='500 '+(compact?9:11)+'px monospace'
   const unit=ctx.measureText('M').width
   for(const p of labels.sort((a,b)=>b.z-a.z)){
-    if(p.z<-.1||p.i>=worlds.length)continue
+    if(p.z<(device?.26-.31*mix:-.1)||p.i>=worlds.length)continue
     const X=p.x*.982+p.y*.189,Y=p.y*.982-p.x*.189
     const name=worlds[p.i].name,half=name.length*unit/2+5
     if(Math.abs(X)+half>halfWidth)continue
+    if(device&&avoid.length>=(compact?10:21))break
+    if(device&&X>.26*R&&Y>.56*R)continue
     if(avoid.some(([u,v,w])=>Math.abs(u-X)<w+half&&Math.abs(v-Y)<(compact?14:17)))continue
     avoid.push([X,Y,half])
     ctx.globalAlpha=clamp(.32+.66*p.z,.18,1)
+    if(device){ctx.globalCompositeOperation='source-over';ctx.shadowColor='#000';ctx.shadowBlur=3}
     ctx.fillStyle=p.i%5===0?gold:white
     ctx.fillText(name,X,Y-3)
     if(p.i%6===0)flare(ctx,X,Y,8+10*p.z,p.i%4?blue:gold)
   }
+  if(device)return
   ctx.globalAlpha=.42
   ctx.strokeStyle='#9cd9ff'
   ctx.lineWidth=.55
@@ -147,12 +152,13 @@ function stream(ctx,R,time,pulse,points){
   ctx.globalAlpha=.66
   flare(ctx,Math.cos(a)*R,Math.sin(a)*R,.12*R,white)
 }
-export function skyMotion(canvas,mode,control){
+export function skyMotion(canvas,mode,control,depth){
   const ctx=canvas.getContext('2d'),parent=canvas.parentElement
   let compact=innerWidth<760
   const dots=mode==='atlas'?catalogue(worlds.length*11):debris(compact?650:1180)
   const still=matchMedia('(prefers-reduced-motion: reduce)')
   let t=0,x=0,y=0,last=0,blend=0,pulse=1,frame,visible=true,width,height
+  let gpu,ended=false
   const render=now=>{
     if(!visible||document.hidden)return
     if(!still.matches)frame=requestAnimationFrame(render)
@@ -172,7 +178,12 @@ export function skyMotion(canvas,mode,control){
     const X=still.matches?0:x,Y=still.matches?0:y
     ctx.clearRect(0,0,width,height)
     ctx.save();ctx.translate(width*.5,height*.5)
-    if(mode==='atlas')atlas(ctx,Math.min(width,height)*.323,t,X,Y,blend,dots,compact,Math.min(width*.48,innerWidth*(compact?.44:.27)))
+    if(mode==='atlas'){
+      const r=Math.min(width,height)*.323
+      const spin=t*.089+X*.86+state.yaw,tilt=-.23+.35*Y+state.tilt-.31*blend
+      gpu?.paint(width,height,r,t,spin,tilt,blend)
+      atlas(ctx,r,t,spin,tilt,blend,dots,compact,Math.min(width*.48,innerWidth*(compact?.44:.27)),gpu)
+    }
     else{
       parent.style.setProperty('--drift-x',X*10+'px')
       parent.style.setProperty('--drift-y',Y*8+'px')
@@ -189,6 +200,19 @@ export function skyMotion(canvas,mode,control){
     canvas.width=width*d;canvas.height=height*d;ctx.setTransform(d,0,0,d,0,0)
     last=-100;render(performance.now())
   }
+  function fallback(){
+    if(ended)return
+    gpu?.dispose();gpu=null
+    depth.hidden=true
+    start()
+  }
+  if(depth&&!navigator.connection?.saveData&&depth.getContext('webgl2',{alpha:true,antialias:false})){
+    depth.addEventListener('webglcontextlost',fallback)
+    import('./constellations.js').then(({planetarium})=>{
+      if(ended||depth.hidden)return
+      gpu=planetarium(depth,dots);start()
+    }).catch(fallback)
+  }
   control.current.refresh=()=>{if(still.matches)start()}
   const resize=new ResizeObserver(start)
   const watch=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;start()})
@@ -198,6 +222,7 @@ export function skyMotion(canvas,mode,control){
   return ()=>{
     cancelAnimationFrame(frame);resize.disconnect();watch.disconnect()
     still.removeEventListener('change',start);document.removeEventListener('visibilitychange',start)
+    ended=true;depth?.removeEventListener('webglcontextlost',fallback);gpu?.dispose()
     control.current.refresh=null
   }
 }

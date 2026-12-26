@@ -8,7 +8,7 @@ Choose **Classic view** (`#classic`) for a text-first profile with education, co
 
 Select **View projects** or scroll to **Selected work**. The **More Projects** tab and `#lab` open Terrain lab, Moth and Globe renderer. On a phone, tap a row for its details, use the arrows to switch projects and choose **All projects** to return to the list.
 
-New visits start on **Event Horizon**. Open the scene menu at the bottom to switch skies or hide the traveller. The selected sky is remembered. Tap the black hole to pulse the disc. Switch to **Star globe** and tap the globe to rearrange its stars into a spiral galaxy. Both use Realistic for landings. Earthrise and Eclipse have their own landing art.
+New visits start on **Event Horizon**. Open the scene menu at the bottom to switch skies or hide the traveller. The selected sky is remembered. Tap the black hole to pulse the disc. Switch to **Star globe** and drag or use the arrow keys to turn it. Tap the globe or press Enter to rearrange its stars into a spiral galaxy. Both use Realistic for landings. Earthrise and Eclipse have their own landing art.
 
 Each major case study includes an optional **Enter scene** button. Step through four views of the project using the arrows. The scenes are interpretive illustrations. All the project text and links remain available without WebGL.
 

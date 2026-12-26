@@ -6,8 +6,28 @@ import {mountDepth} from './depth'
 import {skyMotion} from './radiance'
 
 export function LiveSky({mode}){
-  const canvas=useRef()
-  const control=useRef({x:0,y:0,spiral:false})
+  const canvas=useRef(),depth=useRef(),drag=useRef()
+  const control=useRef({x:0,y:0,spiral:false,yaw:0,tilt:0})
+  function turn(dx,dy){
+    const state=control.current
+    state.yaw+=dx*.009
+    state.tilt=Math.min(1.52,Math.max(-1.1,state.tilt+dy*.008))
+    state.refresh?.()
+  }
+  function grab(e){
+    if(e.button!==0||drag.current)return
+    control.current.suppress=false
+    e.currentTarget.setPointerCapture(e.pointerId)
+    drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,turned:false}
+  }
+  function rotate(e){
+    const point=drag.current
+    if(point?.id!==e.pointerId)return
+    const dx=e.clientX-point.x,dy=e.clientY-point.y
+    if(!point.turned&&Math.hypot(dx,dy)<6)return
+    turn(dx,dy)
+    Object.assign(point,{x:e.clientX,y:e.clientY,turned:true})
+  }
   const [spiral,toggle]=useState(false)
   const atlas=mode==='atlas'
   useEffect(()=>{
@@ -15,11 +35,13 @@ export function LiveSky({mode}){
       control.current.x=e.clientX/innerWidth*2-1
       control.current.y=e.clientY/innerHeight*2-1
     }
-    const render=skyMotion(canvas.current,mode,control)
+    const render=skyMotion(canvas.current,mode,control,depth.current)
     window.addEventListener('pointermove',follow,{passive:true})
     return ()=>{render();window.removeEventListener('pointermove',follow)}
   },[mode])
-  function activate(){
+  function activate(e){
+    if(e.detail&&control.current.suppress){control.current.suppress=false;return}
+    drag.current=null
     const state=control.current
     if(atlas){state.spiral=!state.spiral;toggle(state.spiral)}
     else state.fire=true
@@ -28,11 +50,19 @@ export function LiveSky({mode}){
   const label=atlas?spiral?'Form a globe':'Form a galaxy':'Pulse the rings'
   return <div className={'sky-stage '+mode}>
     <div className="sky-plane">
+      {atlas&&<canvas ref={depth} aria-hidden="true"/>}
       <canvas ref={canvas} aria-hidden="true"/>
     </div>
     <button className="sky-touch" onClick={activate} aria-label={label}
-      aria-pressed={atlas?spiral:undefined}>
-      <span>{label}</span>
+      onPointerDown={grab} onPointerMove={rotate} onPointerCancel={()=>{drag.current=null}}
+      onPointerUp={e=>{if(e.pointerId===drag.current?.id){control.current.suppress=drag.current.turned;drag.current=null}}}
+      onKeyDown={e=>{
+        const x=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft')
+        const y=Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp')
+        if(x||y){e.preventDefault();turn(x*24,y*24)}
+      }}
+      aria-description="Drag or use the arrow keys to rotate" aria-pressed={atlas?spiral:undefined}>
+      <span>{label}{atlas&&<small> · Drag to spin</small>}</span>
     </button>
   </div>
 }
