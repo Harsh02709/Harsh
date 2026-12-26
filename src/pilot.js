@@ -1,3 +1,8 @@
+// Screen Y increases downwards. Positive camera pitch looks up.
+export function swipePitch(pitch,dy){
+  return Math.max(-1.48,Math.min(1.48,pitch-dy*.004))
+}
+
 // Measure displacement from contact, so even a thumb on the rim starts at rest.
 export function stickVector(dx,dy,radius){
   const length=Math.hypot(dx,dy)

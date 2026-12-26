@@ -5,7 +5,7 @@ import {RingFlight} from './RingFlight'
 import {Sky} from './Sky'
 import {survey} from './field'
 import React,{useState,useRef,useEffect} from 'react'
-import {Eclipse,Leaf,ChevronsUp,Shuffle,Orbit,Plus,Minus,ChevronLeft,ChevronRight,Search,Check,Globe2,Navigation,Footprints,X,RotateCcw} from 'lucide-react'
+import {Eclipse,Leaf,ChevronsUp,Shuffle,Orbit,Plus,Minus,ChevronLeft,ChevronRight,Search,Check,Globe2,Navigation,Ellipsis,Footprints,X,RotateCcw} from 'lucide-react'
 import {worlds,wrap,clamp,fiction,firstFiction} from './worlds'
 import {sphere} from './planet'
 import {position,atlasURL} from './atlas.js'
@@ -124,6 +124,48 @@ export function Globe({world,jump,busy,art,go,land,landing,showMap}){
      <span className="drag-note">Drag to rotate</span></div>
  </main>
 }
+function FlightOptions({showMap,jump,reset}){
+ const [open,setOpen]=useState(false)
+ const group=useRef(),trigger=useRef()
+ useEffect(()=>{
+   if(!open)return
+   function outside(e){
+     if(!group.current?.contains(e.target))setOpen(false)
+   }
+   function escape(e){
+     if(e.key!=='Escape')return
+     e.preventDefault()
+     e.stopPropagation()
+     setOpen(false)
+     trigger.current.focus({preventScroll:true})
+   }
+   document.addEventListener('pointerdown',outside,true)
+   document.addEventListener('focusin',outside)
+   window.addEventListener('keydown',escape,true)
+   return ()=>{
+     document.removeEventListener('pointerdown',outside,true)
+     document.removeEventListener('focusin',outside)
+     window.removeEventListener('keydown',escape,true)
+   }
+ },[open])
+ function choose(action){
+   setOpen(false)
+   trigger.current.focus({preventScroll:true})
+   action()
+ }
+ return <div ref={group}>
+   <button className="round flight-options" aria-label="Flight options" ref={trigger}
+     aria-expanded={open} aria-controls="flight-tools" onClick={()=>setOpen(!open)}>
+     {open?<X size={19}/>:<Ellipsis size={22}/>}
+   </button>
+   <div className="flight-tools" id="flight-tools" hidden={!open} role="group" aria-label="Flight tools">
+     <button onClick={()=>choose(showMap)}><Orbit/>Star map</button>
+     <button onClick={()=>choose(jump)}><Eclipse/>Wormhole</button>
+     <button onClick={()=>choose(reset)}><RotateCcw/>Reset flight</button>
+   </div>
+ </div>
+}
+
 export function Flight({world,jump,busy,approach,showMap,art}){
  const canvas=useRef(),stick=useRef(),layer=useRef(),pilot=useRef(),steering=useRef({})
  const [tracking,track]=useState(false)
@@ -147,17 +189,15 @@ export function Flight({world,jump,busy,approach,showMap,art}){
    <span className="reticle"/>
    <Inspector world={world} flying/>
    <div className="flight-actions">
-     <button className="ghost flyby" aria-pressed={tracking} disabled={info[0]==null&&!tracking} onClick={()=>{
+     <FlightOptions showMap={showMap} jump={jump} reset={()=>resetView(n=>n+1)}/>
+     <button className="ghost flyby" title={tracking?'Resume manual flight':'Auto flight around the target'} aria-pressed={tracking} disabled={info[0]==null&&!tracking} onClick={()=>{
        const s=steering.current
        const target=s.targets?.find(p=>p.id===info[0])
        if(!s.path&&(!target||!s.pose))return
        s.path=s.path?null:flyby(s.pose,target)
        s.elapsed=0
        track(!!s.path)
-     }}><Navigation/>{tracking?'Take over':'Fly by'}</button>
-     <button className="ghost" onClick={showMap}><Orbit/>Star map</button>
-     <button className="ghost jump-flight" onClick={jump}><Eclipse/>Wormhole</button>
-     <button className="round" aria-label="Reset flight" title="Reset flight" onClick={()=>resetView(reset+1)}><RotateCcw/></button>
+     }}><Navigation/>Auto</button>
    </div>
    <div className="flight-guide"><span className="desktop-only">WASD to fly · Shift to boost · </span>Drag to turn · Tap a planet</div>
    <div className="throttle">

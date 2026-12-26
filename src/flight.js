@@ -1,5 +1,5 @@
 import {exposure,horizon,insertion} from './capture.js'
-import {attachStick,propulsion} from './pilot.js'
+import {attachStick,propulsion,swipePitch} from './pilot.js'
 import {motionAudio} from './audio.js'
 import {recordFrame} from './instruments.js'
 import {governor,softwareGL} from './quality.js'
@@ -123,7 +123,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     if(guide.path){guide.path=null;guide.track(false)}
   }
   const keydown=e=>{
-    if(document.querySelector('dialog[open],.transit,header [aria-expanded=true]')||e.target.closest('input,textarea,select,.engine-panel'))return
+    if(document.querySelector('dialog[open],.transit,.flight-options[aria-expanded=true],header [aria-expanded=true]')||e.target.closest('input,textarea,select,.engine-panel'))return
     if(!/^(Key[WASDC]|Arrow(Up|Right|Down|Left)|Space|Shift(Left|Right))$/.test(e.code))return
     if(e.code==='Space'&&e.target.closest('button,a'))return
     e.preventDefault()
@@ -139,7 +139,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   canvas.onpointerdown=e=>{
     if(drag||e.button!==0){if(drag)drag.d=Infinity;return}
     takeOver()
-    const wakeOnly=!!canvas.closest('.quiet')
+    const wakeOnly=!!canvas.closest('.quiet')||!!document.querySelector('.flight-options[aria-expanded=true]')
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,d:wakeOnly?Infinity:0};canvas.setPointerCapture(e.pointerId)
   }
   canvas.onpointermove=e=>{
@@ -147,7 +147,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y
     if(!drag.d&&Math.hypot(dx,dy)<5)return
     manual=true
-    yaw-=dx*.004;pitch=clamp(pitch+dy*.004,-1.48,1.48)
+    yaw-=dx*.004;pitch=swipePitch(pitch,dy)
     turn=clamp(turn-dx*.026,-1,1)
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,d:drag.d+Math.hypot(dx,dy)}
   }
@@ -166,7 +166,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   function draw(ms){
     raf=requestAnimationFrame(draw)
     if(ms-old<15)return
-    if(document.hidden||w<1||h<1||document.querySelector('dialog[open],header [aria-expanded=true]')){blur();old=0;return}
+    if(document.hidden||w<1||h<1||document.querySelector('dialog[open],.flight-options[aria-expanded=true],header [aria-expanded=true]')){blur();old=0;return}
     const nextQuality=adapt(old?ms-old:0)
     if(quality!==nextQuality){quality=nextQuality;resize()}
     const dt=old?Math.min(.09,(ms-old)*.001):.016;old=ms

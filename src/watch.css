@@ -15,7 +15,6 @@
   transition:transform .19s,box-shadow .17s,background .2s
 }
 .scenic :is(.shots) button:active,.scenic .scenic-switch:active{
-  transform:perspective(260px) translateY(2px) translateZ(-14px) rotateX(-13deg);
   box-shadow:inset 0 3px 8px #03091899,0 0 13px #aaccff33
 }
 .scenic :is(.shots) button{min-width:44px;min-height:44px;gap:6px}

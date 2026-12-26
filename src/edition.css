@@ -1,7 +1,6 @@
 @font-face{font-family:Space;src:url('/type/space-grotesk.woff') format('woff');font-weight:700;font-display:swap}
 @font-face{font-family:DM;src:url('/type/dm-mono.woff') format('woff');font-display:swap}
 :root{--orange:#ffad7a;--accent:#ff9960;--ink:#070a10;--paper:#f7f7f5;--quiet:#bbc4cf;--hairline:1px solid #fff3;--mono:DM,monospace}
-button:active,a:active{translate:0 1px}
 button,a,input,textarea,summary{outline-offset:4px}
 :focus-visible{outline:2px solid #ffbd89}
 header,.home-mode header{padding:clamp(17px,3.2svh,52px) var(--gutter);gap:4vw}

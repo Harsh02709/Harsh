@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {worlds} from '../src/worlds.js'
 import {survey} from '../src/field.js'
 import {bindLens,notes,programme,seconds,tick} from '../src/observation.js'
-import {attachStick,propulsion,stickVector} from '../src/pilot.js'
+import {attachStick,propulsion,stickVector,swipePitch} from '../src/pilot.js'
 
 test('every world gets a repeatable local programme with a distinct description for each pass',()=>{
   for(const world of worlds){
@@ -106,4 +106,12 @@ test('only a deliberate single touch aims the camera or ripples the lake',()=>{
   node.onpointerdown(finger(5,110));node.onpointercancel(finger(5,110));node.onpointerup(finger(5,110))
   assert.deepEqual(hits,[[.5,.75]])
   stop()
+})
+
+test('vertical flight drags look in the swipe direction and stop at the pitch limits',()=>{
+  assert.equal(swipePitch(0,-50),.2)
+  assert.equal(swipePitch(0,50),-.2)
+  assert.equal(swipePitch(.4,0),.4)
+  assert.equal(swipePitch(1,-900),1.48)
+  assert.equal(swipePitch(-1,900),-1.48)
 })

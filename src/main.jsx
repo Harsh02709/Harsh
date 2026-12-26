@@ -1,4 +1,3 @@
-import {mountKeys} from './depth'
 import React,{useState,useEffect,useRef,lazy,Suspense} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Menu,Download,X,SunMedium,MoonStar,Eclipse,ChevronDown,Check,Orbit,LayoutList} from 'lucide-react'
@@ -89,7 +88,6 @@ const launching=location.hash==='#launch/2'
 if(launching)history.replaceState(null,'','#fly/2')
 const entry=readRoute(location.hash,history.state)
 function App(){
- useEffect(mountKeys,[])
  const [scene,setScene]=useState(entry.scene),[id,setId]=useState(entry.id),[page,setPage]=useState(entry.page)
  const [view,setView]=useState(()=>{
    if(read('art',false))return 'eclipse'
@@ -202,7 +200,7 @@ function App(){
  },[page])
  useEffect(()=>{
    function key(e){
-     if(e.key==='Escape'&&!page&&!document.querySelector('dialog[open],header [aria-expanded=true],.scenes [aria-expanded=true]')){
+     if(e.key==='Escape'&&!page&&!document.querySelector('dialog[open],.flight-options[aria-expanded=true],header [aria-expanded=true],.scenes [aria-expanded=true]')){
        if(trip)stop()
        else if(scene!=='home')go(scene==='fly'||scene==='rings'?'space':'home')
      }

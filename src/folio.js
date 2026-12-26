@@ -1,3 +1,4 @@
+import './press.js'
 import {person,projects} from './showcase.js'
 import {screening} from './screening.js'
 
