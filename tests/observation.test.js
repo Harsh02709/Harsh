@@ -38,18 +38,19 @@ test('hidden time and jumps in the playhead cannot earn discoveries or skip an e
   assert.equal(tick(clock,90200,false,true),true)
 })
 
-test('a pinch can become a single finger pan without jumping or escaping the field',()=>{
+test('Watch Sky ignores pinch and wheel zoom and resumes a single finger pan without jumping',()=>{
   const node=Object.assign(new EventTarget(),{clientWidth:310,clientHeight:550,setPointerCapture(){}})
   const lens={zoom:1,x:0,y:0},release=bindLens(node,lens)
   const touch=(pointerId,clientX,clientY=0)=>({pointerId,clientX,clientY,button:0})
   node.onpointerdown(touch(5,10));node.onpointerdown(touch(6,30))
   node.onpointermove(touch(6,210))
-  assert.equal(lens.zoom,1.6)
+  node.dispatchEvent(Object.assign(new Event('wheel'),{deltaY:-300}))
+  assert.deepEqual(lens,{x:0,y:0,zoom:1})
   node.onpointercancel(touch(5,10))
   node.onpointermove(touch(6,210))
   assert.equal(lens.x,0)
   node.onpointermove(touch(6,40,220))
-  assert.ok(Math.abs(lens.x)<=.26&&Math.abs(lens.y)<=.129)
+  assert.equal(lens.x,-.26);assert.equal(lens.y,.129)
   node.onlostpointercapture(touch(6,40))
   const rest={...lens}
   node.onpointermove(touch(6,180))

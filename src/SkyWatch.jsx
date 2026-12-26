@@ -1,10 +1,10 @@
 import {startingPoint,moveScout} from './scout'
 import {attachStick} from './pilot'
 import React,{useEffect,useMemo,useRef,useState} from 'react'
-import {Navigation,ArrowUp,ArrowDown,Camera,Maximize,Minimize,Check,ChevronLeft,ChevronRight,List,Minus,Pause,Play,Plus,Scan,X} from 'lucide-react'
+import {Navigation,ArrowUp,ArrowDown,Camera,Maximize,Minimize,Check,List,X} from 'lucide-react'
 import {read,save,clamp} from './worlds'
 import {skyCycle,logEvent,paintSky} from './phenomena'
-import {bindLens,notes,programme,seconds,tick} from './observation'
+import {bindLens,notes,programme,tick} from './observation'
 import {drawTransit,postersReady,softwareView} from './skyPoster'
 import './watch.css'
 
@@ -24,10 +24,9 @@ export function SkyWatch({world,site,active,busy,close,live,onStage}){
   const [index,select]=useState(()=>live?opening[world.id]??0:0),event=events[index]??events[0]
   const [playing,play]=useState(()=>!motion().matches)
   const [book,record]=useState(()=>read('sightings',{}))
-  const [zoom,setZoom]=useState(1)
-  const field=useRef(),paper=useRef(),sky=useRef(),range=useRef(),list=useRef(),stage=useRef()
+  const field=useRef(),paper=useRef(),sky=useRef(),list=useRef(),stage=useRef()
   const survey=useRef(),drive=useRef({side:0,ahead:0,climb:0}),keys=useRef(new Set())
-  const lens=useRef({...home(),travel:0,rise:0,scout:0,...startingPoint()}),clock=useRef(startTime(!playing)),readout=useRef(1)
+  const lens=useRef({...home(),travel:0,rise:0,scout:0,...startingPoint()}),clock=useRef(startTime(!playing))
   const position=useRef({...lens.current})
   const blend=useRef(active?0:1)
   const approach=useRef(0)
@@ -70,10 +69,6 @@ export function SkyWatch({world,site,active,busy,close,live,onStage}){
     Object.assign(lens.current,home())
     clock.current=startTime(!playing)
     select((i+events.length)%events.length)
-  }
-  function adjust(by){
-    if(!by)Object.assign(lens.current,home(),startingPoint())
-    else lens.current.zoom=clamp(lens.current.zoom+by,.7,1.6)
   }
   useEffect(()=>{
     const pref=motion()
@@ -136,7 +131,6 @@ export function SkyWatch({world,site,active,busy,close,live,onStage}){
       else if(e.key==='ArrowLeft')choose(index-1)
       else if(e.key==='ArrowRight')choose(index+1)
       else if(e.key===' ')play(!playing)
-      else if(e.key==='+'||e.key==='-')adjust(e.key==='+'?.15:-.15)
       else return
       e.preventDefault()
     }
@@ -196,13 +190,6 @@ export function SkyWatch({world,site,active,busy,close,live,onStage}){
       if(Math.abs(blend.current-target)<.0008)blend.current=target
       if(previous===t&&!moving&&!renderer?.dirty&&blend.current===target)return
       previous=t
-      if(range.current){
-        range.current.value=String(t)
-        range.current.style.setProperty('--played',100*t/seconds+'%')
-        const value=Math.round((lens.current.zoom+Number.EPSILON)*10)/10
-        if(readout.current!==value){readout.current=value;setZoom(value)}
-
-      }
       if(sky.current?.dataset.preparing&&!active)return
       if(!active&&!renderer){
         c.clearRect(0,0,w,h)
@@ -261,27 +248,12 @@ export function SkyWatch({world,site,active,busy,close,live,onStage}){
             onClick={e=>{if(!e.detail)lens.current.lift=clamp(lens.current.lift+sign*2,-2,17)}}><Icon size={19}/></button>
         })}</div>
       </div>}
-      <div className="lens" role="group" aria-label="Telescope">
-        <button aria-label="Zoom out" onClick={()=>adjust(-.15)}><Minus/></button>
-        <button aria-label={zoom.toFixed(1)+'× · Centre sky and reset zoom'} onClick={()=>adjust(0)}><Scan/><span>{zoom.toFixed(1)}×</span></button>
-        <button aria-label="Zoom in" onClick={()=>adjust(.15)}><Plus/></button>
-      </div>
-      <section className="watch" aria-label="Sky playback">
+      <section className="watch" aria-label="Sky observation">
         <button className="catalogue" aria-haspopup="dialog" onClick={()=>list.current.showModal()}>
           <List/> Sky log <span>{number(count)} / {number(events.length)}</span>
         </button>
         <h2 aria-live="polite" aria-atomic="true">{event}</h2>
         <p>{notes[event]}</p>
-        <div className="watch-deck">
-          <button aria-label="Previous sky event" onClick={()=>choose(index-1)}><ChevronLeft/></button>
-          <button className="play-event" aria-label={playing?'Pause sky':'Play sky'} onClick={()=>{
-            if(!playing&&clock.current.time>=seconds)clock.current.time=0
-            play(!playing)
-          }}>{playing?<Pause/>:<Play/>}</button>
-          <button aria-label="Next sky event" onClick={()=>choose(index+1)}><ChevronRight/></button>
-          <input type="range" ref={range} aria-label="Event time in seconds" min="0" max={seconds} step=".1"
-            defaultValue={clock.current.time} onInput={e=>{clock.current.time=Number(e.currentTarget.value);play(false)}}/>
-        </div>
       </section>
       <dialog ref={list} className="sky-list" aria-label="Sky log" onClick={e=>{if(e.target===list.current)list.current.close()}}
         onCancel={e=>{e.preventDefault();list.current.close()}}>
@@ -291,7 +263,7 @@ export function SkyWatch({world,site,active,busy,close,live,onStage}){
           {events.map((e,i)=><button key={e} aria-current={i===index} onClick={()=>choose(i)}>
             <small>{number(i+1)}</small><span>{e}<em>{notes[e]}</em></span>{seen(e)&&<Check aria-label="Observed"/>}
           </button>)}
-          <p>Tap the sky to aim or drag to track. Pinch to zoom. Scrub to freeze time. The camera switches viewpoints.</p>
+          <p>Tap the sky to aim or drag to track. Choose a sighting here or use the arrow keys. The camera switches viewpoints.</p>
         </div>
       </dialog>
     </>}

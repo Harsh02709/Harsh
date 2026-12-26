@@ -53,7 +53,7 @@
  .trips button :is(strong,small),.exhibit-copy{translate:calc(var(--dx,0)*3px) calc(var(--depth,0)*4px);transition:translate .2s ease-out}
  .work-title h2{transform-origin:0 50%;transform:perspective(870px) rotateX(calc(var(--depth,0)*-9deg)) rotateY(calc(var(--dx,0)*4deg));transition:transform .18s ease-out;text-shadow:0 1px 0 #92a0b9,0 2px 0 #5b6980,0 3px 0 #2f404e,0 calc(8px + var(--depth,0)*5px) 16px #0009}
  .exhibit:active .project-thumb,.trips button:active{transform:perspective(900px) translateZ(-17px)}
- .watch button:active,.lens button:active,.flight button:active,.scenic-switch:active{scale:.96}
+ .watch button:active,.flight button:active,.scenic-switch:active{scale:.96}
 }
 @media(hover:none){
  .exhibit:hover img,.trips button:hover img{transform:none}
@@ -66,7 +66,7 @@
  .home-mode .hero-copy h1.inscription{margin-block:12px}
  .home-mode .hero-copy .group{margin-top:12px}
  .home-mode .hero-copy .group button{min-height:42px}
- .scenic .lens,.scenic .scenic-switch{top:max(62px,calc(env(safe-area-inset-top) + 54px))}
+ .scenic .scenic-switch{top:max(62px,calc(env(safe-area-inset-top) + 54px))}
  .flight .pilot{top:51%;width:24vw}
  .flight .flight-actions{top:62px}
 }

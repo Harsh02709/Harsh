@@ -98,8 +98,10 @@ async function run(url,fallback){
     const names=await desktop.locator('.sky-list [aria-current] span').evaluateAll(items=>items.map(i=>i.firstChild.textContent))
     assert.equal(new Set(names).size,count)
     assert(names.includes('Lunar relay')&&names.includes('Meteor shower'))
+    assert.equal(await desktop.locator('.watch-deck,.watch input[type=range],.scenic .lens').count(),0)
     for(const [i,name] of names.entries()){
-      if(i)await button('Next sky event').click()
+      await desktop.locator('.watch .catalogue').click()
+      await desktop.locator('.sky-list [aria-current]').nth(i).click()
       await desktop.locator('.watch h2',{hasText:name}).waitFor()
       if(directory){
         await desktop.waitForTimeout(i?490:1600)

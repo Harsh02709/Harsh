@@ -33,7 +33,7 @@ export function programme(world,site,extended=true){
 }
 
 // Discard suspended wall time. Viewing time and playhead are independent:
-// a scrub is not a discovery and an intentionally paused scene still counts.
+// a still scene under reduced motion counts toward discovery too.
 export function tick(clock,now,blocked,playing){
   const dt=clock.last==null?0:clamp((now-clock.last)*.001,0,.25)
   clock.last=blocked?null:now
@@ -46,12 +46,6 @@ export function tick(clock,now,blocked,playing){
 export function bindLens(node,lens,onTap){
   let tap
   const fingers=new Map()
-  const separation=()=>{
-    const [a,b]=[...fingers.values()]
-    return b?Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)):1
-  }
-  const zoom=k=>{lens.zoom=clamp(lens.zoom*k,.7,1.6)}
-  const wheel=e=>{if(!e.ctrlKey)zoom(Math.exp(-e.deltaY*.001))}
   node.onpointerdown=e=>{
     if(e.button!==0||fingers.size===2)return
     tap=fingers.size?null:{id:e.pointerId,x:e.clientX,y:e.clientY}
@@ -61,11 +55,10 @@ export function bindLens(node,lens,onTap){
   node.onpointermove=e=>{
     const f=fingers.get(e.pointerId)
     if(!f)return
-    const gap=separation(),dx=e.clientX-f.x,dy=e.clientY-f.y
+    const dx=e.clientX-f.x,dy=e.clientY-f.y
     if(tap&&Math.hypot(tap.x-e.clientX,tap.y-e.clientY)>7)tap=null
     f.x=e.clientX;f.y=e.clientY
-    if(fingers.size===2)zoom(separation()/gap)
-    else{
+    if(fingers.size===1){
       lens.x=clamp(lens.x+dx/node.clientWidth,-.26,.26)
       lens.y=clamp(lens.y+dy/node.clientHeight,-.129,.129)
     }
@@ -78,9 +71,7 @@ export function bindLens(node,lens,onTap){
     fingers.delete(e.pointerId);tap=null
   }
   node.onpointercancel=node.onlostpointercapture=e=>{fingers.delete(e.pointerId);if(tap?.id===e.pointerId)tap=null}
-  node.addEventListener('wheel',wheel,{passive:true})
   return ()=>{
-    node.removeEventListener('wheel',wheel)
     node.onpointerdown=node.onpointermove=node.onpointerup=node.onpointercancel=node.onlostpointercapture=null
   }
 }
