@@ -15,7 +15,7 @@ export function LiveSky({mode}){
     state.refresh?.()
   }
   function grab(e){
-    if(e.button!==0||drag.current)return
+    if(!e.isPrimary||e.button!==0||drag.current)return
     control.current.suppress=false
     e.currentTarget.setPointerCapture(e.pointerId)
     drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,turned:false}
@@ -39,9 +39,17 @@ export function LiveSky({mode}){
     window.addEventListener('pointermove',follow,{passive:true})
     return ()=>{render();window.removeEventListener('pointermove',follow)}
   },[mode])
-  function activate(e){
-    if(e.detail&&control.current.suppress){control.current.suppress=false;return}
+  function release(e){
+    const point=drag.current
+    if(point?.id!==e.pointerId)return
     drag.current=null
+    // A tap immediately after a touch drag can arrive without a click.
+    // Handle that tap here and ignore any compatibility click that follows.
+    const touch=e.pointerType==='touch'
+    control.current.suppress=point.turned||touch
+    if(touch&&!point.turned)activate()
+  }
+  function activate(){
     const state=control.current
     if(atlas){state.spiral=!state.spiral;toggle(state.spiral)}
     else state.fire=true
@@ -53,9 +61,9 @@ export function LiveSky({mode}){
       {atlas&&<canvas ref={depth} aria-hidden="true"/>}
       <canvas ref={canvas} aria-hidden="true"/>
     </div>
-    <button className="sky-touch" onClick={activate} aria-label={label}
-      onPointerDown={grab} onPointerMove={rotate} onPointerCancel={()=>{drag.current=null}}
-      onPointerUp={e=>{if(e.pointerId===drag.current?.id){control.current.suppress=drag.current.turned;drag.current=null}}}
+    <button className="sky-touch" onClick={e=>{if(!e.detail||!control.current.suppress)activate()}} aria-label={label}
+      onPointerDown={grab} onPointerMove={rotate} onPointerUp={release}
+      onPointerCancel={e=>{if(drag.current?.id===e.pointerId)drag.current=null}}
       onKeyDown={e=>{
         const x=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft')
         const y=Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp')
