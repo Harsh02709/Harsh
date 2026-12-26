@@ -13,7 +13,7 @@ test('flight ray projection is invertible through turns and pitch extrema',()=>{
   }
 })
 
-import {flyby,firstContact,nextDestination} from '../src/flyby.js'
+import {flyby,firstContact,intercept,nextDestination} from '../src/flyby.js'
 import {neighbourhood,sightlines,projectBody} from '../src/flight.js'
 import {swipeYaw} from '../src/pilot.js'
 import {initEngine} from '../src/worlds.js'
@@ -120,5 +120,18 @@ test('turning past nearby Earth clears the screen once without a second limb or 
       assert.equal(p.d,distance)
     }
     assert.ok(initial&&exited)
+  }
+})
+
+test('impact pose stays on the capture boundary even at boost speed',()=>{
+  const earth=[16,84,408,106,2]
+  for(const direction of [-1,1]){
+    const from={x:16,y:84,z:408-direction*146}
+    const to={...from,z:408-direction*109}
+    const hit=intercept(from,to,[earth])
+    assert.equal(hit.body,earth)
+    assert.ok(Math.abs(hit.z-(408-direction*106*1.18))<1e-8)
+    assert.equal(hit.x,16)
+    assert.equal(hit.y,84)
   }
 })

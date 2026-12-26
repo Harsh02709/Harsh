@@ -146,8 +146,16 @@ function App(){
  }
  function travel(kind,destination,target){
    if(trip)return
-   const next=kind==='land'?'land':kind==='approach'?'space':'fly'
+   const next=kind==='land'?'land':kind==='approach'||kind==='impact'?'space':'fly'
    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return go(next,destination)
+   if(kind==='impact'){
+     // Mount orbit right away under the last flight frame. A collision
+     // already reached the planet, so don't replay the distant tap zoom.
+     arrive(next,destination)
+     setTrip({kind,next,world:selectWorld(destination),plate:target.plate})
+     clock.current=[setTimeout(stop,durations.impact)]
+     return
+   }
    if(next==='fly'){
      import('./Explore').catch(()=>{})
      const atlas=new Image()
@@ -219,7 +227,7 @@ function App(){
    <Suspense fallback={trip?.kind==='launch'?<div className="launch-ridge"/>:<div className="loading">Loading orbit…</div>}>
     {(scene==='space'||scene==='fly'||scene==='rings')&&<Explorer rings={scene==='rings'} flying={scene==='fly'} jump={wormhole} busy={!!trip} key={world.id}
       launch={trip?.kind==='launch'?{started:trip.started,duration:durations.launch}:null}
-      world={world} art={art} go={go} approach={(i,p)=>travel('approach',i,p)} landing={trip?.kind==='land'} land={(destination=id)=>travel('land',destination)} showMap={()=>open('map')}/>}
+      world={world} art={art} go={go} approach={(i,p)=>travel(p?.impact?'impact':'approach',i,p)} landing={trip?.kind==='land'} land={(destination=id)=>travel('land',destination)} showMap={()=>open('map')}/>}
    </Suspense>
    {scene==='land'&&<Suspense fallback={<div className="loading">Preparing the surface…</div>}><Surface key={world.id} view={view} busy={!!trip} world={world} art={art} go={go} visitCount={visited.length} open={open}/></Suspense>}
    </SceneBoundary>

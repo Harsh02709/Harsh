@@ -6,7 +6,7 @@ import {streams,projectTrail,makeLens,filaments,vein} from './optics.js'
 import {Moth} from './Moth'
 import './journey.css'
 
-export const durations={launch:4920,warp:3850,land:5120,approach:2100}
+export const durations={launch:4920,warp:3850,land:5120,approach:2100,impact:520}
 const progress=(v,a,b)=>smooth(clamp((v-a)/(b-a),0,1))
 let panorama,iris,cloud,cachedCylinder
 const wisps=[]
@@ -234,7 +234,18 @@ function ascent(ctx,w,h,t,dust){
   }
 }
 
-export function Journey({trip,skip,skipRef}){
+export function Journey(props){
+  if(props.trip.kind!=='impact')return <Passage {...props}/>
+  const {trip,skip,skipRef}=props
+  return <div className="transit approach impact" style={{'--duration':durations.impact+'ms'}}>
+    <div className="impact-frame" aria-hidden="true" ref={node=>{
+      if(node&&trip.plate)node.replaceChildren(trip.plate)
+    }}/>
+    <button ref={skipRef} className="skip" onClick={skip}><FastForward size={16}/>Skip</button>
+  </div>
+}
+
+function Passage({trip,skip,skipRef}){
   const ref=useRef()
   const {world,kind,started}=trip,land=kind==='land'
   const duration=durations[kind]

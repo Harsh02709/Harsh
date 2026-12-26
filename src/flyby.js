@@ -6,8 +6,8 @@ const lapSeconds=16
 const turnNear=(from,to)=>from+Math.atan2(Math.sin(to-from),Math.cos(to-from))
 
 // A segment, not a reticle test. A low frame rate, a sideways skim or
-// reversing into the night side must all enter the same approach as a tap.
-export function firstContact(from,to,cluster){
+// reversing into the night side must all resolve to the first surface crossed.
+export function intercept(from,to,cluster){
   const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z
   const speed2=dx*dx+dy*dy+dz*dz
   if(!speed2)return null
@@ -23,7 +23,12 @@ export function firstContact(from,to,cluster){
     const t=Math.max(0,(-dot-Math.sqrt(discriminant))/speed2)
     if(t<=1&&t<closest){closest=t;hit=body}
   }
-  return hit
+  if(!hit)return null
+  return {body:hit,x:from.x+dx*closest,y:from.y+dy*closest,z:from.z+dz*closest}
+}
+
+export function firstContact(from,to,cluster){
+  return intercept(from,to,cluster)?.body??null
 }
 
 // Pick a reachable neighbour, checking both the transfer and the entire

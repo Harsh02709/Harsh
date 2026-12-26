@@ -1,5 +1,5 @@
 import {exposure,horizon,insertion} from './capture.js'
-import {firstContact,flyby,nextDestination} from './flyby.js'
+import {intercept,flyby,nextDestination} from './flyby.js'
 import {attachStick,propulsion,swipePitch,swipeYaw} from './pilot.js'
 import {motionAudio} from './audio.js'
 import {recordFrame} from './instruments.js'
@@ -110,7 +110,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   let quality=adapt(0)
   let w,h,pixel,focus,old=0,raf,yaw=0,pitch=0,forward=0,side=0,frame=0,time=0
   let lift=0,rudder=0,lastTarget=null
-  let capture,drag,found=[],target=start,joystick=[0,0],ux=0,uy=0,uz=0,bank=0,turn=0,manual=false
+  let capture,impactId,drag,found=[],target=start,joystick=[0,0],ux=0,uy=0,uz=0,bank=0,turn=0,manual=false
   let lastSector='',cluster=[],ended=false,view,assets
   let resizePending=true,entering=false,compact
   const guide=steering.current
@@ -285,6 +285,10 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
       uy+=dt*(vz*sp+vy*cp)
       uz+=dt*((vz*cp-vy*sp)*cy-vx*sy)
     }
+    // Stop at the first contact even if one boost frame would carry the
+    // camera through the limb. Render that exact pose once for the handoff.
+    const impact=previous&&!paused&&!guide.path&&intercept(previous,{x:ux,y:uy,z:uz},cluster)
+    if(impact){ux=impact.x;uy=impact.y;uz=impact.z}
     const velocity=pathSpeed+Math.hypot(vz,vx,vy)
     turn*=Math.exp(-6*dt)
     bank=approach(bank,clamp(pathBank+.005*side+.88*rotate+turn,-1,1),dt)
@@ -430,6 +434,14 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
       }
     }
     ctx.globalAlpha=1
+    if(impact){
+      entering=true
+      impactId=impact.body[4]
+      blur()
+      const plate=reduced.matches?null:exposure(canvas,view?layer:null)
+      navigate(impactId,{impact:true,plate})
+      return
+    }
     const labels=canvas.closest('.quiet')||paused?[]:flightLabels(found,target,w,h)
     ctx.save();ctx.shadowColor='#000';ctx.shadowBlur=6;ctx.textAlign='center'
     for(const label of labels){
@@ -447,16 +459,6 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     if(target!==lastTarget||!(frame++%5)){
       lastTarget=target;flyHUD(target,Math.round(velocity))
     }
-    if(previous&&!paused&&!capture&&!entering&&!guide.path){
-      const hit=firstContact(previous,guide.pose,cluster)
-      if(hit){
-        const [a,b,c,radius,id]=hit
-        // Off-axis and reverse contacts have no projected marker. Supply
-        // a centred capture so the same orbit transition still runs.
-        enter(found.find(p=>p.id===id&&p.centre[0]===a&&p.centre[1]===b&&p.centre[2]===c)
-          ??{id,x:w*.5,y:h*.5,r:focus,radius,centre:[a,b,c]})
-      }
-    }
   }
   function lose(){
     if(ended)return
@@ -471,7 +473,8 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   return ()=>{
     ended=true
     layer.removeEventListener('webglcontextlost',lose)
-    if(capture)view?.transfer(capture.target.id)
+    if(impactId!=null)view?.transfer(impactId)
+    else if(capture)view?.transfer(capture.target.id)
     assets?.dispose();cancelAnimationFrame(raf);ro.disconnect();window.removeEventListener('keydown',keydown)
     window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur)
     canvas.removeEventListener('capture-orbit',captureOrbit)
