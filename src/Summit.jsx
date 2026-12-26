@@ -11,7 +11,25 @@ export function Summit({visible,departing,launch,tidal}){
   useLayoutEffect(()=>{state.start=departing?performance.now():0},[departing])
   useLayoutEffect(()=>{
     const node=stage.current,canvas=glass.current,motion=matchMedia('(prefers-reduced-motion: reduce)')
-    let stopped=false,release,stopDust,loading=false
+    let stopped=false,release,stopDust,loading=false,raster
+    function drawPoster(){
+      if(!tidal||raster||stopped||navigator.connection?.saveData||!window.OffscreenCanvas||!window.Worker)return
+      try{
+        raster=new Worker(new URL('./tide.worker.js',import.meta.url),{type:'module'})
+        raster.onmessage=({data})=>{
+          raster.terminate()
+          if(!stopped){
+            const target=dust.current
+            target.width=data.width;target.height=data.height
+            target.getContext('2d').drawImage(data,0,0)
+            node.classList.add('resolved')
+          }
+          data.close()
+        }
+        raster.onerror=()=>raster.terminate()
+        raster.postMessage({base:document.baseURI,size:node.clientWidth<650?270:430})
+      }catch{/* retain the vector fallback */}
+    }
     const frame=()=>{
       const w=node.clientWidth,h=node.clientHeight
       const f=tidal?tidalView(w,h):blocking(w,h)
@@ -27,6 +45,7 @@ export function Summit({visible,departing,launch,tidal}){
     }
     function poster(){
       node.classList.remove('exposed','performing')
+      if(tidal)drawPoster()
       if(!tidal&&!stopDust&&!stopped)stopDust=skyMotion(dust.current,'gravity',signals)
     }
     const reveal=(actor)=>{
@@ -39,7 +58,7 @@ export function Summit({visible,departing,launch,tidal}){
       if(motion.matches||navigator.connection?.saveData||loading||stopped)return
       loading=true
       try{
-        if(!canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'}))return
+        if(!canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'}))return poster()
         const {summit}=await import('./summitStage')
         if(stopped)return
         const free=await summit(canvas,state,reveal,poster,motion)
@@ -51,14 +70,14 @@ export function Summit({visible,departing,launch,tidal}){
       if(motion.matches){release?.();release=null;loading=false;poster()}
       else mount()
     }
-    frame();poster()
+    frame();if(!tidal||motion.matches)poster()
     const ro=new ResizeObserver(frame);ro.observe(node)
     const timer=setTimeout(mount,120)
     window.addEventListener('pointermove',follow,{passive:true})
     window.addEventListener('pointerdown',follow,{passive:true})
     motion.addEventListener('change',change)
     return ()=>{
-      stopped=true;clearTimeout(timer);release?.();stopDust?.();ro.disconnect()
+      stopped=true;raster?.terminate();clearTimeout(timer);release?.();stopDust?.();ro.disconnect()
       motion.removeEventListener('change',change)
       window.removeEventListener('pointermove',follow)
       window.removeEventListener('pointerdown',follow)
@@ -66,12 +85,12 @@ export function Summit({visible,departing,launch,tidal}){
   },[])
   return <div className="summit gravity" ref={stage}>
     <div className="summit-back" aria-hidden="true">
-      {tidal?<div className="blue-hour"><i/><b/></div>:<div className="sky-plane"><canvas ref={dust}/></div>}
+      {tidal?<div className="blue-hour"><i/><b/><canvas ref={dust}/></div>:<div className="sky-plane"><canvas ref={dust}/></div>}
       <div className="lunar-shelf"/>
     </div>
     <canvas className="summit-stage" ref={glass} aria-hidden="true"/>
     <button className="sky-touch" onClick={()=>{state.fire=true;state.refresh?.()
-      if(tidal&&!matchMedia('(prefers-reduced-motion: reduce)').matches)stage.current.querySelector('.blue-hour b')?.animate([{scale:'1'},{scale:'1.23'},{scale:'1'}],1000)}} aria-label="Pulse the rings"><span>Pulse the rings</span></button>
+      if(tidal&&!matchMedia('(prefers-reduced-motion: reduce)').matches)stage.current.querySelector('.blue-hour b')?.animate([{scale:'1',opacity:0},{scale:'1.12',opacity:.36},{scale:'1.23',opacity:0}],1000)}} aria-label="Pulse the rings"><span>Pulse the rings</span></button>
     {visible&&<button onClick={launch} aria-label={'Enter space with '+companion.name} className="summit-actor">
       <img alt="" src={companion.wistful}/></button>}
   </div>

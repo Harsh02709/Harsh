@@ -51,3 +51,14 @@
 @media(max-height:540px) and (orientation:landscape){
  .home-mode.view-tide .hero-copy h1.inscription{width:31vw}
 }
+.blue-hour canvas{display:none;position:absolute;width:250%;height:150%;left:-75%;top:-25%;rotate:24deg}
+.resolved .blue-hour canvas{display:block}
+.resolved .blue-hour i,.resolved .blue-hour:before,.resolved .blue-hour b{opacity:0}
+.view-tide .summit-back{background:linear-gradient(90deg,#04060ab8,#04060a69),url('/cinema/cosmos.webp') center / cover}
+@media(min-width:761px){
+ .view-tide .summit:after{background:linear-gradient(90deg,#02060fef,#020915c9 33%,transparent 54%),linear-gradient(#02060a70,transparent 19% 75%,#020610e8)}
+}
+@media(max-height:610px) and (orientation:portrait){
+ .home-mode.view-tide .hero-copy{bottom:calc(var(--rail) + 11.5svh)}
+ .home-mode.view-tide .hero-copy .role span{white-space:nowrap}
+}
