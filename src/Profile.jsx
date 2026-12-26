@@ -9,12 +9,6 @@ export function Contact(){
     catch{setCopied('Select the address to copy it')}
     setTimeout(()=>setCopied(''),3000)
   }
-  function compose(e){
-    e.preventDefault()
-    const values=new FormData(e.currentTarget)
-    const [name,email,message]=['name','email','message'].map(k=>String(values.get(k)).trim())
-    window.location.href='mailto:'+person.email+'?subject='+encodeURIComponent('Portfolio enquiry from '+name)+'&body='+encodeURIComponent(message+'\n\n'+name+'\n'+email)
-  }
   return <div className="contact">
     <p>I’m interested in software engineering internships and collaborations.</p>
     <div className="row"><a href={'mailto:'+person.email}><Mail/>{person.email}</a>
@@ -22,13 +16,7 @@ export function Contact(){
     <span role="status">{copied}</span>
     <a href={person.linkedin} target="_blank" rel="noreferrer"><Linkedin/>LinkedIn<ExternalLink size={16}/></a>
     <a href={person.github} target="_blank" rel="noreferrer"><Github/>GitHub<ExternalLink size={16}/></a>
-    <form onSubmit={compose}>
-      <label>Your name<input autoComplete="name" name="name" required pattern=".*\S.*" maxLength={80}/></label>
-      <label>Email<input name="email" type="email" autoComplete="email" required maxLength={220}/></label>
-      <label>Message<textarea name="message" rows={4} required maxLength={900} onChange={e=>e.target.setCustomValidity(e.target.value.trim()?'':'Enter your message.')}/></label>
-      <button className="primary" type="submit">Open email draft<Mail size={16}/></button>
-      <small>Review and send in your email app.</small>
-    </form>
+    <a href={person.resume}><FileText/>Résumé</a>
   </div>
 }
 
@@ -68,8 +56,7 @@ export function Classic({open,explore}){
       {projects.map((project,i)=><button className="brief" key={project.art} onClick={()=>open('projects',i)}>
         <strong>{project.name}</strong><span>{project.summary}</span><small>{project.tech.join('  /  ')}</small>
       </button>)}
-      <div className="direct"><button className="inline" onClick={()=>open('lab')}>More Projects</button>
-      <a className="inline" href={'mailto:'+person.email+'?subject=Smriti-Saathi'}>Discuss Smriti-Saathi</a></div></section>
+      <div className="direct"><button className="inline" onClick={()=>open('lab')}>More Projects</button></div></section>
       <section><h2>Backend engineering</h2><p>Orvyn’s storage study uses Node.js and SQLite to record access events. It covers retries, recipient isolation and pagination.</p><button className="inline" onClick={()=>open('projects',projects.findIndex(p=>p.art==='orvyn'))}>Read the case study</button><h2>Engineering stack</h2><Stack/><h2>Independent release</h2><p>Intergalacto-1 · 16 July 2024</p><a className="inline" href="https://store.steampowered.com/app/2990800/">View on Steam</a>
       <div className="direct"><button className="primary" onClick={()=>open('contact')}>Contact</button><button className="ghost" onClick={explore}>Explore space</button></div>
       </section>

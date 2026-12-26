@@ -98,7 +98,7 @@ function Header({go,open,view,changeArt,scene,busy}){
  },[])
  const show=k=>{setMenu(false);setMode(false);open(k)}
  return <header inert={busy} ref={ref}>
-  <button className="logo" aria-label="Harsh Khatri home" onClick={()=>{setMode(false);setMenu(false);go('home',2)}}>{scene==='home'?<span className="orbit-lockup"><svg viewBox="0 0 46 40" aria-hidden="true"><circle cx="23" cy="20" r="13"/><ellipse cx="23" cy="20" rx="23" ry="6" transform="rotate(-33 23 20)"/><circle cx="39.5" cy="6" r="3.5"/></svg>Orbit</span>:<img src="./mark.svg" alt="Harsh Khatri"/>}</button>
+  <button className="logo" aria-label="Harsh Khatri home" onClick={()=>{setMode(false);setMenu(false);go('home',2)}}>{scene==='home'?<span className="orbit-lockup"><svg viewBox="0 0 46 40" aria-hidden="true"><circle cx="23" cy="20" r="13"/><ellipse cx="23" cy="20" rx="23" ry="6" transform="rotate(-33 23 20)"/><circle cx="39.5" cy="6" r="3.5"/></svg>Orbit</span>:<img src="./signet.svg" alt="Harsh Khatri"/>}</button>
   <nav className={menu?'visible':''} aria-label="Portfolio">
     <button onClick={()=>show('projects')}>Projects</button>
     {scene==='home'&&<button onClick={()=>show('map')}>Star map</button>}
@@ -143,6 +143,11 @@ function App(){
  }
  function close(){
    if(history.state?.orbit&&history.state?.page&&history.state?.parent){history.back();return}
+   if(scene==='home'){
+     const source=page==='projects'?['town','orbit','orvyn'][initial]:{map:'orbit',about:'profile',contact:'write',lab:'profile'}[page]
+     location.replace(location.pathname+'#'+(source||'work'))
+     return
+   }
    setInitial(null);setPage(null);writeRoute({scene,id},true)
  }
  function onSelect(index){

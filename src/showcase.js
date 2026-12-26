@@ -40,13 +40,7 @@ export const projects=[
    outcome:'Five local tests passed. Sending the same event 100 times saved one row. A separate test closed and reopened the database and recovered the history.',
    evidence:'https://github.com/Harsh02709/Harsh/tree/feature/orbital-portfolio/studies/orvyn',evidenceTitle:'Storage code and tests',
    scope:'The live demo uses simulated data. The storage study runs locally and has no hosted API.',
-   link:'https://github.com/Harsh02709/Orvyn',action:'GitHub repository',live:'https://harsh02709.github.io/Orvyn/'},
-  {name:'Multiverse',category:'Procedural simulation',art:'memory',tech:['C++','JavaScript','WebAssembly'],
-   summary:'A navigable system of 256 fictional destinations, built as part of Orbit.',
-   challenge:'How do you keep a world recognizable from a distance, in orbit and on the surface?',
-   detail:'A world ID selects the seed for its shape and landing conditions. The flight controller reconstructs only nearby sectors, then reserves screen space for each visible planet and its rings, starting with the closest.',
-   flow:['Sector','Stable world ID','Orbital mesh','Landing site'],
-   outcome:'The launch tests check all 272 starting positions on desktop and phone layouts. They also check that the twin giants and detached moons clear one another.',demo:'twins'}
+   link:'https://github.com/Harsh02709/Orvyn',action:'GitHub repository',live:'https://harsh02709.github.io/Orvyn/'}
 ]
 export const experiments=[
   {name:'Terrain lab',category:'Procedural graphics',art:'terrain',tech:['C++','WebAssembly'],

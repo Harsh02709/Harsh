@@ -5,7 +5,7 @@ import {projects,experiments} from './showcase'
 import {randomWorld} from './worlds'
 
 const covers={
-  orvyn:'covers/orvyn',orbit:'cinema/horizon',game:'covers/relay',memory:'field/halo',
+  orvyn:'covers/orvyn',orbit:'cinema/horizon',game:'folio/town',memory:'field/halo',
   terrain:'covers/terrain',moth:'poses/portrait',book:'horizon'
 }
 const demoLabel={moth:'Meet Moth',twins:'Visit Gemini Drift',earth:'Orbit Earth',world:'Try a new seed'}
@@ -19,7 +19,7 @@ export function ProjectImage({art,thumbnail=false}){
 }
 function Actions({project:p,go}){
   function demo(){
-    if(p.demo==='moth')go('home',2)
+    if(p.demo==='moth')go('land',20)
     else go('space',p.demo==='twins'?16:p.demo==='earth'?2:randomWorld(-1))
   }
   return <div className="project-actions">
