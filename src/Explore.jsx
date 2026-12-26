@@ -33,7 +33,7 @@ function Dial({select,id}){
 export function Catalog({world,jump,select,close,visited}){
  const [query,set]=useState(''),[tab,toggle]=useState('all')
  const [selected,pick]=useState(world.id),[blocked,unavailable]=useState(!!navigator.connection?.saveData)
- const [spatial,show]=useState(()=>matchMedia('(min-width: 960px) and (min-height: 570px)').matches)
+ const [spatial,show]=useState(false)
  const real=tab==='real',life=tab==='life'
  const pool=life?habitats.map(i=>worlds[i]):real?worlds.slice(0,firstFiction):fiction
  const data=(query?worlds:pool).filter(w=>(w.name+' '+w.zone+' '+w.label+' '+w.landing+' '+w.form+' '+w.biome+' '+(fieldNote(w.id)?.[0]||'')).toLowerCase().includes(query.trim().toLowerCase()))

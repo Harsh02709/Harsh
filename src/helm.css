@@ -1,39 +1,7 @@
+/* Keep the film portfolio's typography on its direct project panels. */
 @font-face{font-family:Titles;src:url('/type/instrument.woff2');font-display:swap}
-.shell header.helm{display:flex;align-items:center;gap:24px;justify-content:space-between;pointer-events:none;background:linear-gradient(#030812ba,transparent)}
-.shell .helm>*{pointer-events:auto}
-.shell .helm .logo{width:auto;display:flex;gap:14px;min-height:44px;align-items:center;font:500 14px Manrope,system-ui;color:#faf2de}
-.shell .helm .logo img{width:44px;max-height:42px}
-.shell .helm .menu-toggle{width:46px;min-height:46px;display:flex;align-items:center;justify-content:center;color:#faf2de}
-.shell .helm .cv{margin-left:auto}
-.shell .helm .drawer{display:grid;gap:0;position:absolute;inset:calc(100% - 5px) var(--gutter) auto auto;max-height:calc(100dvh - max(125px,17svh));overflow:auto;overscroll-behavior:contain;width:min(300px,88vw);padding:9px 19px;background:rgba(6,12,22,.97);border:1px solid #c2dfff42;box-shadow:0 12px 55px #0007;backdrop-filter:blur(28px);border-radius:8px;visibility:visible;opacity:1;transform:none;pointer-events:auto}
-.shell .drawer :is(a,button,label){display:flex;align-items:center;gap:8px;justify-content:space-between;padding:0 3px;min-height:46px;font:550 15px Manrope,system-ui;border-bottom:1px solid #e6eaff1f}
-.shell .drawer select{font:inherit;color:#ffce95;background:#080f1b;padding:7px 0;border:none}
-.shell .surface:not(.scenic):after{background:linear-gradient(transparent 42%,#0107138a 78%,#010714ba)}
-.shell .surface .land-title{top:auto;bottom:17%;left:var(--gutter);transform:none;width:min(58%,650px);pointer-events:none;animation:none}
-.shell .surface .land-title h1,.shell .world-name h1,.shell .info-panel h2,.shell .story-copy h3,.shell .catalog h2{font:400 clamp(45px,5.9vw,110px)/1.05 Titles,serif;letter-spacing:-.025em;color:#faf2de}
-.shell .info-panel h2,.shell .story-copy h3,.shell .catalog h2{font-size:clamp(36px,3.2vw,64px)}
-.shell .surface .land-title h1{margin:9px 0;overflow-wrap:anywhere}
-.shell .surface .land-title h1 span{display:none}
-.shell .surface .conditions{margin:0}
-.shell .world-name.long-name h1{font-size:clamp(35px,4vw,68px)}
 .shell.home-mode{background:#050b13}
 .shell.home-mode dialog::backdrop{background:radial-gradient(ellipse at 50% 15%,#183040,#050b13 78%)}
-@media(max-width:760px){
- .shell .surface .land-title{width:63%;bottom:max(110px,17%)}
- .shell .surface .land-title h1{font-size:clamp(35px,11vw,57px)}
- .shell .surface .land-title .overline{font-size:10px;letter-spacing:.04em}
- .shell .surface .conditions{font-size:14px}
- .shell .surface .land-title .overline svg{display:none}
- .shell .world-name h1{font-size:clamp(32px,11vw,51px)}
- .shell .world-name.long-name h1{font-size:clamp(24px,7.9vw,39px)}
- .shell .info-panel h2,.shell .story-copy h3,.shell .catalog h2{font-size:clamp(30px,8.5vw,41px)}
- .shell .helm .logo img{width:36px}
- .shell header.helm{gap:12px}
- .shell .helm .logo{gap:9px;font-size:13px}
-}
-@media(max-height:510px) and (orientation:landscape){
- .shell .surface .land-title{bottom:22%;width:55%}
- .shell .surface .land-title h1{font-size:clamp(28px,8vh,40px);margin:4px 0}
- .shell .world-name h1{font-size:30px}
- .shell .helm .drawer{max-height:calc(100dvh - 72px)}
-}
+.home-mode :is(.info-panel h2,.story-copy h3,.catalog h2){font:400 clamp(36px,3.2vw,64px)/1.05 Titles,serif;letter-spacing:-.025em;color:#faf2de}
+@media(max-width:760px){.home-mode :is(.info-panel h2,.story-copy h3,.catalog h2){font-size:clamp(30px,8.5vw,41px)}}
+.style-menu .choices{overflow-y:auto;max-height:calc(100dvh - 110px)}

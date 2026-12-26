@@ -1,7 +1,7 @@
 import {mountKeys} from './depth'
 import React,{useState,useEffect,useRef,lazy,Suspense} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Menu,Download,X} from 'lucide-react'
+import {Menu,Download,X,SunMedium,MoonStar,Eclipse,ChevronDown,Check,Orbit,LayoutList} from 'lucide-react'
 import {person,sections} from './showcase'
 import {Classic} from './Profile'
 import {readRoute,routeHash} from './routes'
@@ -20,8 +20,6 @@ import "./edition.css"
 import "./finish.css"
 import "./director.css"
 import "./touch.css"
-import "./opening.css"
-import "./metal.css"
 import "./helm.css"
 const part=name=>lazy(()=>import('./Explore').then(m=>({default:m[name]})))
 const Explorer=part('Explorer'), Catalog=part('Catalog')
@@ -41,48 +39,54 @@ class SceneBoundary extends React.Component {
    </section>
  }
 }
-const surfaceStyles=[['vista','Realistic'],['moon','Earthrise'],['eclipse','Eclipse']]
+const surfaceStyles=[
+ ['vista','Realistic','Saturn at dusk',SunMedium],
+ ['moon','Earthrise','From the lunar surface',MoonStar],
+ ['eclipse','Eclipse','Anime & dark fantasy',Eclipse]
+]
 function Header({go,open,view,changeArt,scene,busy,visible,toggleMoth,last}){
- const [menu,setMenu]=useState(false)
- const ref=useRef(),trigger=useRef()
+ const [,styleName,,StyleIcon]=surfaceStyles.find(([id])=>id===view)
+ const [mode,setMode]=useState(false), [menu,setMenu]=useState(false)
+ const ref=useRef()
  useEffect(()=>{
-   if(!menu)return
-   const away=e=>{
-     if(e.key==='Escape'){e.stopPropagation();trigger.current?.focus();setMenu(false)}
-     else if(!e.key&&!ref.current?.contains(e.target))setMenu(false)
-   }
-   window.addEventListener('pointerdown',away)
-   window.addEventListener('focusin',away)
-   window.addEventListener('keydown',away,true)
-   return()=>{
-     window.removeEventListener('pointerdown',away)
-     window.removeEventListener('focusin',away)
-     window.removeEventListener('keydown',away,true)
-   }
- },[menu])
- const show=k=>{setMenu(false);trigger.current?.focus();open(k)}
- return <header className="helm" inert={busy} ref={ref}>
-   <button className="logo" aria-label="Harsh Khatri home" onClick={()=>go('home',2)}><img src="./signet.svg" alt=""/>Portfolio</button>
-   {scene==='classic'&&<a className="cv" href={person.resume} download>Résumé <Download size={16}/></a>}
-   <button ref={trigger} className="menu-toggle" aria-label="Menu" aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button>
-   {menu&&<nav className="drawer" aria-label="Orbit menu">
-     <button onClick={()=>show('map')}>Star map</button>
-     {last!=null&&<button onClick={()=>go('space',last)}>Resume at {selectWorld(last).name}</button>}
-     {scene!=='classic'&&<>
-       <button aria-pressed={visible} onClick={toggleMoth}>{visible?'Hide':'Show'} Moth</button>
-       <label>Visual style<select value={view} onChange={e=>changeArt(e.target.value)}>
-         {surfaceStyles.map(([id,label])=><option key={id} value={id}>{label}</option>)}
-       </select></label>
-       <button onClick={()=>go('classic',2)}>Classic view</button>
-     </>}
-     {Object.entries(sections).map(([id,title])=><button key={id} onClick={()=>show(id)}>{title}</button>)}
-     <a href={person.resume} download>Résumé <Download size={16}/></a>
-   </nav>}
+   const away=e=>{if(!ref.current?.contains(e.target)||e.key==='Escape'){setMode(false);setMenu(false)}}
+   window.addEventListener('focusin',away);window.addEventListener('pointerdown',away);window.addEventListener('keydown',away)
+   return()=>{window.removeEventListener('focusin',away);window.removeEventListener('pointerdown',away);window.removeEventListener('keydown',away)}
+ },[])
+ const show=k=>{setMenu(false);setMode(false);open(k)}
+ return <header inert={busy} ref={ref}>
+  <button className="logo" aria-label="Harsh Khatri home" onClick={()=>{setMode(false);setMenu(false);go('home',2)}}><img src="./mark.svg" alt="Harsh Khatri"/></button>
+  <nav id="orbit-navigation" className={menu?'visible':''} aria-label="Portfolio">
+    <button onClick={()=>show('projects')}>Projects</button>
+    {scene!=='fly'&&scene!=='space'&&<button onClick={()=>show('map')}>Star map</button>}
+    <button onClick={()=>show('about')}>About</button>
+    <button onClick={()=>show('contact')}>Contact</button>
+    {scene!=='classic'&&<button className="mobile-only" onClick={()=>{setMenu(false);go('classic',2)}}>Classic view</button>}
+    <button className="mobile-only" onClick={()=>go('home',2)}>Home</button>
+  </nav>
+  <div className="header-actions">
+    {scene!=='classic'&&<div className="style-menu">
+      <button className="pick" aria-label={styleName+' visual style'} aria-expanded={mode} onClick={()=>{setMode(!mode);setMenu(false)}}><StyleIcon size={18}/>{styleName}<ChevronDown size={16}/></button>
+      {mode&&<div className="choices">{surfaceStyles.map(([id,title,detail,Icon])=><button key={id} onClick={()=>{changeArt(id);setMode(false)}} aria-pressed={view===id}>
+        <Icon/><span>{title}<small>{detail}</small></span>{id===view&&<Check size={16}/>}
+      </button>)}
+        <button onClick={toggleMoth}>{visible?'Hide':'Show'} Moth</button>
+        {last!=null&&<button onClick={()=>go('space',last)}>Resume at {selectWorld(last).name}</button>}
+      </div>}
+    </div>}
+    <button className="classic-switch" onClick={()=>{setMenu(false);go(scene==='classic'?'home':'classic',2)}} aria-label={scene==='classic'?'Cinematic view':'Classic view'} title={scene==='classic'?'Cinematic view':'Classic view'}>{scene==='classic'?<Orbit size={17}/>:<LayoutList size={17}/>}<span>{scene==='classic'?'Cinematic':'Classic'}<i> view</i></span></button>
+    <a className="cv"  href={person.resume} download>{person.resumeLabel}<Download size={17}/></a>
+    <button className="menu mobile-only" aria-label="Menu" aria-controls="orbit-navigation" aria-expanded={menu} onClick={()=>{setMode(false);setMenu(!menu)}}>{menu?<X/>:<Menu/>}</button>
+  </div>
  </header>
 }
 function soundtrack(state){
  toggle(state)
 }
+// Play the original ascent only on entry from the film homepage. Bookmarks
+// and the back button should open free flight without replaying it.
+const launching=location.hash==='#launch/2'
+if(launching)history.replaceState(null,'','#fly/2')
 const entry=readRoute(location.hash,history.state)
 function App(){
  useEffect(mountKeys,[])
@@ -119,7 +123,11 @@ function App(){
  const [visited,setVisited]=useState(()=>{let ids=read('visited',[]);return Array.isArray(ids)?[...new Set(ids.filter(i=>Number.isInteger(i)&&worlds[i]))]:[]})
  const [last,setLast]=useState(selectWorld(read('last',2)).id)
  const clock=useRef([]),modal=useRef()
- const [trip,setTrip]=useState(null)
+ const [trip,setTrip]=useState(()=>launching&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+   ?{kind:'launch',next:'fly',world:selectWorld(2),started:performance.now()}:null)
+ useEffect(()=>{
+   if(launching&&trip)clock.current.push(setTimeout(stop,durations.launch))
+ },[])
  const skip=useRef(null)
  const world=selectWorld(id)
  useEffect(()=>{if(trip)skip.current?.focus({preventScroll:true})},[trip])
@@ -214,7 +222,7 @@ function App(){
     {(scene==='space'||scene==='fly'||scene==='rings')&&<Explorer rings={scene==='rings'} flying={scene==='fly'} jump={wormhole} busy={!!trip} key={world.id}
       world={world} art={art} go={go} approach={(i,p)=>travel('approach',i,p)} landing={trip?.kind==='land'} land={()=>travel('land',id)} showMap={()=>open('map')}/>}
    </Suspense>
-   {scene==='land'&&<Suspense fallback={<div className="loading">Preparing the surface…</div>}><Surface key={world.id} view={view} busy={!!trip} world={world} art={art} go={go} visitCount={visited.length}/></Suspense>}
+   {scene==='land'&&<Suspense fallback={<div className="loading">Preparing the surface…</div>}><Surface key={world.id} view={view} busy={!!trip} world={world} art={art} go={go} visitCount={visited.length} open={open}/></Suspense>}
    </SceneBoundary>
    {trip&&<Journey skipRef={skip} trip={trip} skip={()=>go(trip.next,trip.world.id)}/>}
    {scene!=='home'&&scene!=='classic'&&<button inert={!!trip} aria-pressed={audio} aria-label={audio?'Sound on':'Sound off'} className={'sound '+(audio?'on':'')} onClick={()=>{soundtrack(!audio);setAudio(!audio)}}>

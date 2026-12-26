@@ -136,8 +136,7 @@ header .cv{background:#080d1480;border-color:#fff5}
  .globe-details .biosignal{font-size:.76rem;margin-bottom:6px}
 }
 /* Chase camera */
-.flight-field{z-index:-2}
-.flight .near-field{z-index:-3}
+.flight-field{z-index:-3}
 .near-field,.flight:after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-2}
 .flight:after{content:"";background:linear-gradient(#01050a88,transparent 25%,transparent 65%,#02050c9c),radial-gradient(ellipse,transparent 51%,#01030b55);z-index:-1}
 .pilot{top:61%;width:clamp(135px,25vmin,300px);--bank:0;--thrust:0;transform:translate(calc(-50% + var(--bank)*18%),calc(0% - var(--thrust)*18%)) rotate(calc(var(--bank)*16deg));filter:drop-shadow(0 3px 18px #01061680)}

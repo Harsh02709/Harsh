@@ -48,7 +48,8 @@ dialog.sky-list{width:min(375px,92vw);border-radius:16px;background:#080e18;max-
  .scenic .scenic-switch{top:max(70px,calc(env(safe-area-inset-top) + 60px));min-height:44px;font-size:.8rem}
  .watch{width:calc(100% - var(--gutter)*2);bottom:calc(var(--bottom) + 57px);display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px}
  .watch .catalogue{grid-column:2;grid-row:1;font-size:.64rem;gap:6px;min-height:37px}
- .watch h2{grid-column:1;grid-row:1;font-size:clamp(1.13rem,5.2vw,1.63rem)}
+ .sighting{grid-column:1;grid-row:1}
+
  .watch p{display:none}
  .shots{left:calc(var(--gutter) + 55px);transform:none}
  .shots .camera-shot{padding-left:0}
@@ -69,7 +70,8 @@ dialog.sky-list{width:min(375px,92vw);border-radius:16px;background:#080e18;max-
 @media(orientation:landscape) and (max-height:510px){
  .scenic .scenic-switch{top:max(52px,calc(env(safe-area-inset-top) + 46px))}
  .watch{bottom:calc(var(--bottom) + 49px);width:min(51vw,295px);display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px}
- .watch h2{grid-area:1/1;font-size:1.06rem}
+ .sighting{grid-area:1/1}
+ .watch h2{font-size:1.06rem}
  .watch .catalogue{grid-area:1/2;font-size:.64rem;min-height:38px}
  .shots{left:calc(var(--gutter) + 61px);transform:none}
 }
@@ -77,16 +79,7 @@ dialog.sky-list{width:min(375px,92vw);border-radius:16px;background:#080e18;max-
 @media(min-width:701px) and (max-width:760px){
  .scenic .shots{left:50%;transform:translateX(-50%)}
 }
-.ground-guide .arrival-stand{width:100%;height:auto;display:block}
 .no-traveller .ground-guide{display:none}
-.surface.immersive:not(.scenic) .scope:after{
-  position:absolute;content:"";inset:0;
-  background:linear-gradient(90deg,#02050be3,#03070d8c 35%,transparent 66%),linear-gradient(#03050b52,transparent 26%,transparent 77%,#020409b3)
-}
-.surface.immersive:not(.scenic) .scope{z-index:-1}
-@media(orientation:portrait){
- .surface.immersive:not(.scenic) .scope:after{background:linear-gradient(90deg,#02061195,transparent 71%),linear-gradient(transparent 29%,#02061445 42%,#05091140 58%,transparent 70%)}
-}
 .survey-pad{position:absolute;right:var(--gutter);bottom:calc(var(--bottom) + 73px);display:grid;grid-template-columns:94px 44px;align-items:center;gap:7px 10px;color:#e8eef5;z-index:2}
 .survey-pad>span{white-space:nowrap;display:flex;align-items:center;gap:5px;grid-column:1/-1;font:500 .67rem var(--mono);text-shadow:0 1px 4px #000}
 .survey-pad>span svg{color:#ffc98e}
@@ -99,3 +92,19 @@ dialog.sky-list{width:min(375px,92vw);border-radius:16px;background:#080e18;max-
 .elevation button:active{background:#965326}
 @media(max-width:760px){.survey-pad{bottom:calc(var(--bottom) + 172px)}.survey-pad>span span{display:none}}
 @media(max-height:510px){.survey-pad{bottom:calc(var(--bottom) + 54px)}.survey-pad>span{display:none}}
+
+/* Step between sightings without putting a transport bar over the sky. */
+.sighting{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:5px;min-width:0;margin-left:-10px}
+.sighting h2{margin:0;min-width:0;overflow-wrap:anywhere;text-wrap:balance;text-align:center}
+.sighting button{width:44px;min-height:44px;border-radius:50%;color:#ffdcbd}
+.sighting button:active{background:#121d30bd}
+.sighting svg{width:22px;height:22px}
+@media(max-width:760px),(max-height:510px){
+ .watch .catalogue{min-height:44px}
+ .sighting{gap:0}
+ .sighting h2{font-size:clamp(1rem,4.7vw,1.4rem)}
+ .watch .catalogue span{display:none}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .scenic:has(.survey-pad) .watch{max-width:calc(100% - 210px)}
+}

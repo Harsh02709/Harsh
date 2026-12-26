@@ -1,4 +1,3 @@
-import {drydock} from './drydock.js'
 import {exposure,horizon,insertion} from './capture.js'
 import {attachStick,propulsion} from './pilot.js'
 import {motionAudio} from './audio.js'
@@ -19,7 +18,7 @@ export function neighbourhood(X,Y,Z,start,compact=false){
   const companion=start===2?16:show[Math.floor(random()*show.length)]
   const paired=['ringed','twins','polar'].includes(worlds[start].form)
   const cluster=[
-    [compact?16:78,compact?84:41,408,paired?116:compact?117:128,start],
+    [compact?16:78,compact?84:41,408,paired?112:106,start],
     [compact?-325:-519,compact?-270:158,1020,compact?76:98,companion],
     [1097,-384,344,72,start===20?32:20],
     [-1130,742,392,63,start===5?42:5]
@@ -82,7 +81,7 @@ function sunlight(){
   return sun
 }
 export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
-  const depot=drydock(),ctx=canvas.getContext('2d'),keys=new Set()
+  const ctx=canvas.getContext('2d',{alpha:false}),keys=new Set()
   const rand=rng(worlds[start].seed),sun=sunlight()
   const dots=Array.from({length:368},()=>[rand()*900-450,rand()*900-450,rand()*900-450,rand()])
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -92,7 +91,6 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   let w,h,pixel,focus,old=0,raf,yaw=0,pitch=0,forward=0,side=0,frame=0,time=0
   let lift=0,rudder=0,lastTarget=null
   let capture,drag,found=[],target=start,joystick=[0,0],ux=0,uy=0,uz=0,bank=0,turn=0,manual=false
-  const arrivals=new Map()
   let lastSector='',cluster=[],ended=false,view,assets
   const captureOrbit=e=>{capture=e.detail}
   canvas.addEventListener('capture-orbit',captureOrbit)
@@ -116,7 +114,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   }
   resize()
   if(gl){
-    import('./system.js').then(m=>{if(!ended)ready(m.flightView(layer,art,sky))}).catch(()=>ready(null))
+    import('./system.js').then(m=>{if(!ended)ready(m.flightView(layer,art))}).catch(()=>ready(null))
   }else ready(null)
   const offset=x=>((x+450)%900+900)%900-450
   // A full key press or pointer tap can fall between two rendered frames.
@@ -231,25 +229,22 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
       if(D<1)return null
       return [w*.5+focus*(cy*x-sy*z)/D,h*.5-focus*(cp*y-sp*d)/D,D]
     }
-    if(view)ctx.clearRect(0,0,w,h)
-    else{
-      ctx.fillStyle=art?'#10071a':'#02040d';ctx.fillRect(0,0,w,h)
-      if(sky.naturalWidth){
-        const tile=Math.max(w*2.48,h*3.5)
-        const bearing=start===2?0:(worlds[start].seed%37)/37
-        const left=-(.5+((yaw/tau+bearing)%1+1)%1)*tile+w*.5
-        const top=h*.5-tile*.25+pitch*tile*.068
-        ctx.globalAlpha=art?.49:.69
-        for(let j=0;j<=1;j++)ctx.drawImage(sky,left+j*tile,top,tile,tile*.5)
-        ctx.globalAlpha=1
-      }
-      // A distant reference star follows the sky. The system key remains
-      // outside the initial field of view, behind and to the left of the pilot.
-      const light=project(-248,w<h?393:277,1000)
-      if(light){
-        const s=focus*.34
-        ctx.globalCompositeOperation='screen';ctx.drawImage(sun,light[0]-s,light[1]-s,2*s,2*s);ctx.globalCompositeOperation='source-over'
-      }
+    ctx.fillStyle=art?'#10071a':'#02040d';ctx.fillRect(0,0,w,h)
+    if(sky.naturalWidth){
+      const tile=Math.max(w*2.48,h*3.5)
+      const bearing=start===2?0:(worlds[start].seed%37)/37
+      const left=-(.5+((yaw/tau+bearing)%1+1)%1)*tile+w*.5
+      const top=h*.5-tile*.25+pitch*tile*.068
+      ctx.globalAlpha=art?.49:.69
+      for(let j=0;j<=1;j++)ctx.drawImage(sky,left+j*tile,top,tile,tile*.5)
+      ctx.globalAlpha=1
+    }
+    // A distant reference star follows the sky. The system key remains
+    // outside the initial field of view, behind and to the left of the pilot.
+    const light=project(-248,w<h?393:277,1000)
+    if(light){
+      const s=focus*.135
+      ctx.globalCompositeOperation='screen';ctx.drawImage(sun,light[0]-s,light[1]-s,2*s,2*s);ctx.globalCompositeOperation='source-over'
     }
     const X=Math.round(ux/sectorSize),Y=Math.round(uy/sectorSize),Z=Math.round(uz/sectorSize)
     const key=[X,Y,Z].join()
@@ -317,13 +312,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
           ctx.fillStyle=glow;ctx.fillRect(x-r*1.14,y-r*1.14,r*2.28,r*2.28)
         }
       }
-      if(gpu){
-        // The atlas remains in front until the first real mesh is ready.
-        if(!arrivals.has(id))arrivals.set(id,ms)
-        const reveal=smooth(clamp((ms-arrivals.get(id))/330,0,1))
-        if(reduced.matches||reveal===1||capture?.target.id===id&&r>180)continue
-        ctx.globalAlpha*=1-reveal
-      }else arrivals.delete(id)
+      if(gpu)continue
       const tile=assets?.tile(id)
       if(tile)ctx.drawImage(tile,x-t,y-t,2*t,2*t)
       else if(atlas.naturalWidth){
@@ -334,14 +323,12 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     ctx.globalAlpha=1
     // Rotate the world-space key into the camera frame once for all materials.
     const forwardSun=-.87*sy-.29*cy
-    view?.draw(found,w,h,focus,reduced.matches?0:time,[-.87*cy+.29*sy,.47*cp-forwardSun*sp,-forwardSun*cp-.47*sp],
-      {yaw,pitch,ux,uy,uz,speed:velocity,pixel,still:reduced.matches,offset:start===2?0:(worlds[start].seed%37)/37})
-    if(!capture)depot(ctx,project,guide.pose,w,h,focus,reduced.matches?0:time,sun)
+    view?.draw(found,w,h,focus,reduced.matches?0:time,[-.87*cy+.29*sy,.47*cp-forwardSun*sp,-forwardSun*cp-.47*sp])
     if(capture?.ready&&capture.gate&&!capture.gate.plate){
       capture.gate.plate=exposure(canvas,view?layer:null)
     }
     // Foreground ice crystals have finite exposure. No rock sprites.
-    if(!view&&!reduced.matches){
+    if(!reduced.matches){
       const dx=vx*focus*.024,dy=vy*focus*.024
       ctx.lineWidth=1.05
       for(const [x,y,z,l] of dots){

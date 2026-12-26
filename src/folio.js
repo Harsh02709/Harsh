@@ -1,7 +1,7 @@
 import {person,projects} from './showcase.js'
 import {screening} from './screening.js'
 
-const explore=()=>/^#(world|land|rings|fly|map|projects|lab|classic|about|contact)(\/|$)/.test(location.hash)
+const explore=()=>/^#(world|land|rings|fly|launch|map|projects|lab|classic|about|contact)(\/|$)/.test(location.hash)
 const root=document.getElementById('root')
 const films=[
   ['moonrise','Moonrise','A small blue butterfly crosses the moon above a mountain lake.'],
@@ -29,7 +29,7 @@ function render(){
   const film=i=>`<video muted loop playsinline preload="none" aria-label="${films[i][2]}" poster="./folio/${films[i][0]}.webp" data-film="${films[i][0]}"></video>`
   const toggle='<button class="motion" type="button" aria-label="Pause films"><span></span></button>'
   const chapter=(n,label)=>`<div class="chapter"><small>0${n}</small>${star}<small>${label}</small></div>`
-  const launch=`<a href="?play#fly/2" class="launch"><svg aria-hidden="true" viewBox="0 0 42 32"><circle cx="21" cy="16" r="13"/><ellipse cx="21" cy="16" rx="21" ry="4" transform="rotate(-29 21 16)"/></svg>Play Orbit</a>`
+  const launch=`<a href="?play#launch/2" class="launch"><svg aria-hidden="true" viewBox="0 0 42 32"><circle cx="21" cy="16" r="13"/><ellipse cx="21" cy="16" rx="21" ry="4" transform="rotate(-29 21 16)"/></svg>Play Orbit</a>`
   root.innerHTML=`
     <a class="skip" href="#work">Skip to work</a>
     <header>

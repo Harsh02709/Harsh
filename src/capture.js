@@ -38,7 +38,7 @@ export function exposure(canvas,globe){
   plate.width=canvas.width;plate.height=canvas.height
   const c=plate.getContext('2d')
   c.fillStyle='#030710';c.fillRect(0,0,plate.width,plate.height)
-  if(globe)c.drawImage(globe,0,0,plate.width,plate.height)
   c.drawImage(canvas,0,0)
+  if(globe)c.drawImage(globe,0,0,plate.width,plate.height)
   return plate
 }

@@ -1,7 +1,7 @@
 import {startingPoint,moveScout} from './scout'
 import {attachStick} from './pilot'
 import React,{useEffect,useMemo,useRef,useState} from 'react'
-import {Navigation,ArrowUp,ArrowDown,Camera,Maximize,Minimize,Check,List,X} from 'lucide-react'
+import {Navigation,ArrowUp,ArrowDown,Camera,Maximize,Minimize,Check,ChevronLeft,ChevronRight,List,X} from 'lucide-react'
 import {read,save,clamp} from './worlds'
 import {skyCycle,logEvent,paintSky} from './phenomena'
 import {bindLens,notes,programme,tick} from './observation'
@@ -14,22 +14,17 @@ const shots=['Lookout','Waterline','High pass','Survey']
 const startTime=paused=>({time:paused?10:0,seen:0,last:null})
 const number=i=>String(i).padStart(2,'0')
 
-export function SkyWatch({world,site,active,busy,close,live,onStage}){
+export function SkyWatch({world,site,active,busy,close}){
   const [extended,enable]=useState(false)
-  const shared=live||active
-  const saving=navigator.connection?.saveData&&!active
-  const events=useMemo(()=>shared?programme(world,site,extended):skyCycle(world,site),[shared,world,site,extended])
+  const events=useMemo(()=>active?programme(world,site,extended):skyCycle(world,site),[active,world,site,extended])
   const [mode,shot]=useState(0),[clean,hide]=useState(false)
-  const opening={2:0,16:1,18:2,19:0,20:1,21:2,32:0}
-  const [index,select]=useState(()=>live?opening[world.id]??0:0),event=events[index]??events[0]
+  const [index,select]=useState(0),event=events[index]??events[0]
   const [playing,play]=useState(()=>!motion().matches)
   const [book,record]=useState(()=>read('sightings',{}))
   const field=useRef(),paper=useRef(),sky=useRef(),list=useRef(),stage=useRef()
   const survey=useRef(),drive=useRef({side:0,ahead:0,climb:0}),keys=useRef(new Set())
   const lens=useRef({...home(),travel:0,rise:0,scout:0,...startingPoint()}),clock=useRef(startTime(!playing))
   const position=useRef({...lens.current})
-  const blend=useRef(active?0:1)
-  const approach=useRef(0)
   useEffect(()=>{
     if(!active)hide(false)
   },[active])
@@ -59,10 +54,10 @@ export function SkyWatch({world,site,active,busy,close,live,onStage}){
       window.removeEventListener('blur',stop);document.removeEventListener('visibilitychange',stop)
     }
   },[active,mode,extended,clean])
-  const previousMode=useRef(shared)
+  const previousMode=useRef(active)
   useEffect(()=>{
-    if(previousMode.current!==shared){select(0);clock.current=startTime(!playing);previousMode.current=shared}
-  },[shared])
+    if(previousMode.current!==active){select(0);clock.current=startTime(!playing);previousMode.current=active}
+  },[active])
   const seen=name=>!!book?.[world.id+'/'+name]
   function choose(i){
     list.current?.close()
@@ -82,33 +77,30 @@ export function SkyWatch({world,site,active,busy,close,live,onStage}){
     }
   },[])
   useEffect(()=>{
-    if(!shared||saving)return
+    if(!active){enable(false);return}
     const node=sky.current
-    approach.current=false
     let ended=false
     const lost=()=>{
-      enable(false);select(0);onStage(false)
-      stage.current?.dispose();stage.current=null;node.hidden=true;delete node.dataset.preparing
+      if(ended)return
+      enable(false);select(0)
+      stage.current?.dispose();stage.current=null;node.hidden=true
       paper.current?.dispatchEvent(new Event('refresh'))
     }
     node.addEventListener('webglcontextlost',lost)
     node.hidden=false
     if(node.getContext('webgl2',{alpha:true,antialias:false})){
-      node.dataset.preparing='true'
       import('./skyShow').then(({observatory})=>{
         if(!ended){
           stage.current=observatory(node,world,site)
           enable(true)
-          delete node.dataset.preparing
         }
       }).catch(lost)
     }
     return ()=>{
       ended=true;node.removeEventListener('webglcontextlost',lost)
       stage.current?.dispose();stage.current=null
-      delete node.dataset.preparing;onStage(false)
     }
-  },[shared,world,site,onStage,saving])
+  },[active,world,site])
   useEffect(()=>{
     if(!active)return
     return bindLens(field.current,lens.current,(x,y)=>{
@@ -138,7 +130,7 @@ export function SkyWatch({world,site,active,busy,close,live,onStage}){
     return ()=>window.removeEventListener('keydown',onKey,true)
   })
   useEffect(()=>{
-    if(busy&&!live)return
+    if(busy)return
     const canvas=paper.current,c=canvas.getContext('2d'),pref=motion()
     clock.current.last=null
     let w=0,h=0,last=0,frame,previous,eye=position.current
@@ -158,16 +150,13 @@ export function SkyWatch({world,site,active,busy,close,live,onStage}){
     function draw(now){
       frame=requestAnimationFrame(draw)
       if(now-last<(active?15:32))return
-      // Compile and present a settled landing behind the entry clouds.
-      // No playback or discovery credit until the visitor can see the sky.
-      if(busy&&(!stage.current||previous!=null&&!stage.current.dirty))return
       const blocked=document.hidden||!w||!h||!!document.querySelector('dialog[open],header [aria-expanded=true]')||
-        (!busy&&!!document.querySelector('.transit'))
+        !!document.querySelector('.transit')
       const current=clock.current
-      if(tick(current,now,blocked||busy,playing)){choose(index+1);return}
+      if(tick(current,now,blocked,playing)){choose(index+1);return}
       if(blocked)return
       const dt=now-last;last=now
-      if(!busy&&!logged&&current.seen>=1.1&&(active||!live||stage.current)){
+      if(!logged&&current.seen>=1.1){
         const update=logEvent(read('sightings',{}),world.id,event,Date.now())
         logged=true;record(update);save('sightings',update)
       }
@@ -185,28 +174,22 @@ export function SkyWatch({world,site,active,busy,close,live,onStage}){
         else eye[k]+=delta*(pref.matches?1:1-Math.exp(-dt*pace))
       }
       const t=current.time,renderer=stage.current
-      const target=active?0:1
-      blend.current+=(target-blend.current)*(pref.matches?1:1-Math.exp(-Math.min(75,dt)*.0046))
-      if(Math.abs(blend.current-target)<.0008)blend.current=target
-      if(previous===t&&!moving&&!renderer?.dirty&&blend.current===target)return
+      if(previous===t&&!moving&&!renderer?.dirty)return
       previous=t
-      if(sky.current?.dataset.preparing&&!active)return
-      if(!active&&!renderer){
+      if(!active){
+        canvas.style.visibility='visible'
         c.clearRect(0,0,w,h)
-        if(!live)paintSky(c,w,h,event,t,world.seed,pref.matches)
+        paintSky(c,w,h,event,t,world.seed,pref.matches)
         return
       }
       let rendered=false
       if(renderer){
-        try{
-          rendered=renderer.draw(event,t,eye,w,h,dt,mode,blend.current)
-          if(approach.current!==rendered){approach.current=rendered;onStage(rendered)}
-        }
-        catch{renderer.dispose();stage.current=null;sky.current.hidden=true;enable(false);select(0);onStage(false)}
+        try{rendered=renderer.draw(event,t,eye,w,h,dt,mode)}
+        catch{renderer.dispose();stage.current=null;sky.current.hidden=true;enable(false);select(0)}
       }
       // A single presentation layer avoids an old poster ghosting over the first GPU frame.
       canvas.style.visibility=rendered?'hidden':'visible'
-      if(!rendered&&active){
+      if(!rendered){
         c.clearRect(0,0,w,h)
         backup??=softwareView(world,site)
         backup.begin(c,w,h,eye,t)
@@ -222,12 +205,12 @@ export function SkyWatch({world,site,active,busy,close,live,onStage}){
     }
     frame=requestAnimationFrame(draw)
     return ()=>{cancelAnimationFrame(frame);ro.disconnect();canvas.removeEventListener('refresh',refresh);postersReady.removeEventListener('load',refresh)}
-  },[active,busy,event,playing,world,mode,events,live,site,onStage,extended])
+  },[active,busy,event,playing,world,mode,events,site,extended])
   const count=events.filter(seen).length
   return <>
     <div className={active?'scope observing':'scope'} ref={field} aria-hidden="true">
       <canvas ref={paper}/>
-      {shared&&<canvas ref={sky}/>}
+      {active&&<canvas ref={sky}/>}
     </div>
     {active&&<>
       <div className="shots" data-quiet={clean}>
@@ -252,7 +235,11 @@ export function SkyWatch({world,site,active,busy,close,live,onStage}){
         <button className="catalogue" aria-haspopup="dialog" onClick={()=>list.current.showModal()}>
           <List/> Sky log <span>{number(count)} / {number(events.length)}</span>
         </button>
-        <h2 aria-live="polite" aria-atomic="true">{event}</h2>
+        <div className="sighting">
+          <button aria-label="Previous sky event" onClick={()=>choose(index-1)}><ChevronLeft/></button>
+          <h2 aria-live="polite" aria-atomic="true">{event}</h2>
+          <button aria-label="Next sky event" onClick={()=>choose(index+1)}><ChevronRight/></button>
+        </div>
         <p>{notes[event]}</p>
       </section>
       <dialog ref={list} className="sky-list" aria-label="Sky log" onClick={e=>{if(e.target===list.current)list.current.close()}}

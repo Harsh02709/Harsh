@@ -1,6 +1,5 @@
 // A shared renderer for close encounters in free flight and the orbital viewer.
 import * as T from 'three'
-import {firmament} from './firmament.js'
 import {arriving,blendMaps,closeMaps,mapBytes,trimMaps} from './stream.js'
 import {bodies,silhouette} from './geometry.js'
 import {governor,softwareGL} from './quality.js'
@@ -190,10 +189,9 @@ export function orbitView(canvas,maps,world,art,sun){
   }
 }
 
-export function flightView(canvas,art,sky){
+export function flightView(canvas,art){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.2,30000)
-  const background=firmament(scene,art,sky)
   const models=new Map(),reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const soft=softwareGL(renderer.getContext())
   function clear(id){models.get(id).dispose();models.delete(id)}
@@ -220,8 +218,7 @@ export function flightView(canvas,art,sky){
       cam.left=-w/2;cam.right=w/2;cam.top=h/2;cam.bottom=-h/2
       cam.updateProjectionMatrix()
     },
-    draw(visible,w,h,focus,seconds,sun,eye){
-      background.update(w,h,focus,seconds,eye,renderer,cam)
+    draw(visible,w,h,focus,seconds,sun){
       const now=performance.now()
       let largest=0
       for(const model of models.values()){
@@ -243,6 +240,6 @@ export function flightView(canvas,art,sky){
       trimMaps(models,(soft||w<760?112:192)*1024**2)
       renderer.render(scene,cam);recordFrame(canvas,renderer.info.render,performance.now(),largest)
     },
-    dispose(){background.dispose();for(const model of models.values())model.dispose();models.clear();renderer.dispose();if(!canvas.isConnected)renderer.forceContextLoss()}
+    dispose(){for(const model of models.values())model.dispose();models.clear();renderer.dispose();if(!canvas.isConnected)renderer.forceContextLoss()}
   }
 }
