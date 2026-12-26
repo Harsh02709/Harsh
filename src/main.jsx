@@ -163,6 +163,7 @@ function App(){
    stop();arrive(next,i)
  }
  function arrive(next,i){
+   if(next==='home'){location.assign(location.pathname);return}
    writeRoute({scene:next,id:i},!!page||!!history.state?.page)
    window.scrollTo(0,0)
    setInitial(null);setPage(null);setId(i);setScene(next)
