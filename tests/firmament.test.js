@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {cameraAxes} from '../src/firmament.js'
+import {cameraAxes,steadySky} from '../src/firmament.js'
 
 test('flight ray projection is invertible through turns and pitch extrema',()=>{
   for(const a of [-2.5,0,1.71,2*Math.PI])for(const b of [-1.48,.3,1.48]){
@@ -24,4 +24,17 @@ test('guided flyby starts on pose, clears the entire ring system and stops',()=>
     assert.ok(Number.isFinite(a.yaw+a.pitch+a.bank))
   }
   assert.ok(path(18).done)
+})
+
+test('a stable bearing resolves once and turning or resizing invalidates the cached projection',()=>{
+  const choose=steadySky()
+  assert.equal(choose('north',20),'direct')
+  assert.equal(choose('north',120),'direct')
+  assert.equal(choose('north',212),'resolve')
+  assert.equal(choose('north',220),'reuse')
+  assert.equal(choose('east',221),'direct')
+  assert.equal(choose('west',222),'direct')
+  assert.equal(choose('north',230),'direct')
+  assert.equal(choose('north',420),'resolve')
+  assert.equal(choose('portrait',600),'direct')
 })

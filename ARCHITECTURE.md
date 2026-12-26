@@ -38,7 +38,7 @@ The lens first bends the local sky logarithmically. The C++ `lens` function prec
 
 `belt.js` puts a perspective camera in the primary ring's local frame. The disc and its particles use the same density profile and gaps. Angular velocities follow the inverse three-halves power of radius in artistic units. A camera constrained to the annulus controls orbital angle, radius and signed height. `#rings/5` opens Saturn. Bookmarks for bodies without rings resolve to orbit.
 
-`Inspector.jsx` reads presentation intervals from completed renderer calls on the active canvas. The 700 ms sample windows reset when the canvas changes or a frame has been absent for 1.5 seconds. The values include scheduling delay. Draw counts exclude the separate character and DOM. The Canvas fallback exposes source and timing. WebGL also supports changing the mesh and lighting layers. The cloud shell samples the same opacity phase used to project the surface shadows.
+`Inspector.jsx` reads intervals between renderer submissions on the active canvas. The 700 ms sample windows reset when the canvas changes or a frame has been absent for 1.5 seconds. The values include scheduling delay. Draw counts exclude the separate character and DOM. The Canvas fallback exposes source and timing. WebGL also supports changing the mesh and lighting layers. The cloud shell samples the same opacity phase used to project the surface shadows.
 
 `audio.js` creates the score, effects, filter and stereo panning nodes after opt-in. A 40-second crossfaded score runs beneath the existing ambience. The mix changes with scene, bank, thrust and transit. Backgrounding the page pauses playback.
 
@@ -76,7 +76,7 @@ The distance rig retains the facial morphs, articulated joints, vertex colours a
 
 ## Flight camera
 
-The WebGL flight sky uses a world-space ray for the panorama, a spherical catalogue of 12,200 stars and an instanced volume of nearby grains. The pilot, sky and planets share the same yaw and pitch axes. Projected atlas cells, labels and hit testing stay on the transparent Canvas layer above the meshes. On a lost flight context the Canvas layer takes over the panorama and objects. The guided camera follows an arc about the chosen sector position with eased radial motion. Surface longitude, pitch and the incident light respond to the changing vantage point. Ring fragments occupy the same density bands and use the same angular velocities as the fine ice grains.
+The WebGL flight sky uses a world-space ray for the panorama, a spherical catalogue of 12,200 stars and an instanced volume of nearby grains. The pilot, sky and planets share the same yaw and pitch axes. While turning, the sky renders directly. After 185 ms at a stable bearing, an offscreen render target stores only infinitely distant light. Planets and local grains retain their live positions and depth tests. A change in projection, bearing or resolution immediately invalidates the stored sky. Projected atlas cells, labels and hit testing stay on the transparent Canvas layer above the meshes. On a lost flight context the Canvas layer takes over the panorama and objects. The guided camera follows an arc about the chosen sector position with eased radial motion. Surface longitude, pitch and the incident light respond to the changing vantage point. Ring fragments occupy the same density bands and use the same angular velocities as the fine ice grains.
 
 ## Material ownership across cameras
 

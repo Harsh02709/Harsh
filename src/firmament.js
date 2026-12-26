@@ -8,6 +8,20 @@ export function cameraAxes(yaw,pitch){
   return [c,0,-s,-s*b,a,-c*b,s*a,b,c*a]
 }
 
+// Translation has no effect on an infinitely distant sky. During a turn
+// render directly, then resolve the static layer once the bearing settles.
+export function steadySky(){
+  let lastKey,changedAt,cached=false
+  return (key,now)=>{
+    if(lastKey!==key){
+      changedAt=now;cached=false;lastKey=key
+    }
+    if(now-changedAt<185)return 'direct'
+    if(cached)return 'reuse'
+    cached=true;return 'resolve'
+  }
+}
+
 export function firmament(scene,art,sky){
   const texture=new T.Texture(sky)
   texture.wrapS=T.RepeatWrapping
@@ -108,19 +122,45 @@ export function firmament(scene,art,sky){
   for(const obj of [starsLayer,drift]){
     obj.frustumCulled=false;obj.renderOrder=obj===drift?5:-5;scene.add(obj)
   }
+  // Only the distant field and the reference sun are cached. A depth
+  // tested copy behind opaque bodies keeps the same foreground occlusion.
+  const mode=steadySky(),far=new T.Scene()
+  const film=new T.WebGLRenderTarget(1,1,{depthBuffer:false,stencilBuffer:false})
+  const backdrop=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+    uniforms:{sky:{value:film.texture}},depthWrite:false,
+    vertexShader:`varying vec2 q;
+      void main(){q=uv;gl_Position=vec4(position.xy,1.,1.);}`,
+    fragmentShader:`uniform sampler2D sky;varying vec2 q;
+      void main(){gl_FragColor=texture2D(sky,q);}`
+  }))
+  backdrop.frustumCulled=false;backdrop.renderOrder=12;backdrop.visible=false
+  scene.add(backdrop)
   let ready=false
   return {
-    update(w,h,f,t,{yaw,pitch,ux,uy,uz,speed,pixel,offset,still}){
+    update(w,h,f,t,{yaw,pitch,ux,uy,uz,speed,pixel,offset,still},renderer,camera){
       if(!ready&&sky.naturalWidth){texture.needsUpdate=true;ready=true}
       dome.visible=ready
       basis.fromArray(cameraAxes(yaw,pitch));extent.set(.5*w/f,.5*h/f)
       origin.set(ux,uy,uz)
       shared.clock.value=t;shared.speed.value=speed;shared.pixel.value=pixel
       shared.offset.value=offset;drift.visible=!still
+      if(!ready)return
+      const width=renderer.domElement.width,height=renderer.domElement.height
+      const state=mode([w,h,f,yaw,pitch,pixel,offset,width,height].join(','),performance.now())
+      backdrop.visible=state!=='direct'
+      if(state==='direct'){
+        if(dome.parent!==scene)scene.add(dome,starsLayer)
+      }else if(state==='resolve'){
+        far.add(dome,starsLayer)
+        film.setSize(width,height)
+        renderer.setRenderTarget(film)
+        renderer.render(far,camera)
+        renderer.setRenderTarget(null)
+      }
     },
     dispose(){
-      for(const obj of [dome,starsLayer,drift]){obj.geometry.dispose();obj.material.dispose()}
-      texture.dispose()
+      for(const obj of [dome,starsLayer,drift,backdrop]){obj.geometry.dispose();obj.material.dispose()}
+      film.dispose();texture.dispose()
     }
   }
 }

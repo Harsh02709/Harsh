@@ -221,7 +221,7 @@ export function flightView(canvas,art,sky){
       cam.updateProjectionMatrix()
     },
     draw(visible,w,h,focus,seconds,sun,eye){
-      background.update(w,h,focus,seconds,eye)
+      background.update(w,h,focus,seconds,eye,renderer,cam)
       const now=performance.now()
       let largest=0
       for(const model of models.values()){
