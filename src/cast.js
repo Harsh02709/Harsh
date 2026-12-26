@@ -19,8 +19,9 @@ function trace(path,data){
 // follows the pointer along the cut edge, as if reflected from the sunrise.
 const vertexShader=`
 varying vec3 n;
-varying vec2 screen;
+varying vec2 screen;varying vec2 facet;
 void main(){
+ facet=position.xy;
  n=normalize(normalMatrix*normal);
  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
  screen=gl_Position.xy/gl_Position.w;
@@ -30,19 +31,27 @@ uniform float phase;
 uniform vec2 pointer;
 uniform bool ember;
 varying vec3 n;
-varying vec2 screen;
+varying vec2 screen;varying vec2 facet;
 void main(){
  vec3 normal=normalize(n);
  float face=smoothstep(.84,.996,normal.z);
  float v=screen.y*.56+.5;
  float beam=exp(-pow(abs(4.*(screen.x-.18*screen.y-phase)),2.));
  float lobe=exp(-3.*length(screen-pointer));
- vec3 pearl=mix(vec3(.52,.62,.78),vec3(.99,.995,1.),clamp(.28+.75*v,0.,1.));
+ // A brushed alloy face reflects the horizon and the key above it.
+ float line=fract(sin(dot(floor(facet*vec2(.18,1.94)),vec2(12.79,78.23)))*43758.5)-.5;
+ float y=facet.y*.01+.5+screen.x*.041+.035*pointer.y;
+ float reflected=.62+.34*smoothstep(.48,.95,y)+.37*(1.-smoothstep(.21,.49,y));
+ reflected-=.23*exp(-24.*abs(y-.473))+.17*exp(-42.*abs(y-.025));
+ reflected+=.048*line+.095*exp(-28.*abs(y-.52));
+ vec3 pearl=ember?mix(vec3(.71,.21,.085),vec3(1.11,.875,.59),reflected*1.26-.32):
+   mix(vec3(.12,.275,.475),vec3(1.05,1.09,1.12),reflected);
  pearl+=vec3(.17,.14,.10)*beam+vec3(.12,.06,.02)*lobe;
  float shine=dot(normal,normalize(vec3(.55,.79,.33)));
  vec3 wall=mix(vec3(.15,.18,.26),vec3(.83,.87,.97),smoothstep(-.85,.6,shine));
  wall+=vec3(.63,.42,.18)*pow(max(0.,shine),8.)*(.55+beam+lobe);
- if(ember){pearl=vec3(1.,.46,.18)+vec3(.1,.33,.23)*v;wall*=vec3(1.,.57,.22);}
+ wall+=.21*smoothstep(.45,.92,normal.z);
+ if(ember)wall*=vec3(1.19,.69,.32);
  gl_FragColor=vec4(mix(wall,pearl,face),1.);
 }`
 
@@ -79,8 +88,8 @@ export function cast(canvas){
    for(const item of items){
      const shape=trace(new T.Shape(),item.path)
      if(item.hole)shape.holes.push(trace(new T.Path(),item.hole))
-     const geometry=new T.ExtrudeGeometry(shape,{curveSegments:12,depth:9.3,bevelEnabled:true,bevelThickness:1.65,bevelSize:1.25,bevelSegments:3})
-     const mesh=new T.Mesh(geometry,item.accent?copper:silver)
+     const geometry=new T.ExtrudeGeometry(shape,{curveSegments:12,depth:15,bevelEnabled:true,bevelThickness:1.65,bevelSize:1.25,bevelSegments:3})
+     const mesh=new T.Mesh(geometry,plate.children.length>=5?copper:silver)
      mesh.position.set(item.x-width/2,height/2-item.y,-3)
      for(const point of shape.getSpacedPoints(48)){
        samples.push(point.x+mesh.position.x,point.y+mesh.position.y,8,rand())
@@ -144,8 +153,8 @@ export function cast(canvas){
    travel+=(Math.min(1,window.scrollY/(innerHeight*.56))-travel)*spring
    const time=(t-start)*.001
    phase.value=Math.min(1.8,(time%10)*1.36-1.3)
-   plate.rotation.y=.056+pointer.x*.061
-   plate.rotation.x=-.135-pointer.y*.058+.014*Math.sin(time)+travel*.118
+   plate.rotation.y=.084+pointer.x*.061
+   plate.rotation.x=-.195-pointer.y*.058+.014*Math.sin(time)+travel*.118
    camera.updateMatrixWorld()
    for(const glyph of plate.children){
      const {rest,screen}=glyph.userData

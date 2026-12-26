@@ -4,7 +4,8 @@ import {Inscription} from './Inscription'
 import {Sky} from './Sky'
 import React,{useState,useEffect,useRef,lazy,Suspense} from 'react'
 import {createRoot} from 'react-dom/client'
-import {BookOpen,Orbit,Menu,MapPin,Download,ChevronDown,Check,SunMedium,MoonStar,Eclipse,X,Globe2,Aperture,Waypoints,Sunrise,LayoutList} from 'lucide-react'
+import {Enamel} from "./Enamel"
+import {Orbit,Menu,MapPin,Download,ChevronDown,Check,SunMedium,MoonStar,Eclipse,X,Globe2,Aperture,Waypoints,Sunrise,LayoutList} from 'lucide-react'
 import {person,companion,sections} from './showcase'
 import {Classic} from './Profile'
 import {readRoute,routeHash} from './routes'
@@ -26,6 +27,7 @@ import "./finish.css"
 import "./director.css"
 import "./touch.css"
 import "./opening.css"
+import "./metal.css"
 const part=name=>lazy(()=>import('./Explore').then(m=>({default:m[name]})))
 const Explorer=part('Explorer'), Catalog=part('Catalog')
 
@@ -62,8 +64,8 @@ function Hero({departing,launch,open,resume,view,changeArt,visible,toggleMoth}){
       <Inscription/>
       <p>{person.intro}</p>
       <div className="group">
-        <button className="primary" onClick={()=>open('projects')}><BookOpen/>View projects</button>
-        <button className="ghost" onClick={launch}><Orbit/>Explore space</button>
+        <button className="primary" onClick={()=>open('projects')}><Enamel/>View projects</button>
+        <button className="ghost" onClick={launch}><Enamel planet/>Explore space</button>
       </div>
     </section>
 

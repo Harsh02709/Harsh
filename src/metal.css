@@ -1,0 +1,38 @@
+.shell{
+ --machined:repeating-linear-gradient(0deg,#bbdfff06 0 1px,#090d1706 1px 2px),linear-gradient(170deg,#354158,#151f31 46%,#0e1420 53%,#1b2738);
+ --lip:inset 0 1px #fff6,inset 0 -1px #8393ac70,inset 1px 0 #fff2,0 2px #090f19,0 3px #536475,0 7px 18px #0009
+}
+.home-mode .hero-copy h1.inscription{filter:drop-shadow(0 6px 9px #000a)}
+.home-mode .hero .role{font-weight:600;text-shadow:0 1px 4px #000}
+.home-mode .hero .role:before{content:'';height:11px;width:18px;transform:skewX(-23deg);background:repeating-linear-gradient(90deg,#ffc08b 0 4px,transparent 4px 7px)}
+.home-mode .hero .role span{font-weight:400}
+.home-mode .logo .orbit-lockup{color:#e9f3ff;text-shadow:0 1px #738da6,0 2px #24324a,0 4px 6px #010812}
+.home-mode .orbit-lockup svg{filter:drop-shadow(0 2px 0 #84654b) drop-shadow(0 0 6px #ffc0866b)}
+.shell header a.cv,.shell .hero .scenes .which,.shell .hero-copy .group .ghost,.shell .flight-actions button.ghost{
+ background:var(--machined);box-shadow:var(--lip);border:1px solid #8b9ab080;color:#f6f8ff;text-shadow:0 2px 2px #030913
+}
+.shell .hero-copy .group button,.shell .target button.primary{font-weight:750;letter-spacing:.005em;border-radius:13px}
+.shell .hero-copy .group button.primary,.shell .target button.primary{
+ background:repeating-linear-gradient(0deg,#fff0d819 0 1px,#cd5e0d09 1px 2px),linear-gradient(170deg,#fff2c1,#ffbc75 41%,#ff984f 70%,#ffc375);
+ border:1px solid #ffe5b3;color:#281306;box-shadow:inset 0 2px #fff7,0 3px #9c4415,0 4px #fdb176,0 9px 25px #ff934844;text-shadow:0 1px #fff5
+}
+.shell .hero-copy .group button svg.enamel{display:block;width:28px;height:28px;stroke-width:initial;filter:drop-shadow(0 1px 1px #08111a77);transition:transform .4s}
+.hero-copy button:hover svg.enamel{transform:perspective(120px) rotateY(26deg) rotate(-9deg) scale(1.12)}
+.shell .hero-copy .group button:active,.shell header .cv:active{translate:0 3px;box-shadow:inset 0 3px 6px #070a134f}
+.shell header :is(.cv,.classic-switch,.menu) svg,.shell .flight-actions svg,.shell .hero .scenes .which svg{color:#ffd19c;filter:drop-shadow(0 1px #873d1d) drop-shadow(0 2px 2px #020916)}
+@media(min-width:1050px){
+ .home-mode header nav:not(.visible){gap:0;border-radius:42px;padding:3px 6px;background:var(--machined);box-shadow:var(--lip);border:1px solid #66779285;left:47%}
+ .home-mode header nav:not(.visible) button{font-size:clamp(.81rem,1.02vw,1rem);padding:0 clamp(14px,1.52vw,26px);height:40px;font-weight:600;text-shadow:0 2px 3px #000}
+ .home-mode header nav:not(.visible) button+button:before{content:'';position:absolute;left:0;top:26%;height:48%;width:1px;background:#0008;box-shadow:1px 0 #fff3}
+ .home-mode header nav:not(.visible) button:hover{color:#ffc48d}
+ .home-mode header nav:not(.visible) button:after{left:21%;right:21%;background:#ffc48d;box-shadow:0 0 8px #ff995b}
+}
+@media(max-width:760px){
+ .home-mode .hero .role:before{display:none}
+ .shell .hero-copy .group button svg.enamel{width:22px;height:22px}
+ .home-mode header .menu{background:var(--machined);box-shadow:var(--lip);border-radius:10px}
+}
+@media(max-width:350px){
+ .shell .hero-copy .group button svg.enamel{width:17px;height:17px}
+}
+@media(prefers-reduced-motion:reduce){.shell .hero-copy .group svg.enamel{transition:none;transform:none}}
