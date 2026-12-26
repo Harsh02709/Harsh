@@ -1,3 +1,4 @@
+import {drydock} from './drydock.js'
 import {exposure,horizon,insertion} from './capture.js'
 import {attachStick,propulsion} from './pilot.js'
 import {motionAudio} from './audio.js'
@@ -18,7 +19,7 @@ export function neighbourhood(X,Y,Z,start,compact=false){
   const companion=start===2?16:show[Math.floor(random()*show.length)]
   const paired=['ringed','twins','polar'].includes(worlds[start].form)
   const cluster=[
-    [compact?16:78,compact?84:41,408,paired?112:106,start],
+    [compact?16:78,compact?84:41,408,paired?116:compact?117:128,start],
     [compact?-325:-519,compact?-270:158,1020,compact?76:98,companion],
     [1097,-384,344,72,start===20?32:20],
     [-1130,742,392,63,start===5?42:5]
@@ -81,7 +82,7 @@ function sunlight(){
   return sun
 }
 export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
-  const ctx=canvas.getContext('2d'),keys=new Set()
+  const depot=drydock(),ctx=canvas.getContext('2d'),keys=new Set()
   const rand=rng(worlds[start].seed),sun=sunlight()
   const dots=Array.from({length:368},()=>[rand()*900-450,rand()*900-450,rand()*900-450,rand()])
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -246,7 +247,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
       // outside the initial field of view, behind and to the left of the pilot.
       const light=project(-248,w<h?393:277,1000)
       if(light){
-        const s=focus*.135
+        const s=focus*.34
         ctx.globalCompositeOperation='screen';ctx.drawImage(sun,light[0]-s,light[1]-s,2*s,2*s);ctx.globalCompositeOperation='source-over'
       }
     }
@@ -335,6 +336,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     const forwardSun=-.87*sy-.29*cy
     view?.draw(found,w,h,focus,reduced.matches?0:time,[-.87*cy+.29*sy,.47*cp-forwardSun*sp,-forwardSun*cp-.47*sp],
       {yaw,pitch,ux,uy,uz,speed:velocity,pixel,still:reduced.matches,offset:start===2?0:(worlds[start].seed%37)/37})
+    if(!capture)depot(ctx,project,guide.pose,w,h,focus,reduced.matches?0:time,sun)
     if(capture?.ready&&capture.gate&&!capture.gate.plate){
       capture.gate.plate=exposure(canvas,view?layer:null)
     }

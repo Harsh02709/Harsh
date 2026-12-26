@@ -62,3 +62,12 @@
  .home-mode.view-tide .hero-copy{bottom:calc(var(--rail) + 11.5svh)}
  .home-mode.view-tide .hero-copy .role span{white-space:nowrap}
 }
+/* Keep the controls on their existing hit targets while the rig banks. */
+.fly-mode .flight .pilot{width:clamp(148px,27vmin,294px);top:59%}
+.flight .pilot .wake{height:calc(46% + var(--thrust)*104%);opacity:calc(.58 + var(--thrust)*.4);inset-inline:41%}
+.flight .pilot .wake:before,.flight .pilot .wake:after{box-shadow:0 0 14px #64bfff77;filter:blur(2px)}
+.flight .throttle .boost,.flight .flight-actions .round,.flight .throttle .stick{background:var(--machined);box-shadow:var(--lip);border:1px solid #91abc9a8}
+.flight .throttle .boost:active{background:radial-gradient(#6b3016,#191f32);box-shadow:inset 0 0 13px #ff9348,0 0 25px #ffa55360}
+.flight .throttle .stick span{background:radial-gradient(circle at 35% 15%,#fff,#bacee5 34%,#6c86aa 61%,#293646 75%,#a8ccde 78%,#415668 82%);box-shadow:0 6px 13px #0009}
+@media(orientation:portrait){.fly-mode .flight .pilot{top:55%;width:min(38vw,18svh)}}
+@media(orientation:landscape) and (max-height:560px){.fly-mode .flight .pilot{width:25svh;top:53%}}
