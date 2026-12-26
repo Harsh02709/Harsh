@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {initEngine,worlds} from '../src/worlds.js'
 import {readBands} from '../src/planet.js'
 import {buildSystem} from '../src/system.js'
-import {mapSize} from '../src/stream.js'
+import {mapSize,transferSlot,trimMaps} from '../src/stream.js'
 
 test('2K band generation matches preview samples and respects the WASM arena',async()=>{
   const wasm=await initEngine(readFileSync('public/sky.wasm'))
@@ -48,4 +48,50 @@ test('material refinement retains both meshes, orientations and cloud phase then
   assert.equal(model.blending,false)
   model.dispose()
   assert.equal(closed,6)
+})
+
+test('a sharp flight material survives disposal of the first renderer and is consumed exactly once',()=>{
+  const slot=transferSlot()
+  const closed=[]
+  const photo=width=>({width,height:width/2,close(){closed.push(width)}})
+  const level=width=>({day:photo(width),companion:photo(width),night:photo(width)})
+  const system=buildSystem(worlds[20],level(512),false)
+  system.update(.23,.16,[-1,0,0],.04)
+  system.sharpen(level(2048),50,false)
+  assert.equal(system.parts[1].uniforms.bands.value,system.parts[0].uniforms.dayMap.value)
+  slot.store(20,false,system.detach())
+  system.dispose()
+  assert.deepEqual(closed,[512,512,512])
+  const {maps,yaw,weather,sun}=slot.take(20,false)
+  assert.equal(maps.day.width,2048)
+  assert.equal(yaw,.23)
+  assert.equal(weather,.04)
+  assert.deepEqual(sun,[-1,0,0])
+  assert.equal(slot.take(20,false),undefined)
+  buildSystem(worlds[20],maps,false).dispose()
+  assert.deepEqual(closed,[512,512,512,2048,2048,2048])
+})
+
+test('cancelled transfers release bitmaps, including wrong destinations and visual styles',async()=>{
+  const slot=transferSlot(5)
+  let closed=0
+  const put=()=>slot.store(2,false,{maps:{day:{close(){closed++}}}})
+  put()
+  assert.equal(slot.take(3,false),undefined)
+  put()
+  assert.equal(slot.take(2,true),undefined)
+  put();put()
+  await new Promise(resolve=>setTimeout(resolve,24))
+  assert.equal(slot.take(2,false),undefined)
+  assert.equal(closed,4)
+})
+
+test('memory pressure retires offscreen maps first and protects the visible flight target',()=>{
+  const models=new Map(),disposed=[]
+  for(let i=0;i<4;i++)models.set(i,{bytes:50,root:{visible:i===0},dispose(){disposed.push(i)}})
+  trimMaps(models,100)
+  assert.deepEqual(disposed,[1,2])
+  trimMaps(models,0)
+  assert.deepEqual(disposed,[1,2,3])
+  assert(models.has(0))
 })

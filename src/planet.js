@@ -1,3 +1,4 @@
+import {arriving,closeMaps} from './stream.js'
 import {recordFrame} from './instruments.js'
 import {fertile} from './ecology.js'
 import {bodies,silhouette} from './geometry.js'
@@ -395,24 +396,28 @@ export async function sphere(node,world,art,ready,zoom,stream,forceCanvas=false)
   const w=world.id<8&&innerWidth>=640?2048:1024
   await initEngine()
   const hardware=!forceCanvas&&!!node.getContext('webgl2',{alpha:true,antialias:true})
-  const maps=await mapsFor(world,hardware&&stream?512:w,art,false,hardware)
   if(!node.isConnected)return
+  const entry=hardware?arriving.take(world.id,art):null
+  const maps=entry?.maps??await mapsFor(world,hardware&&stream?512:w,art,false,hardware)
+  if(!node.isConnected){closeMaps(maps);return}
   let view
   if(hardware){
-    const {orbitView}=await import('./system.js')
-    if(!node.isConnected)return
-    view=orbitView(node,maps,world,art)
+    try{
+      const {orbitView}=await import('./system.js')
+      if(!node.isConnected){closeMaps(maps);return}
+      view=orbitView(node,maps,world,art,entry?.sun)
+    }catch(error){closeMaps(maps);throw error}
   }else view=software(node,maps,world,art)
   if(!view)return
   const refresh=()=>{dirty=true}
   window.addEventListener('orbit-layers',refresh)
-  let weather=0,inertia=0,f,last=0,dirty=true,tilt=.16,yaw=longitude(world)
+  let weather=entry?.weather??0,inertia=0,f,last=0,dirty=true,tilt=entry?.tilt??.16,yaw=entry?.yaw??longitude(world)
   const pointers=new Map()
   const still=matchMedia('(prefers-reduced-motion: reduce)')
   // Share the same worker path in orbit. A paused/reduced-motion view must
   // still repaint when its material arrives. Keep the mesh and pose intact.
   let width=maps.day.width,assets
-  if(hardware&&stream){
+  if(hardware&&stream&&width<2048){
     assets=stream(art,{
       width:()=>width,blending:()=>view.blending,
       add(_,maps){

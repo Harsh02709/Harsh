@@ -1,7 +1,7 @@
 // A shared renderer for close encounters in free flight and the orbital viewer.
 import * as T from 'three'
 import {firmament} from './firmament.js'
-import {blendMaps} from './stream.js'
+import {arriving,blendMaps,closeMaps,mapBytes,trimMaps} from './stream.js'
 import {bodies,silhouette} from './geometry.js'
 import {governor,softwareGL} from './quality.js'
 import {fertile} from './ecology.js'
@@ -18,7 +18,9 @@ void main(){
 import {layers,recordFrame} from './instruments.js'
 import {surface,ringShader,cloudShader} from './lighting.js'
 
-function surfaces({day,companion,material,night}){
+function surfaces(maps){
+  const {day,companion,material,night}=maps
+  let detached=false
   const tex=new T.CanvasTexture(day),lights=night?new T.CanvasTexture(night):tex
   const other=companion?new T.CanvasTexture(companion):tex
   const detail=material?new T.DataTexture(material,day.width,day.height):null
@@ -28,9 +30,11 @@ function surfaces({day,companion,material,night}){
     detail.generateMipmaps=true;detail.needsUpdate=true
   }
   tex.wrapS=other.wrapS=lights.wrapS=T.RepeatWrapping
-  return {tex,other,detail,lights,width:day.width,dispose(){
+  return {tex,other,detail,lights,width:day.width,bytes:mapBytes(maps),
+    detach(){detached=true;return maps},
+    dispose(){
     for(const map of new Set([tex,other,detail,lights]))map?.dispose()
-    for(const image of [day,companion,night])image?.close?.()
+    if(!detached)closeMaps(maps)
   }}
 }
 
@@ -115,9 +119,15 @@ export function buildSystem(world,maps,art,compact=false){
   })
   return {root,parts,
   get width(){return current.width},
+  get bytes(){return current.bytes+(previous?.bytes||0)},
+  detach(){
+    const {uniforms:u,b}=parts[0]
+    return {maps:current.detach(),yaw:u.spin.value-b.offset,tilt:u.pitch.value,
+      weather:u.weather.value,sun:keyLight.value.toArray()}
+  },
   get blending(){return !!blend},
   sharpen(maps,now,instant){
-    if(maps.day.width<=current.width){surfaces(maps).dispose();return}
+    if(maps.day.width<=current.width){closeMaps(maps);return}
     previous?.dispose()
     previous=current
     current=surfaces(maps)
@@ -151,7 +161,7 @@ export function buildSystem(world,maps,art,compact=false){
   }}
 }
 
-export function orbitView(canvas,maps,world,art){
+export function orbitView(canvas,maps,world,art,sun){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
   const soft=softwareGL(renderer.getContext()),budget=governor(.68,soft?.8:1)
   let last=0,pixels=0
@@ -170,7 +180,7 @@ export function orbitView(canvas,maps,world,art){
   return {
     sharpen(maps,still){system.sharpen(maps,performance.now(),still)},
     get blending(){return system.blending},
-    paint(yaw,tilt,drift){resolution();system.advance(last);system.update(yaw,tilt,null,drift);renderer.render(scene,cam);recordFrame(canvas,renderer.info.render,performance.now(),system.width)},
+    paint(yaw,tilt,drift){resolution();system.advance(last);system.update(yaw,tilt,sun,drift);renderer.render(scene,cam);recordFrame(canvas,renderer.info.render,performance.now(),system.width)},
     dispose(){system.dispose();renderer.dispose();if(!canvas.isConnected)renderer.forceContextLoss()}
   }
 }
@@ -183,6 +193,10 @@ export function flightView(canvas,art,sky){
   const soft=softwareGL(renderer.getContext())
   function clear(id){models.get(id).dispose();models.delete(id)}
   return {
+    transfer(id){
+      const model=models.get(id)
+      if(model)arriving.store(id,art,model.detach())
+    },
     has:id=>models.has(id),
     width:id=>models.get(id)?.width??0,
     blending:id=>models.get(id)?.blending,
@@ -221,6 +235,7 @@ export function flightView(canvas,art,sky){
         model.root.scale.setScalar(p.r)
         model.update((p.id===2?.13:.02)-p.phase-seconds*.007,.16-p.elevation,sun,-seconds*.00062)
       }
+      trimMaps(models,(soft||w<760?112:192)*1024**2)
       renderer.render(scene,cam);recordFrame(canvas,renderer.info.render,performance.now(),largest)
     },
     dispose(){background.dispose();for(const model of models.values())model.dispose();models.clear();renderer.dispose();if(!canvas.isConnected)renderer.forceContextLoss()}

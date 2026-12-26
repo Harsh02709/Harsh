@@ -384,7 +384,11 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   layer.addEventListener('webglcontextlost',lose)
   const ro=new ResizeObserver(resize);ro.observe(canvas);raf=requestAnimationFrame(draw)
   window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',blur);document.addEventListener('visibilitychange',blur)
-  return ()=>{ended=true;layer.removeEventListener('webglcontextlost',lose);assets?.dispose();cancelAnimationFrame(raf);ro.disconnect();window.removeEventListener('keydown',keydown)
+  return ()=>{
+    ended=true
+    layer.removeEventListener('webglcontextlost',lose)
+    if(capture)view?.transfer(capture.target.id)
+    assets?.dispose();cancelAnimationFrame(raf);ro.disconnect();window.removeEventListener('keydown',keydown)
     window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur)
     canvas.removeEventListener('capture-orbit',captureOrbit)
     canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=null

@@ -73,3 +73,9 @@ The distance rig retains the facial morphs, articulated joints, vertex colours a
 ## Flight camera
 
 The WebGL flight sky uses a world-space ray for the panorama, a spherical catalogue of 12,200 stars and an instanced volume of nearby grains. The pilot, sky and planets share the same yaw and pitch axes. Projected atlas cells, labels and hit testing stay on the transparent Canvas layer above the meshes. On a lost flight context the Canvas layer takes over the panorama and objects. The guided camera follows an arc about the chosen sector position with eased radial motion. Surface longitude, pitch and the incident light respond to the changing vantage point. Ring fragments occupy the same density bands and use the same angular velocities as the fine ice grains.
+
+## Material ownership across cameras
+
+The flight cache trims offscreen entries in least-recently-viewed order above an estimated 112 MiB on narrow or software-rendered views and 192 MiB elsewhere. These are targets for decoded maps, uploads and mipmaps. Visible bodies and active crossfades can exceed them, and the totals exclude geometry, framebuffers, workers and browser overhead.
+
+When a flight ends in orbital capture, the outgoing renderer releases its GPU resources and passes the primary system’s decoded maps, orientation, light direction and weather phase to the orbit renderer. An unclaimed transfer expires after 3.5 seconds. A matching destination takes ownership once. If a 2K material is already available, no new worker or low-resolution placeholder upload is needed. A lost orbit context remounts a fresh canvas for CPU projection.
