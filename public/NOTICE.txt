@@ -1,3 +1,11 @@
+PORTFOLIO FILMS
+
+The Crossing combines a generated eclipse landscape and C++ effects by
+this project (art/eclipse.cpp). The novel plate is a generated illustration.
+Town footage and still from Harsh Khatri’s game, Steam app 2990800.
+See art/films.md for the edits and provenance. Instrument Serif is
+distributed under the SIL Open Font License in type/instrument-LICENSE.txt.
+
 SPACE IMAGES AND ARTWORK
 
 Daybreak, Caldera, Canopy, Tides, Halo, Polar and Crystal in field/ are
