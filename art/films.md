@@ -44,4 +44,4 @@ The old flight loop is archived. The Crossing introduces the Orbit chapter. The 
 
 ## Emptyness of the Darkness
 
-The prologue is rendered at runtime. The boy, chair and mask are drawn in `src/ink.svg`. The novel's underlying cover illustration and premise remain separate. The short score in `public/films/absence.mp3` is an original instrumental generated with Sound for this scene, edited with reversed swells, pitched pairs of percussive echoes and a single glass tail. The soundtrack is optional. No reel footage or audio is embedded.
+The prologue is rendered at runtime. The portrait and landscape H.264 fallbacks in `public/films/absence-{tall,wide}.mp4` use the same GLSL at 30 frames per second, only when renderer setup fails. The boy, chair and mask are drawn in `src/ink.svg`. The novel's underlying cover illustration and premise remain separate. The short score in `public/films/absence.mp3` is an original instrumental generated with Sound for this scene, edited with reversed swells, pitched pairs of percussive echoes and a single glass tail. The soundtrack is optional. No reel footage or audio is embedded.

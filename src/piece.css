@@ -58,6 +58,7 @@
 /* A transparent backdrop lets the last frame dissolve into the book. */
 dialog.prologue{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;overflow:hidden;overscroll-behavior:contain;margin:0;padding:0;border:0;background:#000;color:var(--ink);font:540 .94rem/1.4 Text,sans-serif}
 .prologue::backdrop{background:transparent}
+.prologue video{position:absolute;inset:0;object-fit:contain;background:#000}
 .prologue canvas{position:absolute;inset:0;object-fit:fill}
 .prologue button{font-size:clamp(.875rem,3.7vw,.95rem);border-radius:3px;min-height:44px;position:absolute;bottom:max(1.1rem,env(safe-area-inset-bottom));right:max(1.25rem,env(safe-area-inset-right));padding:0 .8em;background:#0009;color:#e0e4e9}
 .prologue button svg{color:var(--amber)}

@@ -1,3 +1,4 @@
+import {screeningCopy} from './readingRoom.js'
 import {score} from './score.js'
 
 // The novel opens as a regular link. Its prologue lives inside the new
@@ -34,7 +35,7 @@ export function prologue(root){
     const canvas=dialog.querySelector('canvas')
     const toggle=dialog.querySelector('.soundtrack')
     const audio=score(toggle)
-    let done=false,scene,raf,previous,elapsed=0,fade
+    let done=false,scene,film,raf,previous,elapsed=0,fade
     const deadline=setTimeout(failed,4000)
 
     function finish(){
@@ -53,6 +54,7 @@ export function prologue(root){
       document.documentElement.classList.remove('viewing')
       active=false
       scene?.dispose()
+      film?.dispose()
     }
     function failed(){
       if(done)return
@@ -61,10 +63,31 @@ export function prologue(root){
     }
     function visibility(){
       // Never skip the scene when the new tab opens in the background.
+      if(film)return film.visibility()
       audio.visibility()
       previous=undefined
       cancelAnimationFrame(raf)
       if(!document.hidden&&scene&&!fade)raf=requestAnimationFrame(tick)
+    }
+    function ready(){
+      clearTimeout(deadline)
+      toggle.hidden=false
+      button.textContent='Replay prologue'
+    }
+    function complete(){
+      if(done||fade)return
+      if(motion.matches)return finish()
+      toggle.disabled=true
+      audio.stop()
+      dialog.classList.add('revealing')
+      fade=setTimeout(finish,540)
+    }
+    function fallback(){
+      if(done||scene)return failed()
+      clearTimeout(deadline)
+      canvas.removeEventListener('webglcontextlost',failed)
+      film=screeningCopy(canvas,toggle,{ready,complete,failed})
+      film.visibility()
     }
     function preference(){if(motion.matches)finish()}
     function tick(now){
@@ -72,14 +95,7 @@ export function prologue(root){
       const dt=previous===undefined?0:now-previous
       previous=now
       elapsed=audio.clock(elapsed+dt/1000,dt)
-      if(elapsed>=scene.duration){
-        if(motion.matches)return finish()
-        toggle.disabled=true
-        audio.stop()
-        dialog.classList.add('revealing')
-        fade=setTimeout(finish,540)
-        return
-      }
+      if(elapsed>=scene.duration)return complete()
       try{scene.draw(elapsed,dt)}catch{return failed()}
       raf=requestAnimationFrame(tick)
     }
@@ -97,12 +113,10 @@ export function prologue(root){
       const image=await masks()
       if(done)return
       scene=apparition(canvas,image)
-      toggle.hidden=false
       scene.duration=runningTime
-      clearTimeout(deadline)
-      button.textContent='Replay prologue'
+      ready()
       visibility()
-    }).catch(failed)
+    }).catch(fallback)
   }
   button.onclick=()=>play(false)
   if(!motion.matches&&!navigator.connection?.saveData)play(true)
