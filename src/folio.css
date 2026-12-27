@@ -29,13 +29,13 @@ video,canvas,.universe img{width:100%;height:100%;object-fit:cover;display:block
 .universe img{
   --cx:72.1%;--cy:48%;
   position:absolute;left:var(--cx);top:var(--cy);translate:calc(-1 * var(--cx)) calc(-1 * var(--cy));
-  height:min(100%,67.2vw);width:auto;max-width:none;
+  height:min(100%,61.72vw);width:auto;max-width:none;
   transform:scale(var(--crop,1));transform-origin:var(--cx) var(--cy);
   mask-image:linear-gradient(90deg,transparent,#000 4% 96%,transparent),linear-gradient(transparent,#000 7% 93%,transparent);
   mask-composite:intersect;
 }
 @media(max-aspect-ratio:6/5){
-  .universe img{--cx:50%;--cy:29.5%;height:min(100%,223.38vw)}
+  .universe img{--cx:50%;--cy:29.9%;height:min(100%,182.39vw)}
 }
 .live .universe canvas{opacity:1}
 .blue-guide{position:fixed;inset:0 auto auto 0;width:clamp(55px,6.4vw,115px);aspect-ratio:1;pointer-events:none;z-index:12;opacity:0;transition:opacity .35s;will-change:transform;contain:layout}

@@ -163,29 +163,27 @@ vec2 planet(float i,float a,float b,float c,float d,float f,float h,float side,o
   // step fills both halves evenly, even at the smaller software point count.
   float lane=mod(i,22.);
   if(lane<7.){
-    float radius=1.096+.064*lane;
+    float radius=1.13+.079*lane;
     float phase=pi*(1.+side*fract(floor(i/22.)*.61803399));
     float spin=.22*clock/(radius*sqrt(radius))+.32*orbit.x+1.43*time;
     float azimuth=phase+spin;
     float dust=(f-.5)*(.009+.056*pow(b,3.));
-    p=vec3((radius+dust)*vec2(cos(azimuth),sin(azimuth)),.013*(h-.5));
-    // Face the viewer at rest. Gesture and scroll bank the entire system
-    // together, leaving a common centre and no cut at the angle seam.
-    float bank=smoothstep(.015,1.12,time);
-    p.yz=turn(-1.01*bank+.23*orbit.y)*p.yz;
-    p.xz=turn(.23*orbit.x)*p.xz;
-    p.xy=turn(.46+.32*time)*p.xy;
-    mask=max(smoothstep(.97,1.014,length(p.xy)),step(0.,p.z));
+    // All seven lanes share the same tilted equatorial plane. Near
+    // particles pass across the globe, the far arc slips behind its limb.
+    p=vec3((radius+dust)*cos(azimuth),.017*(h-.5),(radius+dust)*sin(azimuth));
+    p.yz=turn(.355+.118*orbit.y+.018*sin(clock*.35))*p.yz;
+    p.xy=turn(.50+.42*time+.105*orbit.x)*p.xy;
+    mask=max(smoothstep(.987,1.012,length(p.xy)),step(0.,p.z));
     float blaze=pow(.5+.5*cos(phase+lane*2.4),32.);
     float lightSide=.5+.5*sin(azimuth+lane*.39);
     colour=mix(vec3(.43,.393,.91),vec3(.21,.925,.995),lightSide);
     if(lane==2.||lane==5.)colour=mix(honey,vec3(1.,.49,.511),f);
     colour=mix(colour,pearl,.53*blaze);
-    colour*=(.18+.62*d+.71*blaze)*(.91+.18*cos(lane*2.));
+    colour*=(.24+.62*d+.71*blaze)*(.94+.15*cos(lane*2.));
     if(lane==6.)colour*=.78;
   }
   if(h>.963)colour+=pearl*.78;
-  colour*=mix(.08+.92*mask,1.,1.-shell);
+  colour*=mix(lane<7.?mask:.08+.92*mask,1.,1.-shell);
   return centre(lens)+p.xy*lens.z;
 }
 

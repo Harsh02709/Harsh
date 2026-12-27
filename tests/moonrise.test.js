@@ -101,10 +101,15 @@ test('All seven orbital lanes clear the viewport at the limits of a drag',()=>{
     for(const x of [-1.6,0,1.6]){
       for(const y of [-1,0,1]){
         const [cx,cy,r]=viewAt(0,aspect,x,y).lens
-        // Outermost lane plus full radial scatter, in viewport height units.
-        const outer=r*(1.096+6*.064+.033)
-        assert(outer<Math.min(cx,1-cx)*aspect)
-        assert(outer<Math.min(cy,1-cy))
+        // Project the outermost lane at maximum opening with room for
+        // the radial scatter and the height of the dust above its plane.
+        const outer=1.13+6*.079+.033
+        const lean=.5+.105*x
+        const a=Math.cos(lean),b=Math.sin(lean)
+        const spread=Math.sin(.355+.118*y+.018)
+        const extent=(u,v)=>r*(outer*Math.hypot(u,v*spread)+.009)
+        assert(extent(a,b)<Math.min(cx,1-cx)*aspect)
+        assert(extent(b,a)<Math.min(cy,1-cy))
       }
     }
   }
