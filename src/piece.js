@@ -32,7 +32,7 @@ export function displayPiece(root,piece){
   }
   root.className='piece'
   root.innerHTML=`
-    <header><a class="signet" href="./#start" aria-label="Harsh Khatri home"><img src="./signet.svg" width="54" height="46" alt=""></a>
+    <header><a class="signet" href="./#start" aria-label="Harsh Khatri home"><img src="./signet.svg" width="56" height="49" alt=""></a>
     <a class="all-work" href="./#work">All work</a></header>
     <main>
       <article>

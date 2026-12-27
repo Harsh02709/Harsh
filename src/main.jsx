@@ -54,7 +54,7 @@ function Header({go,open,view,changeArt,scene,busy,visible,toggleMoth,last}){
  },[])
  const show=k=>{setMenu(false);setMode(false);open(k)}
  return <header inert={busy} ref={ref}>
-  <button className="logo" aria-label="Harsh Khatri home" onClick={()=>{setMode(false);setMenu(false);go('home',2)}}><img src="./mark.svg" alt="Harsh Khatri"/></button>
+  <button className="logo" aria-label="Harsh Khatri home" onClick={()=>{setMode(false);setMenu(false);go('home',2)}}><img src="./signet.svg" alt=""/></button>
   <nav id="orbit-navigation" className={menu?'visible':''} aria-label="Portfolio">
     <button onClick={()=>show('projects')}>Projects</button>
     {scene!=='fly'&&scene!=='space'&&<button onClick={()=>show('map')}>Star map</button>}
