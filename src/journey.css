@@ -5,8 +5,8 @@
 .illustrated .tunnel{filter:hue-rotate(-25deg)}
 .travelling{position:absolute;width:clamp(140px,27vmin,325px);aspect-ratio:1;top:50%;left:50%;transform-origin:center;animation:chase var(--duration) both}
 .travelling .moth{filter:drop-shadow(0 0 10px #acdfff70)}
-.passage{position:absolute;left:8%;bottom:9%;font-size:clamp(1.8rem,4vw,4.5rem);font-weight:650;letter-spacing:-.05em;text-shadow:0 2px 15px #000;animation:readout var(--duration) both}
-.passage span{display:block;font:600 .72rem Manrope;letter-spacing:.21em;text-transform:uppercase;margin-bottom:6px}
+.passage{position:absolute;left:8%;bottom:9%;font-size:clamp(1.8rem,4vw,4.5rem);font-weight:650;letter-spacing:-.031em;text-shadow:0 2px 15px #000;animation:readout var(--duration) both}
+.passage span{display:block;font:600 .72rem var(--type);letter-spacing:.21em;text-transform:uppercase;margin-bottom:6px}
 .skip{position:absolute;bottom:9%;right:5%;padding-inline:17px;background:#03081988;border:1px solid #ffffff4f;border-radius:44px;font-size:.86rem}
 .skip:hover{background:#151a2d}
 .land .travelling{animation-name:freefall}

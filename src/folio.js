@@ -1,5 +1,5 @@
 import './press.js'
-import {layout} from './letters.js'
+import './type.css'
 import {journey} from './passage.js'
 import {atlasURL} from './atlas.js'
 import {person} from './showcase.js'
@@ -26,19 +26,6 @@ if(explore()){
     if(old)location.replace(workURL(old.id))
     else if(explore())location.reload()
   })
-}
-
-// Use the two lines of Harsh's original outline drawing as an accessible
-// logotype. Each row has its own depth as it clears the camera.
-function signature(){
-  const {items,width,height}=layout(false)
-  const rows=[0,1].map(line=>{
-    const ink=items.filter(g=>Number(g.y>100)===line).map(g=>
-      `<path transform="translate(${g.x} ${g.y})" d="${g.path} ${g.hole||''}" fill-rule="evenodd"${g.accent?' fill="#ffa46d"':''}/>`
-    ).join('')
-    return `<g class="line${line}">${ink}</g>`
-  })
-  return `<svg aria-hidden="true" viewBox="-2 -4 ${width+5} ${height+8}" fill="currentColor">${rows.join('')}</svg>`
 }
 
 function render(){
@@ -68,15 +55,15 @@ function render(){
       <a class="signet" href="#start" aria-label="Harsh Khatri home"><img width="56" height="48" alt="" src="./signet.svg"></a>
       <nav aria-label="Portfolio">
         <a href="#work">Work</a><a href="#profile">About</a><a href="#write">Contact</a>
-        <a class="cv" href="${person.resume}" download>Résumé ${down}</a>
+        <a class="cv" href="${person.resume}" download>${person.resumeLabel} ${down}</a>
       </nav>
     </header>
     <main>
       <section id="start">
         <div class="opening">
           <div class="title">
-            <p class="roles">Game developer <span>/</span> Artist <span>/</span> Writer</p>
-            <h1><span class="sr">Harsh Khatri</span>${signature()}</h1>
+            <p class="roles">Developer <span>/</span> Artist <span>/</span> Writer</p>
+            <h1><span>Harsh</span> <span>Khatri</span></h1>
             <div class="actions"><a class="key" href="?play#projects">${tiles} View projects</a>${launch}</div>
           </div>
           <div class="rail">
@@ -95,7 +82,7 @@ function render(){
         <div><small>About me</small><h2>Harsh Khatri</h2><small>${person.location}</small></div>
         <div class="essay"><p>I make games, write fiction and build software. I’m drawn to the details that make a place believable, from a locked door in a horror game to the way a cloud crosses a moon.</p>
         <p>I study computer science at Gyan Ganga Institute of Technology and Sciences. I graduate in 2028 and I’m looking for software engineering internships.</p>
-        <div class="links">${outside(person.resume,'Résumé')}<a href="?play#classic">Text portfolio</a><a href="?play#lab">Orbit studies</a></div></div>
+        <div class="links">${outside(person.resume,person.resumeLabel)}<a href="?play#classic">Text portfolio</a><a href="?play#lab">Orbit studies</a></div></div>
       </section>
     </main>
     <footer id="write">

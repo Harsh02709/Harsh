@@ -1,6 +1,4 @@
-@font-face{font-family:Space;src:url('/type/space-grotesk.woff') format('woff');font-weight:700;font-display:swap}
-@font-face{font-family:DM;src:url('/type/dm-mono.woff') format('woff');font-display:swap}
-:root{--orange:#ffad7a;--accent:#ff9960;--ink:#070a10;--paper:#f7f7f5;--quiet:#bbc4cf;--hairline:1px solid #fff3;--mono:DM,monospace}
+:root{--orange:#ffad7a;--accent:#ff9960;--ink:#070a10;--paper:#f7f7f5;--quiet:#bbc4cf;--hairline:1px solid #fff3}
 button,a,input,textarea,summary{outline-offset:4px}
 :focus-visible{outline:2px solid #ffbd89}
 header,.home-mode header{padding:clamp(17px,3.2svh,52px) var(--gutter);gap:4vw}
@@ -21,10 +19,10 @@ header nav.visible button{min-height:52px;padding:12px 17px}
 .primary svg,.ghost svg,.home-mode .group button svg{width:19px;height:19px}
 .home-mode .group .primary:hover svg{transform:none}
 .hero .role:before{display:none}
-.home-mode .role,.kicker,.overline{font:400 clamp(.75rem,.94vw,1rem) var(--mono);letter-spacing:.08em;color:#ffb57f;text-transform:uppercase}
+.home-mode .role,.kicker,.overline{font:400 clamp(.75rem,.94vw,1rem) var(--type);letter-spacing:.08em;color:#ffb57f;text-transform:uppercase}
 .home-mode .role span{color:#dde2ea;letter-spacing:.015em;text-transform:none}
 .home-mode .hero-copy{top:48%;width:54%}
-.home-mode .hero-copy h1,.classic h1{font-family:Space,Manrope,sans-serif;font-weight:700;letter-spacing:-.074em;line-height:1.02;font-size:clamp(4.3rem,8.42vw,13.6rem);margin:.21em 0 .22em -.046em;white-space:nowrap}
+.home-mode .hero-copy h1,.classic h1{font-family:var(--type);font-weight:570;letter-spacing:-.031em;line-height:1.02;font-size:clamp(4.3rem,8.42vw,13.6rem);margin:.21em 0 .22em -.046em;white-space:nowrap}
 .home-mode .hero-copy h1 span,.classic h1 span{margin:0;color:var(--accent);font-size:1em}
 .home-mode .hero-copy h1 br{display:none}
 .home-mode .hero-copy p{font-size:clamp(1.06rem,1.4vw,1.52rem);max-width:min(39vw,29em);color:#d2d9e3;line-height:1.63;letter-spacing:-.008em}
@@ -46,15 +44,15 @@ header nav.visible button{min-height:52px;padding:12px 17px}
 .no-traveller :is(.pilot,.walker,.travelling,.ground-guide,.moth-small){display:none}
 .scenes>button{border-radius:7px;background:#080d1673}
 .scenes .which{width:165px;gap:8px}
-.scene-count{font-family:var(--mono)}
+.scene-count{font-family:var(--type)}
 .scenes .choices{max-height:calc(100dvh - 136px)}
 .selected{background:#080b11}
-.work-title h2,.classic h2,.info-panel h2,.catalog h2,.world-name h1,.land-title h1,.story-copy h3{font-family:Space,Manrope,sans-serif;font-weight:700;letter-spacing:-.055em}
+.work-title h2,.classic h2,.info-panel h2,.catalog h2,.world-name h1,.land-title h1,.story-copy h3{font-family:var(--type);font-weight:570;letter-spacing:-.031em}
 .exhibits{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(38px,4.5vw,100px) 3.4vw}
 .exhibit{justify-content:flex-start}
 .exhibit .project-thumb{aspect-ratio:2.02;border-radius:7px}
 .exhibit-copy{margin-top:22px}
-.exhibit-copy strong{font:700 clamp(1.6rem,2.28vw,3rem) Space,sans-serif}
+.exhibit-copy strong{font:700 clamp(1.6rem,2.28vw,3rem) var(--type)}
 .exhibit-sub{font-size:clamp(1rem,1.2vw,1.25rem);line-height:1.57;color:#bdc6d3;text-wrap:pretty;max-width:92%;margin:6px 0 0}
 .tags span,.story-copy .tags span{border-radius:5px;color:#d4dce5;font-size:.83rem;padding:6px 10px;font-weight:500}
 .exhibit .tags{margin-bottom:0}
@@ -65,7 +63,7 @@ header nav.visible button{min-height:52px;padding:12px 17px}
 .trips img{object-position:72% 50%}
 .trips button:after{background:linear-gradient(transparent 25%,#030811ef)}
 .trips button:hover img{transform:scale(1.06)}
-.trips strong{font:700 clamp(1.65rem,2.45vw,3rem) Space,sans-serif;letter-spacing:-.054em}
+.trips strong{font:700 clamp(1.65rem,2.45vw,3rem) var(--type);letter-spacing:-.031em}
 .trips small{font-size:.92rem;color:#dce3ed}
 dialog.work-panel{width:min(1120px,94vw);margin:0 0 0 auto;height:100dvh;max-height:100dvh;border:none;border-left:var(--hairline);border-radius:0;background:#0a0e15}
 dialog.work-panel[open]{animation:drawer .34s cubic-bezier(.19,.74,.16,1)}
@@ -108,7 +106,7 @@ dialog.work-panel[open]{animation:drawer .34s cubic-bezier(.19,.74,.16,1)}
 .brief{width:100%;padding:15px 0 23px;border-bottom:var(--hairline);display:grid;text-align:left;gap:6px;justify-content:stretch}
 .brief strong{font-size:1.27rem}
 .brief:hover strong{color:var(--orange)}
-.brief small{font:400 .83rem var(--mono);color:#ffc393}
+.brief small{font:400 .83rem var(--type);color:#ffc393}
 .stack+h2{margin-top:35px}
 .classic section,.classic aside{min-width:0}
 .classic .direct button{padding:0 15px;min-height:46px}
@@ -175,7 +173,7 @@ dialog.work-panel[open]{animation:drawer .34s cubic-bezier(.19,.74,.16,1)}
 @media(max-width:700px) and (orientation:portrait),(max-width:540px){
  .home-mode{--edge:5.5vw;--opening:max(608px,100svh);--rail:max(12px,env(safe-area-inset-bottom))}
  .home-mode .hero-copy{top:clamp(91px,12svh,154px);width:calc(100% - 2 * var(--edge))}
- .home-mode .hero-copy h1{font-size:14.15vw;letter-spacing:-.076em;margin:15px 0}
+ .home-mode .hero-copy h1{font-size:14.15vw;letter-spacing:-.031em;margin:15px 0}
  .home-mode .hero-copy p{font-size:clamp(.98rem,4vw,1.12rem);max-width:390px;line-height:1.5}
  .home-mode .role{line-height:1.25;letter-spacing:.1em}
  .home-mode .role span{margin-top:4px;letter-spacing:-.01em}
@@ -264,7 +262,7 @@ dialog.work-panel[open]{animation:drawer .34s cubic-bezier(.19,.74,.16,1)}
 .surface:after{background:linear-gradient(90deg,#02060de0,#050c186b 42%,transparent 74%),linear-gradient(0deg,#050812ac,transparent 24%,transparent 75%,#0305109c)}
 .range{position:absolute;inset:0;height:100%;width:100%;z-index:-1}
 .surface .land-title{left:var(--gutter);width:min(44%,560px);z-index:1;transform:translateY(-49%);text-shadow:0 2px 16px #010308}
-.surface .land-title h1{font-size:clamp(2.3rem,5.2vw,6.5rem);letter-spacing:-.065em;margin:16px 0 10px;white-space:normal;line-height:1.03}
+.surface .land-title h1{font-size:clamp(2.3rem,5.2vw,6.5rem);letter-spacing:-.031em;margin:16px 0 10px;white-space:normal;line-height:1.03}
 .conditions{color:#e2eaf1;font-size:1.05rem;margin-bottom:24px}
 .doors{--gap:clamp(54px,7.4svh,79px)}
 .doors button{font-size:clamp(1.04rem,1.45vw,1.55rem);border-color:#ffffff4d}

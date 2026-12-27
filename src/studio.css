@@ -6,7 +6,7 @@ dialog::backdrop{background:#02050bc9;backdrop-filter:blur(16px)}
 dialog.work-panel{width:min(93vw,1060px)}
 .info-panel{padding:clamp(22px,3vw,38px);padding-bottom:0;max-height:91dvh}
 .info-panel>.row,.info-panel>.tabs{flex:none}
-.info-panel h2{font-size:clamp(1.65rem,3.6vw,2.65rem);letter-spacing:-.052em;line-height:1.16}
+.info-panel h2{font-size:clamp(1.65rem,3.6vw,2.65rem);letter-spacing:-.031em;line-height:1.16}
 .info-panel>.row .round{background:#ffffff06;border-color:#ffffff28}
 .info-panel>.tabs{margin:10px 0 0;gap:clamp(12px,2.6vw,33px);border-color:#ffffff1a}
 .info-panel>.tabs button{color:#abb4c2;font-size:.92rem}
@@ -101,7 +101,7 @@ dialog.work-panel{width:min(93vw,1060px)}
 .home-mode .logo img{width:38px}
 .home-mode .hero-copy{left:var(--edge);width:44%;top:49%;transform:translateY(-49%);pointer-events:none}
 .home-mode .hero-copy button{pointer-events:auto}
-.home-mode .hero-copy h1{font-size:clamp(5rem,min(10.4vw,15.6svh),13rem);line-height:.95;letter-spacing:-.06em;font-weight:675;margin:.175em 0 .226em -.045em}
+.home-mode .hero-copy h1{font-size:clamp(5rem,min(10.4vw,15.6svh),13rem);line-height:.95;letter-spacing:-.031em;font-weight:675;margin:.175em 0 .226em -.045em}
 .hero-copy h1 b{display:inline-block;font-weight:inherit;animation:reveal-name .85s cubic-bezier(.2,.82,.18,1) both}
 .hero-copy h1 b:last-child{animation-delay:.075s}
 @keyframes reveal-name{from{clip-path:inset(94% -12% -9% -9%);transform:translateY(.43em)}to{clip-path:inset(-16% -12% -9% -9%)}}
@@ -132,7 +132,7 @@ dialog.work-panel{width:min(93vw,1060px)}
 .scenes>button:hover{border-color:#ffb58c;color:#ffbe9b}
 .scenes .which{width:auto;min-width:151px;white-space:nowrap;font-size:.89rem;font-weight:520;border:none;gap:10px;backdrop-filter:none;background:transparent}
 .which span[aria-live]{animation:storyIn .36s both}
-.scene-count{font:500 .73rem ui-monospace,monospace;color:#ffad80;letter-spacing:.035em}
+.scene-count{font:500 .73rem var(--type);color:#ffad80;letter-spacing:.035em}
 .which svg{color:#acafba}
 .scenes .choices{bottom:calc(100% + 14px);top:auto;right:50%;transform:translateX(50%);background:#0b0f16fa;max-height:70dvh;overflow:auto;box-shadow:0 12px 70px #0009}
 .scenes .choices button{padding:11px 12px;font-size:.93rem}
@@ -159,7 +159,7 @@ dialog.work-panel{width:min(93vw,1060px)}
 /* A conventional, scrollable route to the portfolio below the sky. */
 .selected{position:relative;padding:clamp(48px,7vw,128px) var(--edge) 25px;background:linear-gradient(170deg,#0b1018,#05070d);border-top:1px solid #ffffff18}
 .work-title{display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap;margin-bottom:clamp(28px,3vw,60px)}
-.work-title h2{font-size:clamp(2.5rem,4.4vw,6rem);font-weight:625;line-height:1.06;letter-spacing:-.065em}
+.work-title h2{font-size:clamp(2.5rem,4.4vw,6rem);font-weight:625;line-height:1.06;letter-spacing:-.031em}
 .work-title h2 span{color:#ffa674}
 .work-filter{display:flex;gap:25px}
 .work-filter button{font-size:.92rem;font-weight:550;color:#a7b0c1;border-bottom:1px solid transparent}
@@ -205,7 +205,7 @@ dialog.work-panel{width:min(93vw,1060px)}
  .home-mode header .cv{font-size:.77rem;padding:0 12px;min-height:39px}
  .home-mode header .header-actions{gap:13px}
  .home-mode .hero-copy{width:calc(100% - 2 * var(--edge));top:clamp(87px,12.7svh,153px);transform:none;left:var(--edge)}
- .home-mode .hero-copy h1{font-size:min(14.25vw,10.1svh);line-height:1.05;letter-spacing:-.06em;margin:12px 0 13px -.04em}
+ .home-mode .hero-copy h1{font-size:min(14.25vw,10.1svh);line-height:1.05;letter-spacing:-.031em;margin:12px 0 13px -.04em}
  .home-mode .hero-copy p{max-width:min(390px,97%);font-size:clamp(.91rem,4.07vw,1.06rem);line-height:1.5}
  .home-mode .role{font-size:.64rem;letter-spacing:.2em}
  .home-mode .group{gap:10px;margin-top:19px}

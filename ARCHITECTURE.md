@@ -8,7 +8,7 @@ The hash codec in `routes.js` restores Classic view, destinations and individual
 
 ## Homepage and projects
 
-`folio.js` draws the name from `letters.js`. A responsive still renders first. Project links, contact actions and the résumé work before the graphics modules load. `collection.js` supplies both the index and the standalone `?work=` pages. Legacy hashes like `#orvyn` resolve to the matching page. Only the selected piece loads `piece.js` and its media. The expand button moves the same figure into a native dialog and restores focus to the button on close.
+`folio.js` uses two live lines of text for the name so each line can move independently. The portfolio and Orbit share one locally hosted variable Buenard font in `type.css`. A responsive still renders first. Project links, contact actions and the résumé work before the graphics modules load. `collection.js` supplies both the index and the standalone `?work=` pages. Legacy hashes like `#orvyn` resolve to the matching page. Only the selected piece loads `piece.js` and its media. The expand button moves the same figure into a native dialog and restores focus to the button on close.
 
 `passage.js` maps the measured positions of Start, Work, About and Contact to the camera in `orbit-shot.js`. Native scrolling controls position in both directions, including after the visitor expands More work. Horizontal gestures rotate the sculpture independently of scroll.
 
@@ -16,7 +16,7 @@ The hash codec in `routes.js` restores Classic view, destinations and individual
 
 `guide.js` blends the small butterfly’s independent path into the centre of the wings and the space above the flower using the same view as the shader. Holding open sky attracts it without capturing the scroll gesture. Reduced motion and data saving skip the live renderers by default. Missing WebGL, failed map loads and context loss leave the planet, wing sculpture and flower available as stills. `screening.js` sets the film source only when the artwork intersects the viewport and pauses hidden media.
 
-The novel links directly to `?work=book`. Its ink illustration and live title render independently of the small canvas in `iris.js`. Deterministic strokes move along the frame and spiral around the eye using the existing homepage clock. Drawing stops offscreen, in hidden tabs, with reduced motion and when data saving is active. The link works even if canvas setup fails.
+Each work link has a live title and its own cover. `iris.js` draws deterministic strokes on the edges of visible links using one homepage clock. Graphite frames stagger their idle updates. Only the novel, `?work=book`, uses red ink and an animated iris. Drawing stops offscreen, in hidden tabs, with reduced motion and when data saving is active. The link works even if canvas setup fails.
 
 `bloom.js` starts only on request. A single WebGL 2 draw uses a deterministic buffer of 12,320 points, a ten-letter atlas and two instances for the flower and its reflection. A shared clock drives the surface and the ripples. Interaction still updates the frame when animation is disabled. Losing the context restores the Python film.
 

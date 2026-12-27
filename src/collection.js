@@ -57,8 +57,8 @@ export function workIndex(collection=works,visible=5){
     const novel=id==='book'
     const image=`<img width="100" height="64" src="${cover}" alt="" loading="lazy">`
     return `<a class="work-link${novel?' novel':''}" href="${workURL(id)}" target="_blank" rel="noopener">
-      ${novel?`<div class="ink" aria-hidden="true">${image}</div><canvas aria-hidden="true"></canvas>`:image}
-      <span>${novel?title.replace('the Darkness','<em>the Darkness</em>'):title}</span><small>${kind}</small>
+      <div class="ink" aria-hidden="true">${image}</div><canvas aria-hidden="true"></canvas>
+      <span>${title}</span><small>${kind}</small>
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21 20 4M4 4h16v16"/></svg>
       <span class="sr">Opens in a new tab</span>
     </a>`

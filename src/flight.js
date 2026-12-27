@@ -449,7 +449,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
     ctx.save();ctx.shadowColor='#000';ctx.shadowBlur=6;ctx.textAlign='center'
     for(const label of labels){
       ctx.fillStyle=label.id===target?'#fff':'#d1d9e5';ctx.globalAlpha=label.opacity
-      ctx.font=(label.id===target?'650 15px':'500 14px')+' Manrope, sans-serif'
+      ctx.font=(label.id===target?'650 15px':'500 14px')+' Buenard, Georgia, serif'
       ctx.fillText(worlds[label.id].name,label.x,label.y)
       if(label.id!==target){
         ctx.fillStyle='#ffc296'

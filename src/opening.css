@@ -1,4 +1,4 @@
-.home-mode .logo .orbit-lockup{display:flex;gap:11px;align-items:center;font:700 1.16rem Space,sans-serif;letter-spacing:.225em;text-transform:uppercase}
+.home-mode .logo .orbit-lockup{display:flex;gap:11px;align-items:center;font:700 1.16rem var(--type);letter-spacing:.225em;text-transform:uppercase}
 .orbit-lockup svg{width:42px;fill:none;stroke:#fff4e6;stroke-width:2.2;transition:transform .64s cubic-bezier(.25,.82,.35,1)}
 .orbit-lockup svg circle:last-child{fill:#ffab68;stroke:none}
 .home-mode .logo:hover{transform:none}
@@ -19,7 +19,7 @@
 .summit-actor img{position:absolute;width:120%;bottom:-6%;left:-10%;height:111%;object-fit:contain;pointer-events:none}
 .summit-actor:before{position:absolute;content:'';bottom:-5%;width:91%;height:13%;background:radial-gradient(ellipse,#000 6%,#02040ab0 34%,transparent 68%);transform:rotate(-3deg)}
 .performing .summit-actor img,.performing .summit-actor:before{visibility:hidden}
-.home-mode .hero .role{display:flex;align-items:center;gap:14px;font:400 clamp(.69rem,.83vw,.98rem) var(--mono);letter-spacing:.13em;color:#ffb57f}
+.home-mode .hero .role{display:flex;align-items:center;gap:14px;font:400 clamp(.69rem,.83vw,.98rem) var(--type);letter-spacing:.13em;color:#ffb57f}
 .home-mode .hero .role span{display:inline-block;line-height:1.3;letter-spacing:.02em;padding-left:14px;border-left:1px solid #ffe3c063;color:#d7dce3}
 .home-mode .hero-copy p{font-size:clamp(1rem,1.24vw,1.38rem);max-width:min(35vw,26em);color:#e1e4eb}
 .home-mode.view-gravity .hero-copy{top:46.5%;width:45%;transform:translateY(-50%)}

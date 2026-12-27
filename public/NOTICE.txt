@@ -24,7 +24,9 @@ original generated environment plates for Orbit. Ledge, Frost, Moss and
 Cinder are separate foreground elements made for this project. They are
 artistic depictions. Event Horizon is a procedural C++ render.
 The traveller in expedition.glb and poses/ is authored in art/expedition.py.
-The display lettering for the name is drawn in src/letters.js.
+The site uses the Latin variable font Buenard from Fontsource 6.0.1.
+Copyright 2011-2025 The Buenard Project Authors. The SIL Open Font
+License 1.1 is included in type/buenard-LICENSE.txt.
 Space Grotesk and DM Mono are distributed under the SIL Open Font License.
 See type/space-grotesk-LICENSE.txt and type/dm-mono-LICENSE.txt.
 

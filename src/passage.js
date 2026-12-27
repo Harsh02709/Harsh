@@ -1,4 +1,4 @@
-import {inkEye} from './iris.js'
+import {inkFrame} from './iris.js'
 import {butterfly} from './guide.js'
 import {sectionTime,stops} from './orbit-shot.js'
 
@@ -12,9 +12,9 @@ const approach=(a,b,speed,dt)=>Math.abs(b-a)<.0003?b:mix(a,b,1-Math.exp(-speed*d
 export function journey(root){
   const q=s=>root.querySelector(s)
   const sky=q('.universe'),canvas=q('.universe canvas'),header=q('header')
-  const opening=q('.opening'),title=q('.title'),rail=q('.rail'),rows=title.querySelectorAll('g')
+  const opening=q('.opening'),title=q('.title'),rail=q('.rail'),rows=title.querySelectorAll('h1 > span')
   const guide=butterfly(root)
-  const eye=inkEye(q('.work-link.novel'))
+  const frames=Array.from(root.querySelectorAll('.work-link'),inkFrame).filter(Boolean)
   const sections=stops.map(id=>q('#'+id))
   const index=q('.index')
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -131,7 +131,7 @@ export function journey(root){
     }
     position=scroll
     guideTime+=dt
-    eye?.(guideTime)
+    for(const draw of frames)draw(guideTime)
     if(now-guideFrame>=(scene?.soft?48:30)||!guideFrame){
       guide.draw(guideTime,width,height,tilt,touch,pose)
       guideFrame=now

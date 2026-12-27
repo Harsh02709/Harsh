@@ -16,7 +16,7 @@ export function Contact(){
     <span role="status">{copied}</span>
     <a href={person.linkedin} target="_blank" rel="noreferrer"><Linkedin/>LinkedIn<ExternalLink size={16}/></a>
     <a href={person.github} target="_blank" rel="noreferrer"><Github/>GitHub<ExternalLink size={16}/></a>
-    <a href={person.resume}><FileText/>Résumé</a>
+    <a href={person.resume}><FileText/>{person.resumeLabel}</a>
   </div>
 }
 
@@ -35,7 +35,7 @@ export function About(){
     <h3>Engineering stack</h3><Stack/>
     <h3>Education</h3><p>{person.education}</p>
     <h3>Beyond code</h3><p>I’m drawn to animated films and the way lighting and camera movement tell a story. I explore that in Blender through character design and in Orbit through interactive landscapes.</p>
-    <a className="primary" href={person.resume} target="_blank" rel="noreferrer"><FileText/>Résumé</a>
+    <a className="primary" href={person.resume} target="_blank" rel="noreferrer"><FileText/>{person.resumeLabel}</a>
     <a className="credits" href="./NOTICE.txt" target="_blank" rel="noreferrer">Image credits and licences</a>
   </div>
 }

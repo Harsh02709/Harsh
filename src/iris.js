@@ -3,12 +3,19 @@
 const tau = Math.PI * 2
 const {cos,sin,min,max} = Math
 const soot = '#000003', coal = '#621014', red = '#eb271a', ember = '#ff6742', paper = '#ffe7c6'
-const colors = [soot,soot,soot,coal,red,red,ember,paper]
 const edgeAlpha = [.87,.76,.94,.8,.9,.41,.68]
-const edgeInk = [soot,red,soot,coal,red,ember,soot]
+function palette(shadow,accent,glint,highlight){
+  return {
+    shadow,
+    dust:[soot,soot,soot,shadow,accent,accent,glint,highlight],
+    edge:[soot,accent,soot,shadow,accent,glint,soot]
+  }
+}
+const vermilion=palette(coal,red,ember,paper)
+const graphite=palette('#24262b','#56595e','#9a9ca0','#e4e2df')
 
-function seeds(count){
-  let n = 421
+function seeds(count,colors,offset){
+  let n = 421+offset*73
   const random = () => (n = Math.imul(1664525,n) + 1013904223 >>> 0) / 4294967296
   return Array.from({length:count},()=>({
     x:random(),y:random(),speed:.055+.12*random(),size:random(),color:colors[Math.floor(random()*colors.length)]
@@ -33,7 +40,7 @@ function fray(u,t){
 }
 
 function draw(ctx,shape,dust,t,heat,point){
-  const {w,h,p,eye,field} = shape
+  const {w,h,p,eye,field,ink} = shape
   const cx = eye*.497, cy = h*.48, radius = max(eye/1.5,h)*.179
   ctx.clearRect(-p,-p,w+2*p,h+2*p)
   const time = t*.87
@@ -68,7 +75,7 @@ function draw(ctx,shape,dust,t,heat,point){
       }
       ctx.lineWidth = j===0 ? 2.7 : j===2 ? 1.4 : .55
       ctx.globalAlpha = edgeAlpha[j]
-      ctx.strokeStyle = edgeInk[j]
+      ctx.strokeStyle = ink.edge[j]
       ctx.stroke()
     }
     for(let i=0;i<dust.length;i++){
@@ -98,7 +105,7 @@ function draw(ctx,shape,dust,t,heat,point){
     ctx.moveTo(0,-lift*b)
     ctx.bezierCurveTo(-reach*a*.32,-lift*(b*.1+curl),-reach*a*.69,2-lift*.32,-reach*a,-lift*.07)
     ctx.globalAlpha=j%6===0?.58:.76
-    ctx.strokeStyle=j%6===0?coal:soot
+    ctx.strokeStyle=j%6===0?ink.shadow:soot
     ctx.lineWidth=j%6===0?.72:1+d.size*3
     ctx.stroke()
   }
@@ -109,6 +116,8 @@ function draw(ctx,shape,dust,t,heat,point){
     const length=1+6*d.size*d.size
     stroke(x,y,x-length,y+length*.28,.55+d.y,d.color,.78*sin(u*Math.PI))
   }
+
+  if(!eye)return
 
   // A handful of curved wisps spiral into the hollow centre. Leave the
   // middle ink-black. The two red glints trace the scratched iris rim.
@@ -147,9 +156,12 @@ function draw(ctx,shape,dust,t,heat,point){
 }
 
 // Shares the homepage clock and motion preferences. The canvas backing
-// store is only allocated when the novel actually comes into view.
-export function inkEye(link){
+// store is only allocated when a work actually comes into view.
+export function inkFrame(link,index=0){
   if (!link || !window.IntersectionObserver) return
+  const novel=link.classList.contains('novel')
+  const ink=novel?vermilion:graphite
+  const offset=novel?0:index+1
   const canvas=link.querySelector('canvas')
   const image=link.querySelector('.ink')
   let ctx,shape,dust,visible=false,dirty=true,failed=false
@@ -171,12 +183,17 @@ export function inkEye(link){
   link.addEventListener('focus',()=>{focus=true;point=.18})
   link.addEventListener('blur',()=>{focus=false})
   return time=>{
-    if(!visible||failed||time-previous<.033)return
+    // Stagger the quieter frames and reserve the original cadence for
+    // the eye and active links. No extra animation loops or timers.
+    if(!visible||failed)return
+    if(!dirty && !novel && !hover && !focus && heat<.1){
+      if(Math.floor(time*18+index*.25)===Math.floor(previous*18+index*.25))return
+    }else if(time-previous<.033)return
     try{
       if(dirty){
         const w=link.clientWidth,h=link.clientHeight,p=(canvas.clientWidth-w)/2
         if(w<=0||h<=0||p<0)return
-        shape={w,h,p,eye:image.clientWidth,field:new Float32Array(Math.ceil(w/2.5)+1)}
+        shape={w,h,p,ink,eye:novel?image.clientWidth:0,field:new Float32Array(Math.ceil(w/(novel?2.5:4))+1)}
         const width=w+2*p,height=h+2*p
         const [x,y]=frameSize(width,height,window.devicePixelRatio||1)
         canvas.width=x
@@ -184,11 +201,11 @@ export function inkEye(link){
         ctx=canvas.getContext('2d')
         if(!ctx){failed=true;return}
         ctx.setTransform(x/width,0,0,y/height,p*x/width,p*y/height)
-        dust=seeds(max(32,min(520,Math.round(w*.68))))
+        dust=seeds(max(32,min(520,Math.round(w*(novel?.68:.32)))),ink.dust,offset)
         dirty=false
       }
       heat+=((focus||hover?1:0)-heat)*(1-Math.exp(-min(.1,time-previous)*8))
-      draw(ctx,shape,dust,time,heat,point)
+      draw(ctx,shape,dust,time+offset*3.71,heat,point)
       previous=time
     }catch{
       // A canvas allocation failure must not interrupt the main render loop.

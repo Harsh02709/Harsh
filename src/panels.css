@@ -2,7 +2,7 @@ dialog{color:white;padding:0;margin:auto;box-shadow:0 24px 125px #0009;border:1p
 dialog[open]{animation:emerge .22s ease-out}
 dialog::backdrop{background:#02050cb3;backdrop-filter:blur(12px)}
 .info-panel,.catalog{display:flex;flex-direction:column;padding:clamp(20px,3vw,40px);padding-bottom:0;max-height:88svh}
-.info-panel h2,.catalog h2{font-size:clamp(1.7rem,2.6vw,2.4rem);letter-spacing:-.055em}
+.info-panel h2,.catalog h2{font-size:clamp(1.7rem,2.6vw,2.4rem);letter-spacing:-.031em}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .tabs{display:flex;gap:clamp(14px,2vw,30px);border-bottom:1px solid #ffffff25;margin-top:14px}
 .tabs button{font-size:.94rem;color:var(--muted);border-bottom:2px solid transparent}
@@ -96,7 +96,7 @@ dialog::backdrop{background:#02050cb3;backdrop-filter:blur(12px)}
  .hero{background:#030509}
  .hero-copy{top:max(86px,12.3svh);left:var(--gutter);transform:none;width:calc(100% - 2 * var(--gutter))}
  .role{font-size:.75rem;letter-spacing:.16em}
- .hero-copy h1{font-size:clamp(2.86rem,13.65vw,5.9rem);margin:12px 0 14px;line-height:1.04;letter-spacing:-.069em;white-space:nowrap}
+ .hero-copy h1{font-size:clamp(2.86rem,13.65vw,5.9rem);margin:12px 0 14px;line-height:1.04;letter-spacing:-.031em;white-space:nowrap}
  .hero-copy h1 br{display:none}
  .hero-copy h1 br+*{margin:0}
  .hero-copy p{font-size:1rem;max-width:360px;line-height:1.48;letter-spacing:-.01em}

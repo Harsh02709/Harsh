@@ -1,0 +1,8 @@
+/* One local Latin file covers both the editorial headings and the small HUD. */
+@font-face{
+  font-family:Buenard;
+  src:url('/type/buenard.woff2') format('woff2');
+  font-weight:400 700;
+  font-display:swap;
+}
+:root{--type:Buenard,Georgia,serif;font-family:var(--type)}

@@ -22,7 +22,7 @@
 .shots span{font-size:.82rem;padding:0 9px 0 1px}
 .shots .camera-shot{padding-left:9px}
 .watch{width:min(375px,45vw);bottom:calc(var(--bottom) + 66px);filter:drop-shadow(0 2px 7px #000)}
-.watch .catalogue{display:flex;min-height:40px;font:500 .76rem var(--mono);letter-spacing:.07em;text-transform:uppercase;color:#ffd2b1;gap:8px}
+.watch .catalogue{display:flex;min-height:40px;font:500 .76rem var(--type);letter-spacing:.07em;text-transform:uppercase;color:#ffd2b1;gap:8px}
 .watch .catalogue span{color:#e8f2ff;margin-left:5px}
 .watch h2,.sky-list h2{font-size:clamp(1.55rem,2.3vw,2.3rem);line-height:1.12;letter-spacing:-.045em;text-shadow:0 2px 0 #28384a,0 4px 15px #000}
 .watch p,.sky-list p{font-size:.88rem;line-height:1.5;color:#deedff;margin:6px 0 12px}
@@ -38,7 +38,7 @@ dialog.sky-list{width:min(375px,92vw);border-radius:16px;background:#080e18;max-
 .sky-list>div{padding:15px 22px}
 .log-title{display:flex;align-items:center;justify-content:space-between}
 .sky-list>div>button{font-size:.96rem;display:flex;width:100%;justify-content:flex-start;gap:16px;border-top:1px solid #ffffff1f;min-height:49px}
-.sky-list small{font:400 .73rem var(--mono);color:#b4c5d8}
+.sky-list small{font:400 .73rem var(--type);color:#b4c5d8}
 .sky-list [aria-current=true]{color:#ffb882}
 .sky-list button>svg{margin-left:auto}
 .sky-list>div>button svg{color:#97e5ca}
@@ -80,7 +80,7 @@ dialog.sky-list{width:min(375px,92vw);border-radius:16px;background:#080e18;max-
 }
 .no-traveller .ground-guide{display:none}
 .survey-pad{position:absolute;right:var(--gutter);bottom:calc(var(--bottom) + 73px);display:grid;grid-template-columns:94px 44px;align-items:center;gap:7px 10px;color:#e8eef5;z-index:2}
-.survey-pad>span{white-space:nowrap;display:flex;align-items:center;gap:5px;grid-column:1/-1;font:500 .67rem var(--mono);text-shadow:0 1px 4px #000}
+.survey-pad>span{white-space:nowrap;display:flex;align-items:center;gap:5px;grid-column:1/-1;font:500 .67rem var(--type);text-shadow:0 1px 4px #000}
 .survey-pad>span svg{color:#ffc98e}
 .survey-stick,.elevation button{border:1px solid #e1eeff70;background:#091325b3;touch-action:none;user-select:none;box-shadow:0 4px 12px #0004}
 .survey-stick{height:94px;border-radius:50%;cursor:grab;display:grid;place-items:center;box-shadow:inset 0 0 0 6px #c5eaff14}

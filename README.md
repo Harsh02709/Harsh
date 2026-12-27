@@ -8,7 +8,7 @@ Scroll to unwind the planet’s rings. The threads carry through Work and gather
 
 **Work** jumps to the index. Each piece has its own address. All five pieces open in new tabs. The Steam game appears under both its original name, Intergalacto-1, and its current title, ZERO: The Mystic Town. Use **Expand artwork** on any piece, then Escape or **Close** to return.
 
-The ink eye marks **Emptyness of the Darkness**. Open it to read the premise and expand the cover. The direct link is `?work=book`. [How the films were made](art/films.md).
+Black ink frames the other covers. The red eye marks **Emptyness of the Darkness**. Open it to read the premise and expand the cover. The direct link is `?work=book`. [How the films were made](art/films.md).
 
 In [Night Bloom](src/bloom.js), choose **Open sculpture** and drag horizontally or press the arrow keys. The plus and minus controls adjust the petals. Home restores the initial pose. Without WebGL 2 the original Python film stays available.
 
@@ -52,7 +52,7 @@ The profiler accepts a build directory and optional routes, for example `node to
 
 | Change | Edit |
 | --- | --- |
-| Résumé | Edit [art/resume.py](art/resume.py) or replace [public/Harsh-Khatri.pdf](public/Harsh-Khatri.pdf). |
+| Resume | Edit [art/resume.py](art/resume.py) or replace [public/Harsh-Khatri.pdf](public/Harsh-Khatri.pdf). |
 | Selected work | Add a record to `works` in [src/collection.js](src/collection.js). Give it a unique, permanent `id`, a `cover`, meaningful `alt`, a `title`, `medium`, `kind` and a `text` array. Set `image` to a larger artwork or `film` to a local MP4 basename. The first five appear immediately. Further pieces appear under **More work** and get a `?work=<id>` page automatically. |
 | Contact details, bio, skills and projects | [src/data.js](src/data.js) for the existing contact profile, [src/showcase.js](src/showcase.js) for the current case studies and the About text in [src/Profile.jsx](src/Profile.jsx). The fallback for visitors with JavaScript disabled is in [index.html](index.html). |
 | Flight guide | [src/puppet.js](src/puppet.js) animates the traveller and scarf. [src/lookout.js](src/lookout.js) anchors Moth to the terrain. |

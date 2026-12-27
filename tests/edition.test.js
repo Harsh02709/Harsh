@@ -42,7 +42,7 @@ test('links restore every world, professional view and case study',()=>{
     assert.equal(readRoute(hash,{orbit:true,scene:'classic',id:2}).scene,'classic')
     assert.ok(p.challenge&&p.detail&&p.outcome&&p.flow.length===4)
   })
-  assert.equal(person.resumeLabel,'Résumé')
+  assert.equal(person.resumeLabel,'Resume')
 })
 test('the single line and stacked wordmarks use the same outlines',()=>{
   const a=layout(true),b=layout(false)

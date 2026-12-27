@@ -1,6 +1,6 @@
 /* Title shot */
 :root{--accent:#ff8955;--gutter:clamp(24px,5.35vw,125px)}
-.logo{gap:11px;font-size:1.47rem;font-weight:750;letter-spacing:-.055em}
+.logo{gap:11px;font-size:1.47rem;font-weight:750;letter-spacing:-.031em}
 .logo img{width:42px}
 header{gap:clamp(38px,5vw,84px)}
 header nav{gap:clamp(24px,2.56vw,56px)}
@@ -13,7 +13,7 @@ header .cv{background:#080d1480;border-color:#fff5}
  linear-gradient(180deg,#03060d77,transparent 25%,transparent 69%,#01040aa3 100%)
 }
 .hero-copy{left:7.6%;width:43vw}
-.hero-copy h1{font-size:clamp(5.2rem,min(9.8vw,15.5svh),13rem);letter-spacing:-.075em;line-height:.935;font-weight:700}
+.hero-copy h1{font-size:clamp(5.2rem,min(9.8vw,15.5svh),13rem);letter-spacing:-.031em;line-height:.935;font-weight:700}
 .hero-copy p{font-size:clamp(1.04rem,1.37vw,1.56rem);max-width:min(35vw,470px);text-wrap:pretty;color:#d4dae4}
 .role{font-size:clamp(.72rem,.91vw,.94rem);gap:13px;letter-spacing:.23em;color:#ffd4b5}
 .role:before{content:"";width:7px;height:7px;border-radius:50%;background:#ff945c;box-shadow:0 0 11px #ff874bb0}
@@ -198,7 +198,7 @@ header .cv{background:#080d1480;border-color:#fff5}
 @media(max-width:700px) and (orientation:portrait){
  .stars:after{background:linear-gradient(#01040c88,transparent 30%,transparent 53%,#02040ec7 74%,#020512ad)}
  .pilot{top:58%;width:min(37vw,19svh)}
- .hero-copy h1{letter-spacing:-.064em;word-spacing:.05em}
+ .hero-copy h1{letter-spacing:-.031em;word-spacing:.05em}
 }
 @media(max-width:340px){
  .hero-copy .group button{padding-inline:9px;font-size:.8rem}

@@ -12,7 +12,7 @@
 .chart-view canvas:active{cursor:grabbing}
 .chart-view canvas:focus-visible{outline-offset:-3px}
 .chart-view small,.chart-view>span{position:absolute;left:18px;pointer-events:none;color:#cadbf2;font-size:.8rem;text-shadow:0 1px 3px black}
-.chart-view small{top:22px;text-transform:uppercase;font:500 .72rem var(--mono);letter-spacing:.09em;color:#f7c69e}
+.chart-view small{top:22px;text-transform:uppercase;font:500 .72rem var(--type);letter-spacing:.09em;color:#f7c69e}
 .chart-view>span{bottom:13px}
 .target-ring{position:absolute;pointer-events:none;border:1.5px solid #ffbf87;width:27px;height:27px;box-shadow:0 0 12px #ffb77777,inset 0 0 9px #ffb77744;transform:translate(-50%,-50%);border-radius:50%}
 .chart-lens{position:absolute;right:9px;top:8px;display:flex;gap:1px;background:#0c1324a8;border-radius:12px}
