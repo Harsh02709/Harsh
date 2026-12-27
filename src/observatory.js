@@ -1,8 +1,6 @@
-import {vertex,fragment,iceVertex,iceFragment} from './cassini.js'
+import {vertex,fragment,dustVertex,dustFragment,grainMap} from './afterglow.js'
 import {viewAt} from './orbit-shot.js'
 import {softwareGL,governor} from './quality.js'
-
-const maps={sky:'milky-way.webp',gas:'saturn.webp',storms:'jupiter.webp',ice:'rings.png'}
 
 async function load(name){
   const image=new Image()
@@ -13,7 +11,7 @@ async function load(name){
 }
 
 export async function observatory(canvas,gl){
-  const photos=await Promise.all(Object.values(maps).map(load))
+  const photo=await load('milky-way.webp')
   const soft=softwareGL(gl)
   const adapt=governor(.56,soft?.7:1)
   const maxPixels=soft?624000:2073600
@@ -39,38 +37,45 @@ export async function observatory(canvas,gl){
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
     const loc=name=>gl.getUniformLocation(program,name)
     const orbit=loc('orbit'),lens=loc('lens'),time=loc('time'),viewport=loc('viewport')
+    const clock=loc('clock'),end=loc('end')
     return view=>{
       gl.useProgram(program)
       gl.uniform4fv(orbit,view.orbit)
       gl.uniform3fv(lens,view.lens)
       gl.uniform1f(time,view.time)
+      gl.uniform1f(clock,view.clock)
+      gl.uniform1f(end,view.end)
       gl.uniform2f(viewport,canvas.width,canvas.height)
     }
   }
-  let trace,shards
+  let trace,particles
   try{
-    const surface=compile(vertex,fragment),dust=compile(iceVertex,iceFragment)
+    const surface=compile(vertex,fragment),dust=compile(dustVertex,dustFragment)
     gl.useProgram(surface)
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true)
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE)
-    Object.keys(maps).forEach((name,unit)=>{
+    for(const [unit,name] of ['sky','grain'].entries()){
       const texture=gl.createTexture()
       textures.push(texture)
       gl.activeTexture(gl.TEXTURE0+unit)
       gl.bindTexture(gl.TEXTURE_2D,texture)
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,photos[unit])
+      if(name==='sky')gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,photo)
+      else{
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false)
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,grainMap())
+      }
       gl.generateMipmap(gl.TEXTURE_2D)
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
       gl.uniform1i(gl.getUniformLocation(surface,name),unit)
-    })
+    }
     trace=bind(surface)
-    shards=bind(dust)
-    if(gl.getError()!==gl.NO_ERROR)throw Error('Could not prepare the ring maps')
+    particles=bind(dust)
+    if(gl.getError()!==gl.NO_ERROR)throw Error('Could not prepare the star field')
   }catch(error){dispose();throw error}
 
   let last=0,quality=soft?.7:1
-  function draw(time,width,height,x,y,now,moving){
-    const view=viewAt(time,width/height,x,y)
+  function draw(time,width,height,x,y,now,moving,clock){
+    const view=viewAt(time,width/height,x,y,clock)
     if(moving&&last&&now-last<140)quality=adapt(now-last)
     last=moving?now:0
     const dpr=Math.min(devicePixelRatio,2,Math.sqrt(maxPixels/(width*height)))*(moving?quality:1)
@@ -81,11 +86,11 @@ export async function observatory(canvas,gl){
     }
     trace(view)
     gl.drawArrays(gl.TRIANGLES,0,3)
-    if(view.orbit[0]<3.6){
-      shards(view)
+    if(view.time>.85&&view.end<1){
+      particles(view)
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.ONE,gl.ONE)
-      gl.drawArrays(gl.POINTS,0,soft?18000:56000)
+      gl.drawArrays(gl.POINTS,0,soft?56000:96000)
       gl.disable(gl.BLEND)
     }
     if(gl.isContextLost())throw Error('Graphics context lost')

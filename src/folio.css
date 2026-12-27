@@ -46,7 +46,7 @@ header nav{gap:clamp(26px,3.5vw,90px)}
 .cv svg,.launch svg{color:var(--amber)}
 header a{position:relative}
 header nav a:after{content:'';position:absolute;bottom:.24em;left:0;right:0;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .3s}
-#start{height:190svh;min-height:790px}
+#start{height:158svh;min-height:790px}
 .opening{position:sticky;touch-action:pan-y pinch-zoom;top:0;display:flex;align-items:center;height:100svh;min-height:500px;padding:0 var(--edge);isolation:isolate;overflow:clip}
 .opening:before{position:absolute;content:'';inset:0;z-index:-1;background:linear-gradient(90deg,#01040a97,transparent 54%),linear-gradient(0deg,#03040993,transparent 21%)}
 .title{position:relative;transform-origin:15% 56%;padding-top:2vh}
@@ -67,7 +67,7 @@ h1 svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(
 .pace svg{height:26px;width:26px;stroke-width:1.8;stroke:var(--amber)}
 .pace[aria-pressed=true] svg{stroke:currentColor;opacity:.56}
 
-/* The menu is the first stop after crossing the near side of the rings. */
+/* The work index sits beside the galaxy. */
 #work{display:grid;align-items:center;min-height:94svh;position:relative;padding:10svh var(--edge) 12svh}
 .index{justify-self:end;width:min(53vw,870px)}
 .index h2{font-size:clamp(4.3rem,7.8vw,10.5rem);margin-bottom:.4em}
@@ -238,7 +238,7 @@ figure .motion{position:absolute;right:1.2em;bottom:1.2em;background:#040916ad;z
 .rest .opening{position:relative}
 .rest .universe:after{background:linear-gradient(transparent 62%,#05060987)}
 .rest #work,.rest .spread,.rest .screen{background:#050609d9}
-.rest #write,.postcard #write{background:linear-gradient(transparent 30%,#050609ed 72%),#050609 url('/folio/rings-far.webp') center 40%/cover}
+.rest #write,.postcard #write{background:linear-gradient(transparent 30%,#050609ed 72%),#050609 url('/folio/after-eclipse.webp') center 40%/cover}
 .rest .blue-guide{position:absolute;inset:16svh auto auto 43vw;opacity:1;transform:scale(.73) rotate(-19deg)!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #work .work-link{grid-template-columns:auto minmax(0,1fr) auto auto;gap:clamp(.7rem,1.6vw,2.4rem)}
@@ -249,7 +249,10 @@ figure .motion{position:absolute;right:1.2em;bottom:1.2em;background:#040916ad;z
 .more-work summary:after{content:'+'}
 .more-work[open] summary:after{content:'−'}
 .flythrough{height:185svh;pointer-events:auto}
-.rest .flythrough{display:none}
+.opening:before{mask-image:linear-gradient(transparent,#000 25% 72%,transparent)}
+.unfolded .blue-guide.flying{opacity:0}
+.flythrough{touch-action:pan-y pinch-zoom}
+:is(.rest,.postcard) .flythrough{height:min(100svh,116vw);background:#050609 url('/folio/after-wings.webp') center / auto min(100svh,90vw) no-repeat}
 @media(max-width:720px){
  #work .work-link{gap:.62rem;font-size:clamp(1.05rem,4.75vw,1.65rem)}
  .work-link>img{width:15.5vw}

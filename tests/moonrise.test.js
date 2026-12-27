@@ -70,29 +70,30 @@ test('Section centres line up with camera marks, including direct links and reve
   assert.equal(sectionTime(offsets,offsets[1]/2),1.5)
 })
 
-test('Saturn stays outside the lens through both ring crossings on phones and desktops',()=>{
+test('A continuous lens, galaxy, open butterfly and eclipse at each aspect ratio',()=>{
   for(const [w,h] of [[320,568],[360,810],[390,844],[430,932],[768,1024],[844,390],[1366,768],[1920,1080],[2560,1080]]){
-    let crossings=0,last=viewAt(0,w/h)
+    let last=viewAt(0,w/h)
+    assert(last.lens[2]*h<w/2)
     for(let i=1;i<=2000;i++){
-      const {orbit,lens}=viewAt(i/200,w/h)
-      assert([...orbit,...lens].every(Number.isFinite))
-      assert(orbit[0]>1.65&&lens[0]>.35)
-      assert(orbit.every((v,j)=>Math.abs(v-last.orbit[j])<.017))
-      if(orbit[1]*last.orbit[1]<0){
-        assert(orbit[0]>1.155&&orbit[0]<2.31)
-        crossings++
+      const state=viewAt(i/200,w/h)
+      assert(state.lens[2]>0)
+      for(const key of ['lens','orbit']){
+        assert(state[key].every((v,j)=>Math.abs(v-last[key][j])<.025))
       }
-      last={orbit,lens}
+      assert(state.end>=last.end&&state.end<=1)
+      last=state
     }
-    assert.equal(crossings,2)
+    for(const t of [0,3,9,10])assert.equal(viewAt(t,w/h).orbit[3],0)
+    assert.equal(viewAt(6,w/h).orbit[3],1)
+    assert.equal(last.end,1)
     assert.deepEqual(viewAt(-1,w/h),viewAt(0,w/h))
     assert.deepEqual(viewAt(19,w/h),viewAt(10,w/h))
   }
 })
 
 test('Every first frame remains usable without GPU support',()=>{
-  for(const name of ['tall','square','wide','far']){
-    const image=readFileSync('public/folio/rings-'+name+'.webp')
+  for(const name of ['tall','square','wide','wings','eclipse']){
+    const image=readFileSync('public/folio/after-'+name+'.webp')
     assert.equal(image.toString('ascii',8,12),'WEBP')
     assert(image.length<225000)
   }

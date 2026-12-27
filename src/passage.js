@@ -20,7 +20,7 @@ export function journey(root){
   let paused=motion.matches||!!connection?.saveData
   let width,height,limit,offsets,centres,frame=0,previous=0,guideTime=0,guideFrame=0
   let position=-1,time=0,tilt=0,aim=[0,0],x=0,y=0,touch
-  let scene,attempted=false,failed=false,dirty=true,lastRender=0,settled=false
+  let scene,attempted=false,failed=false,dirty=true,sceneTime=0,lastRender=0,settled=false
 
   function request(){
     if(!frame&&!document.hidden&&!paused)frame=requestAnimationFrame(update)
@@ -42,7 +42,7 @@ export function journey(root){
   function fallback(){
     failed=true
     root.classList.add('postcard')
-    root.classList.remove('live')
+    root.classList.remove('live','unfolded')
     scene?.dispose()
     scene=null
     dirty=true
@@ -68,11 +68,14 @@ export function journey(root){
     }catch{fallback()}
   }
   function camera(at,now,moving){
-    const shade=ease((at-1.99)/1.22)*(.48+.31*ease((at-3.18)/1.18))*(1.-ease((at-9)/.91))
+    const read=ease((at-1.62)/.86)*(1-ease((at-3.64)/1.33))+ease((at-7.16)/1.14)*(1-ease((at-9)/.78))
+    const shade=scene?read*(width<height?.56:.21):ease(at/2.1)*.84
     sky.style.setProperty('--shade',shade.toFixed(3))
     if(scene){
       try{
-        scene.draw(at,width,height,x,y,now,moving)
+        sceneTime+=Math.min(.15,Math.max(0,now-lastRender)/1000)
+        scene.draw(at,width,height,x,y,now,moving,sceneTime)
+        root.classList.toggle('unfolded',at>4.46&&at<7.71)
         root.classList.add('live')
       }catch{fallback()}
     }else{
@@ -116,10 +119,15 @@ export function journey(root){
         settled=!moving
         dirty=false
       }
+    }else if(scene&&time>1.75&&time<9.45&&now-lastRender>=(scene.soft?133:40)){
+      // Only keep the particle sculpture moving between scrolls. The
+      // heavier lens and closing eclipse rest until the visitor moves.
+      camera(time,now,false)
+      lastRender=now
     }
     position=scroll
     guideTime+=dt
-    if(now-guideFrame>=(scene?.soft?48:30)||!guideFrame){
+    if(!root.classList.contains('unfolded')&&(now-guideFrame>=(scene?.soft?48:30)||!guideFrame)){
       guide.draw(guideTime,width,height,tilt,touch)
       guideFrame=now
     }
@@ -134,7 +142,7 @@ export function journey(root){
     if(paused){
       release()
       for(const el of [title,rail,...rows,index,sky])el.removeAttribute('style')
-      root.classList.remove('live')
+      root.classList.remove('live','unfolded')
     }
     position=-1
     previous=0
@@ -172,7 +180,7 @@ export function journey(root){
   connection?.addEventListener?.('change',preferences)
   addEventListener('scroll',scroll,{passive:true})
   addEventListener('pointerdown',e=>{
-    if(!paused&&e.isPrimary&&e.button===0&&e.target.closest('.opening,#work,.flythrough,#write')&&!e.target.closest('button,a')){
+    if(!paused&&e.isPrimary&&e.button===0&&e.target.closest('.opening,#work,.flythrough,#profile,#write')&&!e.target.closest('button,a')){
       touch={startX:e.clientX,startY:e.clientY,x:e.clientX,y:e.clientY}
     }
   },{passive:true})
