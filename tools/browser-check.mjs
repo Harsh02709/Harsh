@@ -41,7 +41,7 @@ async function run(url,fallback){
     assert.equal((await pdf.body()).subarray(0,4).toString(),'%PDF')
     assert.equal(await desktop.locator('video[src]').count(),0)
     assert.equal(await desktop.locator('#start video,.deck,.advance,.track').count(),0)
-    assert.equal(await desktop.locator('.universe img').getAttribute('src'),'./folio/after-wide.webp')
+    assert.equal(await desktop.locator('.universe img').getAttribute('src'),'./folio/thread-wide.webp')
     assert.equal(await desktop.locator('main video,main article').count(),0)
     assert.equal(await desktop.locator('#work .work-link[target="_blank"][rel="noopener"]').count(),5)
     assert.equal(await desktop.locator('#work + .flythrough + #profile').count(),1)

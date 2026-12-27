@@ -7,7 +7,7 @@ const mix=(a,b,t)=>a+(b-a)*t
 const approach=(a,b,speed,dt)=>Math.abs(b-a)<.0003?b:mix(a,b,1-Math.exp(-speed*dt))
 
 // Native document scroll remains the authority for history, selection, focus
-// and momentum. Only the virtual camera and the photographic plates ease.
+// and momentum. Only the virtual camera eases toward the scroll position.
 export function journey(root){
   const q=s=>root.querySelector(s)
   const sky=q('.universe'),canvas=q('.universe canvas'),header=q('header')
@@ -120,9 +120,9 @@ export function journey(root){
         settled=!moving
         dirty=false
       }
-    }else if(scene&&time>1.75&&time<9.45&&now-lastRender>=(scene.soft?133:40)){
-      // Only keep the particle sculpture moving between scrolls. The
-      // heavier lens and closing eclipse rest until the visitor moves.
+    }else if(scene&&now-lastRender>=(scene.soft?133:(time<.2||time>9.94?52:40))){
+      // The outer sculptures breathe at a lower cadence while idle.
+      // A scroll or pointer gesture immediately returns to frame updates.
       camera(time,now,false)
       lastRender=now
     }

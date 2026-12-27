@@ -57,9 +57,9 @@ function render(){
     <a class="skip" href="#work">Skip to work</a>
     <div class="universe" aria-hidden="true">
       <picture>
-        <source media="(max-aspect-ratio: 2/3)" srcset="./folio/after-tall.webp">
-        <source media="(max-aspect-ratio: 6/5)" srcset="./folio/after-square.webp">
-        <img fetchpriority="high" src="./folio/after-wide.webp" alt="">
+        <source media="(max-aspect-ratio: 2/3)" srcset="./folio/thread-tall.webp">
+        <source media="(max-aspect-ratio: 6/5)" srcset="./folio/thread-square.webp">
+        <img fetchpriority="high" src="./folio/thread-wide.webp" alt="">
       </picture>
       <canvas></canvas>
     </div>

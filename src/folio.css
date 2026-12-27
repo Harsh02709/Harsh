@@ -198,8 +198,10 @@ h1 svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(
 .rest #start{height:auto;min-height:0}
 .rest .opening{position:relative}
 .rest .blue-guide{position:absolute;inset:16svh auto auto 43vw;opacity:1;transform:scale(.73) rotate(-19deg)!important}
-:is(.rest,.postcard) .flythrough{height:min(100svh,116vw);background:var(--night) url('/folio/after-wings.webp') center / auto min(90svh,76vw) no-repeat}
+:is(.rest,.postcard) .flythrough{height:min(100svh,116vw);background:var(--night);position:relative}
+:is(.rest,.postcard) :is(.flythrough,#write):before{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;background:url('/folio/after-wings.webp') center / auto 100% no-repeat;mask-image:radial-gradient(ellipse min(72svh,67vw) 49%,#000 47%,transparent);height:min(91svh,82vw);margin:auto}
 :is(.rest,.postcard) #work{background:linear-gradient(transparent,var(--night) 12% 100%)}
 :is(.rest,.postcard) #profile{background:var(--night)}
-:is(.rest,.postcard) #write{background:linear-gradient(var(--night),transparent 24% 52%,#050609e8 80%),var(--night) url('/folio/after-eclipse.webp') center center / cover}
+:is(.rest,.postcard) #write{background:var(--night)}
+:is(.rest,.postcard) #write:before{background-image:url('/folio/thread-bloom.webp');height:min(95svh,106vw);inset:auto 0 0;top:52%;bottom:auto;transform:translateY(-54%);z-index:-1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

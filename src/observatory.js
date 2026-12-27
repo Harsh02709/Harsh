@@ -37,14 +37,16 @@ export async function observatory(canvas,gl){
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
     const loc=name=>gl.getUniformLocation(program,name)
     const orbit=loc('orbit'),lens=loc('lens'),time=loc('time'),viewport=loc('viewport')
-    const clock=loc('clock'),end=loc('end')
+    const clock=loc('clock'),shell=loc('shell'),end=loc('end'),flower=loc('flower')
     return view=>{
       gl.useProgram(program)
       gl.uniform4fv(orbit,view.orbit)
       gl.uniform3fv(lens,view.lens)
       gl.uniform1f(time,view.time)
       gl.uniform1f(clock,view.clock)
+      gl.uniform1f(shell,view.shell)
       gl.uniform1f(end,view.end)
+      gl.uniform3fv(flower,view.flower)
       gl.uniform2f(viewport,canvas.width,canvas.height)
     }
   }
@@ -86,13 +88,11 @@ export async function observatory(canvas,gl){
     }
     trace(view)
     gl.drawArrays(gl.TRIANGLES,0,3)
-    if(view.time>.85&&view.end<1){
-      particles(view)
-      gl.enable(gl.BLEND)
-      gl.blendFunc(gl.ONE,gl.ONE)
-      gl.drawArrays(gl.POINTS,0,soft?56000:96000)
-      gl.disable(gl.BLEND)
-    }
+    particles(view)
+    gl.enable(gl.BLEND)
+    gl.blendFunc(gl.ONE,gl.ONE)
+    gl.drawArrays(gl.POINTS,0,soft?56000:96000)
+    gl.disable(gl.BLEND)
     if(gl.isContextLost())throw Error('Graphics context lost')
   }
   return {draw,dispose,soft}

@@ -70,21 +70,26 @@ test('Section centres line up with camera marks, including direct links and reve
   assert.equal(sectionTime(offsets,offsets[1]/2),1.5)
 })
 
-test('A continuous lens, galaxy, open butterfly and eclipse at each aspect ratio',()=>{
+test('A continuous shell, galaxy, butterfly and flower at each aspect ratio',()=>{
   for(const [w,h] of [[320,568],[360,810],[390,844],[430,932],[768,1024],[844,390],[1366,768],[1920,1080],[2560,1080]]){
     let last=viewAt(0,w/h)
     assert(last.lens[2]*h<w/2)
     for(let i=1;i<=2000;i++){
       const state=viewAt(i/200,w/h)
       assert(state.lens[2]>0)
-      for(const key of ['lens','orbit']){
+      for(const key of ['lens','orbit','flower']){
         assert(state[key].every((v,j)=>Math.abs(v-last[key][j])<.025))
       }
+      assert(state.shell<=last.shell&&state.shell>=0)
+      assert(state.flower[2]>0)
       assert(state.end>=last.end&&state.end<=1)
       last=state
     }
     for(const t of [0,3,9,10])assert.equal(viewAt(t,w/h).orbit[3],0)
     assert.equal(viewAt(6,w/h).orbit[3],1)
+    assert.equal(viewAt(0,w/h).shell,1)
+    assert.equal(viewAt(3,w/h).shell,0)
+    assert.equal(viewAt(6,w/h).end,0)
     assert.equal(last.end,1)
     assert.deepEqual(viewAt(-1,w/h),viewAt(0,w/h))
     assert.deepEqual(viewAt(19,w/h),viewAt(10,w/h))
@@ -92,8 +97,8 @@ test('A continuous lens, galaxy, open butterfly and eclipse at each aspect ratio
 })
 
 test('Every first frame remains usable without GPU support',()=>{
-  for(const name of ['tall','square','wide','wings','eclipse']){
-    const image=readFileSync('public/folio/after-'+name+'.webp')
+  for(const name of ['thread-tall','thread-square','thread-wide','after-wings','thread-bloom']){
+    const image=readFileSync('public/folio/'+name+'.webp')
     assert.equal(image.toString('ascii',8,12),'WEBP')
     assert(image.length<225000)
   }
