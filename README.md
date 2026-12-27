@@ -8,7 +8,9 @@ Scroll to unwind the planet’s rings. The threads carry through Work and gather
 
 **Work** jumps to the index. Each piece opens in a new tab with its own address. Expand the artwork in place, close it with Escape or **Close**, then use **Previous**, **Next** or **All work**. The films are silent and load only on individual pages. [How the films were made](art/films.md).
 
-The Steam game appears under both its original name, Intergalacto-1, and its current title, ZERO: The Mystic Town. The novel section contains the premise of Emptyness of the Darkness. In [Night Bloom](src/bloom.js), choose **Open sculpture** and drag horizontally or press the arrow keys. The plus and minus controls adjust the petals. Home restores the initial pose. Without WebGL 2 the original Python film stays available.
+The Steam game appears under both its original name, Intergalacto-1, and its current title, ZERO: The Mystic Town. Open **Emptyness of the Darkness** (`?work=book`) for a short particle prologue. **Skip intro** or Escape takes you to the artwork and premise immediately. **Replay prologue** plays it again. Reduced motion and data saving make playback opt-in. Without WebGL 2, the novel opens directly.
+
+In [Night Bloom](src/bloom.js), choose **Open sculpture** and drag horizontally or press the arrow keys. The plus and minus controls adjust the petals. Home restores the initial pose. Without WebGL 2 the original Python film stays available.
 
 Choose **Text portfolio** (`?play#classic`) for education, competencies and project links. **More Projects** (`?play#lab`) opens the terrain, Moth and globe studies. On a phone, tap a row for details, use the arrows to switch projects and choose **All projects** to return to the list.
 

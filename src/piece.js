@@ -1,3 +1,4 @@
+import {prologue} from './prologue.js'
 import './piece.css'
 import {works,workURL} from './collection.js'
 import {screening} from './screening.js'
@@ -60,6 +61,7 @@ export function displayPiece(root,piece){
   const get=s=>root.querySelector(s)
   const holder=get('.holder'),plate=get('.plate'),modal=get('dialog'),expand=get('.enlarge')
   if(piece.film)screening(root)
+  if(piece.id==='book')prologue(root)
   expand.onclick=()=>{
     expand.hidden=true
     modal.prepend(plate)
