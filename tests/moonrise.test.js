@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {seeds} from '../src/bloom.js'
-import {passage,shoreline} from '../src/shore.js'
+import {sectionTime,stops,viewAt} from '../src/orbit-shot.js'
 import {flightPath} from '../src/guide.js'
 import {luna} from '../src/luna.js'
 
@@ -43,35 +43,58 @@ test('both Moonrise cuts have posters and progressive MP4 metadata',()=>{
   }
 })
 
-test('The Moonrise camera stays above the lake and the butterfly reaches Contact on both layouts',()=>{
-  for(const [width,height] of [[320,568],[390,844],[768,1024],[1366,768],[1920,1080]]){
-    const portrait=width<height,aspect=width/height
-    let z=0
-    for(let i=0;i<=1000;i++){
-      const p=i/1000
-      const view=passage(p,aspect,portrait)
-      assert(view.eye[1]>0&&view.eye[2]<=z)
-      z=view.eye[2]
-      assert(view.horizon>0&&view.horizon<1&&view.disc[2]>0)
-      const g=flightPath(p,portrait,19*p)
-      assert(g.x>.06&&g.x<.94&&g.y>.12&&g.y<.68&&g.scale>.5)
+test('The butterfly ranges from the top to the bottom even if the visitor never scrolls',()=>{
+  for(const portrait of [false,true]){
+    let last=flightPath(0,portrait),left=1,right=0,low=0
+    assert(last.y<.115)
+    for(let i=1;i<60*82;i++){
+      const g=flightPath(i/60,portrait)
+      assert(g.x>.065&&g.x<.94&&g.y>.05&&g.y<.94&&g.scale>.5)
+      assert(Math.hypot(g.x-last.x,g.y-last.y)<.014)
+      left=Math.min(left,g.x)
+      right=Math.max(right,g.x)
+      low=Math.max(low,g.y)
+      last=g
     }
-    assert.equal(z,-98)
-    assert.deepEqual(passage(-1,aspect,portrait),passage(0,aspect,portrait))
-    assert.deepEqual(passage(2,aspect,portrait),passage(1,aspect,portrait))
-    assert(flightPath(1,portrait,0).y<.5)
+    assert(left<.13&&right>.85&&low>.86)
   }
 })
 
-test('Both mountain detail levels have finite vertices, shorelines and valid triangle indices',()=>{
-  for(const n of [144,232]){
-    const {points,index}=shoreline(n)
-    assert.equal(index.length,n*n*6)
-    assert.equal(points.length,3*(n+1)**2)
-    assert(index.every(i=>i<points.length/3))
-    assert(points.every(Number.isFinite))
-    assert(points.some((x,i)=>i%3===1&&x>0))
-    assert(points.some((x,i)=>i%3===1&&x<0))
+test('Section centres line up with camera marks, including direct links and reverse scroll',()=>{
+  const offsets=stops.map((_,i)=>i*725+(i?600:0))
+  for(const i of [0,1,5,7,4,1,0,8]){
+    assert.equal(sectionTime(offsets,offsets[i]),i===0?0:i+2)
+  }
+  assert.equal(sectionTime(offsets,-50),0)
+  assert.equal(sectionTime(offsets,offsets.at(-1)+128),10)
+  assert.equal(sectionTime(offsets,offsets[1]/2),1.5)
+})
+
+test('Saturn stays outside the lens through both ring crossings on phones and desktops',()=>{
+  for(const [w,h] of [[320,568],[360,810],[390,844],[430,932],[768,1024],[844,390],[1366,768],[1920,1080],[2560,1080]]){
+    let crossings=0,last=viewAt(0,w/h)
+    for(let i=1;i<=2000;i++){
+      const {orbit,lens}=viewAt(i/200,w/h)
+      assert([...orbit,...lens].every(Number.isFinite))
+      assert(orbit[0]>1.65&&lens[0]>.35)
+      assert(orbit.every((v,j)=>Math.abs(v-last.orbit[j])<.017))
+      if(orbit[1]*last.orbit[1]<0){
+        assert(orbit[0]>1.155&&orbit[0]<2.31)
+        crossings++
+      }
+      last={orbit,lens}
+    }
+    assert.equal(crossings,2)
+    assert.deepEqual(viewAt(-1,w/h),viewAt(0,w/h))
+    assert.deepEqual(viewAt(19,w/h),viewAt(10,w/h))
+  }
+})
+
+test('Every first frame remains usable without GPU support',()=>{
+  for(const name of ['tall','square','wide','far']){
+    const image=readFileSync('public/folio/rings-'+name+'.webp')
+    assert.equal(image.toString('ascii',8,12),'WEBP')
+    assert(image.length<225000)
   }
 })
 

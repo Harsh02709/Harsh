@@ -71,8 +71,8 @@ export function screening(root){
     }catch{unavailable()}
     finally{opening=false}
   }
-  pref.onchange=()=>{paused=pref.matches||save;sync()}
   document.addEventListener('visibilitychange',sync)
   addEventListener('pageshow',sync)
   sync()
+  return {pause(value){paused=value;sync()}}
 }

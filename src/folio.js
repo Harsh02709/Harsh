@@ -1,5 +1,6 @@
 import './press.js'
-import {followShore} from './passage.js'
+import {layout} from './letters.js'
+import {journey} from './passage.js'
 import {atlasURL} from './atlas.js'
 import {person,projects} from './showcase.js'
 import {screening} from './screening.js'
@@ -23,108 +24,143 @@ if(explore()){
   addEventListener('hashchange',()=>{if(explore())location.reload()})
 }
 
+// Use the two lines of Harsh's original outline drawing as an accessible
+// logotype. Each row has its own depth as it clears the camera.
+function signature(){
+  const {items,width,height}=layout(false)
+  const rows=[0,1].map(line=>{
+    const ink=items.filter(g=>Number(g.y>100)===line).map(g=>
+      `<path transform="translate(${g.x} ${g.y})" d="${g.path} ${g.hole||''}" fill-rule="evenodd"${g.accent?' fill="#ffa46d"':''}/>`
+    ).join('')
+    return `<g class="line${line}">${ink}</g>`
+  })
+  return `<svg aria-hidden="true" viewBox="-2 -4 ${width+5} ${height+8}" fill="currentColor">${rows.join('')}</svg>`
+}
+
 function render(){
   const [game,orbit,orvyn]=projects
   const source=orbit.link.replace('/tree/','/blob/')
   const icon=d=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${d}"/></svg>`
-  const arrow=icon('M4 20 20 4M6 4h14v14')
-  const next=icon('M2 12h20M14 4l8 8-8 8')
-  const star='<svg aria-hidden="true" class="star" viewBox="0 0 36 48"><path fill="currentColor" stroke="none" d="M18 0C16 20 15 21 0 24Q16 25 18 48Q20 25 36 24C21 22 20 20 18 0Z"/></svg>'
-  const outside=(url,label)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label} ${arrow}</a>`
+  const down=icon('M12 2v14m-6-6 6 6 6-6M3 16v5h18v-5')
+  const tiles=icon('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z')
+  const outside=(url,label)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`
   const film=(name,label)=>`<video muted loop playsinline preload="none" aria-label="${label}" poster="./folio/${name}.webp" data-film="${name}"></video>`
   const toggle='<button class="motion" type="button" aria-label="Pause films"><span></span></button>'
-  const chapter=(n,label)=>`<div class="chapter"><small>0${n}</small>${star}<small>${label}</small></div>`
-  const launch=`<a href="?play#launch/2" class="launch"><svg aria-hidden="true" viewBox="0 0 42 32"><circle cx="21" cy="16" r="13"/><ellipse cx="21" cy="16" rx="21" ry="4" transform="rotate(-29 21 16)"/></svg>Play Orbit</a>`
+  const launch=`<a href="?play#launch/2" class="launch"><svg aria-hidden="true" viewBox="0 0 42 32"><circle cx="21" cy="16" r="12.8"/><ellipse cx="21" cy="16" rx="21" ry="4" transform="rotate(-29 21 16)"/></svg>Play Orbit</a>`
+  const work=[
+    ['town','The Mystic Town','Game','town'],
+    ['orbit','Orbit','WebGL','eclipse'],
+    ['orvyn','Orvyn','Backend',null],
+    ['book','Empty Inside','Novel','wanderer-small'],
+    ['bloom','Night Bloom','Sculpture','bloom']
+  ]
+  const stream=`<svg viewBox="0 0 540 320" aria-hidden="true" fill="none">
+    <defs><linearGradient id="thread"><stop stop-color="#557b95"/><stop offset=".35" stop-color="#96d8ff"/><stop offset=".78" stop-color="#ffe0ae"/><stop offset="1" stop-color="#ff8e49"/></linearGradient></defs>
+    ${Array.from({length:100},(_,i)=>{
+      const y=28+i*2.66
+      return `<path pathLength="1" d="M4 ${y}C200 ${y+Math.sin(i/16)*63} 241 ${152+168*Math.cos(i*.065)} 529 160"/>`
+    }).join('')}
+    <circle cx="529" cy="160" r="6" fill="#ffab63" />
+  </svg>`
   root.innerHTML=`
     <a class="skip" href="#work">Skip to work</a>
-    <div class="lake-view" aria-hidden="true"><canvas></canvas></div>
+    <div class="universe" aria-hidden="true">
+      <picture>
+        <source media="(max-aspect-ratio: 2/3)" srcset="./folio/rings-tall.webp">
+        <source media="(max-aspect-ratio: 6/5)" srcset="./folio/rings-square.webp">
+        <img fetchpriority="high" src="./folio/rings-wide.webp" alt="">
+      </picture>
+      <canvas></canvas>
+    </div>
     <div class="blue-guide" aria-hidden="true"><canvas></canvas></div>
     <header>
-      <a href="#start" aria-label="Harsh Khatri home"><img width="56" height="48" alt="" src="./signet.svg"></a>
-      <nav aria-label="Portfolio"><a href="#work">Work</a><a href="#profile">About</a><a href="#write">Contact</a><a class="cv" href="${person.resume}" download>Résumé ${icon('M12 2v14m-6-6 6 6 6-6M3 16v5h18v-5')}</a></nav>
+      <a class="signet" href="#start" aria-label="Harsh Khatri home"><img width="56" height="48" alt="" src="./signet.svg"></a>
+      <nav aria-label="Portfolio">
+        <a href="#work">Work</a><a href="#profile">About</a><a href="#write">Contact</a>
+        <a class="cv" href="${person.resume}" download>Résumé ${down}</a>
+      </nav>
     </header>
     <main>
       <section id="start">
-        <picture class="moonrise">
-          <source media="(orientation:portrait)" srcset="./folio/lake.webp">
-          <img fetchpriority="high" src="./folio/moonrise.webp" alt="A blue butterfly crosses the moon above a mountain lake.">
-        </picture>
-        <div class="title">
-          <p class="roles">Game developer ${star} Artist ${star} Writer</p>
-          <h1>Harsh <i>Khatri</i></h1>
-          <div class="actions"><a class="key" href="?play#projects">View projects ${next}</a>${launch}</div>
+        <div class="opening">
+          <div class="title">
+            <p class="roles">Game developer <span>/</span> Artist <span>/</span> Writer</p>
+            <h1><span class="sr">Harsh Khatri</span>${signature()}</h1>
+            <div class="actions"><a class="key" href="?play#projects">${tiles} View projects</a>${launch}</div>
+          </div>
+          <div class="rail">
+            <a href="#work" class="descend"><i></i>Scroll to explore</a>
+            <button class="pace" aria-label="Pause motion"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M2 17Q13 2 25 11M4 22Q16 6 30 16M10 24Q20 15 29 21"/></svg><span>Motion on</span></button>
+          </div>
         </div>
       </section>
       <nav aria-label="Selected work" id="work">
-        <small>Selected work</small>
-        ${['The Mystic Town','Orbit','Orvyn','Empty Inside','Night Bloom'].map((title,i)=>`<a href="#${['town','orbit','orvyn','book','bloom'][i]}"><small>0${i+1}</small>${title}</a>`).join('')}
+        <div class="index">
+          <h2>Selected work</h2>
+          ${work.map(([anchor,title,kind,photo])=>`<a href="#${anchor}">
+            <span class="mini">${photo?`<img alt="" loading="lazy" src="./folio/${photo}.webp">`:'<span class="thread-mini"></span>'}</span>
+            <span>${title}</span><small>${kind}</small></a>`).join('')}
+        </div>
       </nav>
-      <article id="town" class="spread">
-        ${chapter(1,'Independent release · Unreal Engine')}
-        <h2>ZERO <i>The Mystic Town</i></h2>
+      <article id="town" class="screen">
         <figure>${film('town','A locked door and an underground passage from my Steam trailer.')}${toggle}</figure>
-        <div class="caption">
+        <div class="essay">
+          <small>Independent release / Unreal Engine</small>
+          <h2>ZERO<span class="subtitle">The Mystic Town</span></h2>
           <p>How long would you spend looking for a key if you couldn’t see what was chasing you? I built the town, programmed the game and released it on Steam as Intergalacto-1 on 16 July 2024.</p>
-          <div class="links">${outside(game.link,'View on Steam')}<a href="?play#projects/game">Game design ${arrow}</a></div>
+          <div class="links">${outside(game.link,'View on Steam')}<a href="?play#projects/game">Game design</a></div>
         </div>
       </article>
-      <article id="orbit" class="scene">
+      <article id="orbit" class="screen">
         <figure>${film('eclipse','A traveller watches a solar eclipse above a sea of clouds.')}${toggle}</figure>
-        <div class="copyblock">${chapter(2,'C++ · WebAssembly · Three.js')}
+        <div class="essay">
+          <small>C++ / WebAssembly / Three.js</small>
           <h2>Orbit</h2>
           <p>Follow Moth from Earth to Saturn’s rings, or set out for one of 256 fictional worlds. My renderer grows each landscape from a seed and keeps only nearby worlds in detail.</p>
-          <div class="links">${launch}<a href="?play#rings/5">Fly the rings ${arrow}</a><a href="?play#map">Star map ${arrow}</a>
-          <a href="?play#projects/orbit">Inside the renderer ${arrow}</a>${outside(orbit.link,'Source')}</div>
+          <div class="links">${launch}<a href="?play#rings/5">Fly the rings</a><a href="?play#map">Star map</a>
+          <a href="?play#projects/orbit">Inside the renderer</a>${outside(orbit.link,'Source')}</div>
         </div>
       </article>
       <article id="orvyn" class="spread">
-        <div class="copyblock">${chapter(3,'Backend study · Node.js · SQLite')}
+        <div class="essay"><small>Backend study / Node.js / SQLite</small>
           <h2>Orvyn</h2>
           <p>A document opens. The server records the event, but the reply gets lost. Should a retry count as a second read?</p>
           <p>I keyed each event by document, recipient copy and request. The storage study runs locally. The separate React demo simulates events.</p>
-          <div class="links"><a href="?play#projects/orvyn">Case study ${arrow}</a>${outside(orvyn.evidence,'Storage code')}${outside(source+'/tests/journal.test.js','Tests')}</div>
+          <div class="links"><a href="?play#projects/orvyn">Case study</a>${outside(orvyn.evidence,'Storage code')}${outside(source+'/tests/journal.test.js','Tests')}</div>
         </div>
-        <figure class="result">
-          <svg aria-hidden="true" viewBox="0 0 420 220">
-           <defs><linearGradient id="thread"><stop stop-color="#60869c"/><stop offset=".7" stop-color="#b89165"/><stop offset="1" stop-color="#ffbd73"/></linearGradient></defs>
-           ${Array.from({length:100},(_,i)=>{
-             const y=11+i*2
-             return `<path d="M10 ${y}C205 ${y+Math.sin(i/16)*46} 174 ${110+90*Math.cos(i*.065)} 406 110" stroke="url(#thread)" stroke-width=".68" fill="none" opacity=".67"/>`
-           }).join('')}
-           <circle cx="406" cy="110" r="6" fill="#ffbd73"/>
-          </svg>
+        <figure class="result">${stream}
           <figcaption><span>100 <small>identical requests</small></span><span>1 <small>row saved</small></span></figcaption>
         </figure>
       </article>
-      <article id="book" class="scene">
-        <img src="./folio/wanderer.webp" srcset="./folio/wanderer-small.webp 820w, ./folio/wanderer.webp 1672w" sizes="100vw" loading="lazy" alt="A lone traveller beneath a ringed moon.">
-        <div class="copyblock">${chapter(4,'Novel in progress')}<h2>Empty <i>Inside</i></h2>
+      <article id="book" class="screen">
+        <figure><img src="./folio/wanderer.webp" srcset="./folio/wanderer-small.webp 820w, ./folio/wanderer.webp 1672w" sizes="100vw" loading="lazy" alt="A lone traveller beneath a ringed moon."></figure>
+        <div class="essay"><small>Novel in progress</small><h2>Empty Inside</h2>
           <p>Every planet has one prodigy. On Earth, a boy is being helped toward that title by a guardian whose loyalty belongs to someone else.</p>
         </div>
       </article>
       <article id="bloom" class="spread">
-        <div class="copyblock">${chapter(5,'Interactive sculpture · Short film')}<h2>Night <i>Bloom</i></h2>
+        <div class="essay"><small>Interactive sculpture / Short film</small><h2>Night Bloom</h2>
           <p>The first flower grew from 48,000 points in a Python script. In the live version, letters from its name curl into petals. Drag to turn it and change how far it opens.</p>
           <div class="links"><button class="switch" aria-controls="flower" aria-pressed="false">Open sculpture</button>${outside('./films/bloom.mp4','Full film')}${outside(source+'/src/bloom.js','Source')}</div>
           <p class="feedback" role="status"></p>
         </div>
         <figure id="flower">${film('bloom','A flower made of points of light opens over water.')}
           <canvas hidden tabindex="0" aria-label="Night Bloom. Left and right turn the flower. Up and down open and close it. Home resets the view."></canvas>
-          <div hidden class="bloom-controls"><button aria-label="Turn left">${next}</button><button aria-label="Close petals">−</button><button aria-label="Open petals">+</button><button aria-label="Turn right">${next}</button></div>
+          <div hidden class="bloom-controls"><button aria-label="Turn left">${icon('M14 6l-6 6 6 6')}</button><button aria-label="Close petals">−</button><button aria-label="Open petals">+</button><button aria-label="Turn right">${icon('M10 6l6 6-6 6')}</button></div>
           ${toggle}
         </figure>
       </article>
       <section id="profile" class="spread">
-        <div><small>About the artist</small><h2>Harsh <i>Khatri</i></h2><small>${person.location}</small></div>
-        <div><p>I make games, write fiction and build software. I’m drawn to the details that make a place believable, from a locked door in a horror game to the way a cloud crosses a moon.</p>
+        <div><small>About me</small><h2>Harsh Khatri</h2><small>${person.location}</small></div>
+        <div class="essay"><p>I make games, write fiction and build software. I’m drawn to the details that make a place believable, from a locked door in a horror game to the way a cloud crosses a moon.</p>
         <p>I study computer science at Gyan Ganga Institute of Technology and Sciences. I graduate in 2028 and I’m looking for software engineering internships.</p>
-        <div class="links">${outside(person.resume,'Résumé')}<a href="?play#classic">Text portfolio ${arrow}</a><a href="?play#lab">Orbit studies ${arrow}</a></div></div>
+        <div class="links">${outside(person.resume,'Résumé')}<a href="?play#classic">Text portfolio</a><a href="?play#lab">Orbit studies</a></div></div>
       </section>
     </main>
-    <footer id="write" class="spread">
+    <footer id="write">
       <small>Contact</small>
-      <h2><a href="mailto:${person.email}">${person.email} ${arrow}</a></h2>
-      <div class="links"><button class="copy">Copy email</button><span role="status"></span>${outside(person.github,'GitHub')}${outside(person.linkedin,'LinkedIn')}<a href="./NOTICE.txt">Credits</a><a href="#start">Top ↑</a></div>
+      <h2><a href="mailto:${person.email}">${person.email}</a></h2>
+      <div class="links"><button class="copy">Copy email</button><span role="status"></span>${outside(person.github,'GitHub')}${outside(person.linkedin,'LinkedIn')}<a href="./NOTICE.txt">Credits</a><a href="#start">Back to top</a></div>
     </footer>`
   const copy=root.querySelector('.copy')
   copy.onclick=async()=>{
@@ -133,11 +169,6 @@ function render(){
     catch{status.textContent='Select the address to copy it'}
     setTimeout(()=>status.textContent='',3000)
   }
-  screening(root)
-  const header=root.querySelector('header')
-  const shade=()=>header.classList.toggle('solid',scrollY>56)
-  addEventListener('scroll',shade,{passive:true})
+  journey(root,screening(root))
   document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'})
-  shade()
-  followShore(root)
 }
