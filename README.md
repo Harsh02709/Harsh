@@ -6,9 +6,9 @@ An interactive portfolio and an optional Three.js space explorer. Start with **V
 
 Scroll to unwind the planet’s rings. The threads carry through Work and gather into a blue butterfly. Drag across the wings to turn them. Below About, the same points form a bud that opens over Contact. Scrolling up runs the sequence in reverse. Press and hold open sky to draw the small butterfly toward you. Reduced motion and data saving start on stills.
 
-**Work** jumps to the index. Each piece has its own address. The game, Orbit, Orvyn and Night Bloom open in new tabs. The Steam game appears under both its original name, Intergalacto-1, and its current title, ZERO: The Mystic Town. Use **Expand artwork** on any piece, then Escape or **Close** to return.
+**Work** jumps to the index. Each piece has its own address. All five pieces open in new tabs. The Steam game appears under both its original name, Intergalacto-1, and its current title, ZERO: The Mystic Town. Use **Expand artwork** on any piece, then Escape or **Close** to return.
 
-Tap **Emptyness of the Darkness** to play a 6.25-second animated scene with sound. The novel opens in the same tab when the film ends. Direct visits to `?work=book`, reduced motion and data saving go straight to the cover and premise. Choose **Play film with sound** on the page to watch at any time. [How the films were made](art/films.md).
+The ink eye marks **Emptyness of the Darkness**. Open it to read the premise and expand the cover. The direct link is `?work=book`. [How the films were made](art/films.md).
 
 In [Night Bloom](src/bloom.js), choose **Open sculpture** and drag horizontally or press the arrow keys. The plus and minus controls adjust the petals. Home restores the initial pose. Without WebGL 2 the original Python film stays available.
 

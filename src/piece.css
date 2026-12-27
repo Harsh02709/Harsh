@@ -54,7 +54,3 @@
  .notes p{max-width:60ch}
  .piece .browse{padding-bottom:1rem}
 }
-
-.prologue-play{padding-inline:1.08em;border:1px solid #ccd4df72;border-radius:3px;font-size:.96rem;min-height:48px}
-.prologue-play:before{content:'';border:6px solid transparent;border-left:9px solid var(--amber);margin-right:-.35em}
-.prologue-play:hover{border-color:var(--amber);color:var(--amber)}

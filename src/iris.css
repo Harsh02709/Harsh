@@ -1,0 +1,63 @@
+/* A small dust jacket in the work index. The negative space behind the
+   type stays opaque even where the orbital backdrop is brightest. */
+@font-face{font-family:Ink;src:url('/type/instrument.woff2');font-display:swap}
+@font-face{font-family:Ink;src:url('/type/instrument-italic.woff2');font-style:italic;font-display:swap}
+
+.work-link.novel{
+  --blood:#ff5941;
+  --gutter:clamp(9px,1vw,17px);
+  --eye:36%;
+  --bleed:clamp(12px,1.4vw,20px);
+  margin-block:var(--gutter);
+  padding-block:clamp(16px,1.15vw,21px);
+  padding-right:var(--gutter);
+  min-height:clamp(134px,11.8vw,199px);
+  grid-template-columns:31% minmax(0,1fr) 1.07em;
+  overflow:visible;
+  border:0;
+  background:
+    radial-gradient(ellipse 33% 122% at 101% 82%,#55100e8c,transparent 83%),
+    radial-gradient(ellipse 64% 84% at 8% 3%,#75130d91,transparent 77%),
+    linear-gradient(117deg,#000 19%,#090609 47%,#070609 70%,#0e0608);
+  box-shadow:inset 0 0 0 1px #c2473738,0 4px 22px #0009;
+}
+.novel+.work-link{border-top-color:transparent}
+.novel .ink,.novel canvas,.work-link.novel:before,.novel:after{pointer-events:none;position:absolute}
+.novel .ink{inset:0 auto 0 0;width:var(--eye);mask-image:linear-gradient(90deg,#000 58%,transparent)}
+.novel .ink img{inset:0;width:100%;height:100%;object-position:50% 48%;mask-image:linear-gradient(transparent,#000 14% 85%,transparent)}
+.work-link.novel:before{background:radial-gradient(ellipse 58% 75% at 78% 100%,#be2a2326,transparent),#78060514}
+.novel:after{
+  content:'';inset:0;
+  background:
+    linear-gradient(103deg,#a53021,#ffc89c 13%,#d92c16 24%,transparent 61%,#a42b24 98%) top/100% 1px no-repeat,
+    linear-gradient(77deg,#c43d23,transparent 48%,#b51411 70%,#ff9a72 90%,#e32516) bottom/100% 1px no-repeat,
+    linear-gradient(transparent,#f3351c,transparent) left/1px 100% no-repeat,
+    linear-gradient(#86221d,transparent 42%,#ff6048) right/1px 100% no-repeat;
+}
+.novel canvas{
+  inset:calc(-1 * var(--bleed));
+  width:calc(100% + 2 * var(--bleed));
+  height:calc(100% + 2 * var(--bleed));
+}
+.work-link.novel>span:not(.sr),.work-link.novel small,.work-link.novel svg{position:relative;text-shadow:0 1px 5px #000}
+.work-link.novel>span:not(.sr){font:400 clamp(2.25rem,3.35vw,3.9rem)/.98 Ink,Georgia,serif;letter-spacing:-.023em;color:#fff2e0}
+.novel em{display:block;font-weight:inherit}
+.work-link.novel small{display:flex;align-items:center;gap:.72em;margin-top:.62em;color:#efb098;letter-spacing:.19em}
+.work-link.novel small:before{content:'';width:1.65em;height:1px;background:var(--blood)}
+.work-link.novel svg{color:#ffc3a9;filter:drop-shadow(0 0 6px #fb3b1999)}
+.novel:is(:hover,:focus-visible) svg{color:#fff}
+.novel:focus-visible{outline:2px solid #ffd0b5;outline-offset:4px}
+.rest .novel canvas{display:none}
+@media(max-aspect-ratio:6/5),(max-width:850px){
+  .work-link.novel{--eye:37%;min-height:clamp(116px,25vw,174px);--gutter:clamp(8px,2.7vw,14px);padding-block:14px;column-gap:3.25vw;grid-template-columns:31.5% minmax(0,1fr) 1.07em}
+  .work-link.novel>span:not(.sr){font-size:clamp(1.45rem,6.65vw,3.1rem);line-height:1.015}
+  .work-link.novel small{margin-top:.58em;letter-spacing:.14em}
+}
+@media(max-aspect-ratio:6/5) and (max-width:380px){
+  .work-link.novel{--eye:36%;grid-template-columns:30.5% minmax(0,1fr) 1em;column-gap:2.9vw}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .work-link.novel{min-height:122px;column-gap:14px}
+  .work-link.novel>span:not(.sr){font-size:clamp(1.5rem,4vw,2.1rem)}
+}
+@media(prefers-reduced-motion:reduce){.novel canvas{display:none}}

@@ -35,7 +35,7 @@ export const works=[
     details:[['Ordering the log',orvyn.decision],['Testing duplicate requests',orvyn.outcome]]
   },
   {
-    id:'book',title:'Emptyness of the Darkness',kind:'Novel',cover:'./folio/still.webp',
+    id:'book',title:'Emptyness of the Darkness',kind:'Novel',cover:'./folio/iris.webp',
     medium:'Novel in progress',image:'./folio/wanderer.webp',
     alt:'A lone traveller beneath a ringed moon.',
     text:['Every planet has one prodigy. On Earth, a boy is being helped toward that title by a guardian whose loyalty belongs to someone else.']
@@ -53,12 +53,16 @@ export const works=[
 export const workURL=id=>'?work='+encodeURIComponent(id)
 export const lookup=id=>works.find(item=>item.id===id)
 export function workIndex(collection=works,visible=5){
-  const row=({id,title,kind,cover})=>`<a class="work-link" href="${workURL(id)}"${id==='book'?'':' target="_blank" rel="noopener"'}>
-    <img width="100" height="64" src="${cover}" alt="" loading="lazy">
-    <span>${title}</span><small>${kind}</small>
-    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="${id==='book'?'M6 3 21 12 6 21Z':'M3 21 20 4M4 4h16v16'}"/></svg>
-    <span class="sr">${id==='book'?'Short film with sound':'Opens in a new tab'}</span>
-  </a>`
+  const row=({id,title,kind,cover})=>{
+    const novel=id==='book'
+    const image=`<img width="100" height="64" src="${cover}" alt="" loading="lazy">`
+    return `<a class="work-link${novel?' novel':''}" href="${workURL(id)}" target="_blank" rel="noopener">
+      ${novel?`<div class="ink" aria-hidden="true">${image}</div><canvas aria-hidden="true"></canvas>`:image}
+      <span>${novel?title.replace('the Darkness','<em>the Darkness</em>'):title}</span><small>${kind}</small>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21 20 4M4 4h16v16"/></svg>
+      <span class="sr">Opens in a new tab</span>
+    </a>`
+  }
   const other=collection.slice(visible)
   return collection.slice(0,visible).map(row).join('')+(other.length?
     `<details class="more-work"><summary>More work (${other.length})</summary>${other.map(row).join('')}</details>`:'')

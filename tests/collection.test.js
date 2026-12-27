@@ -10,8 +10,7 @@ test('Independent work pages have stable unique links and real local media',()=>
   const html=workIndex()
   for(const item of works){
     assert.equal(lookup(new URLSearchParams(workURL(item.id)).get('work')),item)
-    const target=item.id==='book'?'':' target="_blank" rel="noopener"'
-    assert(html.includes('href="'+workURL(item.id)+'"'+target+'>'))
+    assert(html.includes('href="'+workURL(item.id)+'" target="_blank" rel="noopener">'))
     assert(existsSync('public/'+item.cover))
     if(item.image)assert(existsSync('public/'+item.image))
     if(item.film)assert(existsSync('public/films/'+item.film+'.mp4'))
@@ -29,4 +28,20 @@ test('Adding more entries extends one accessible list without altering the homep
   assert.equal(index.indexOf('<details')<index.indexOf('?work=art-5'),true)
   assert(index.includes('More work (19)'))
   assert(!workIndex(extended.slice(0,3)).includes('<details'))
+})
+
+test('The eye links straight to the original novel cover and premise',()=>{
+  const book=lookup('book')
+  assert.equal(book.title,'Emptyness of the Darkness')
+  assert.equal(workURL(book.id),'?work=book')
+  assert.equal(book.image,'./folio/wanderer.webp')
+  assert.equal(book.text.length,1)
+  assert.equal(book.cover,'./folio/iris.webp')
+  const html=workIndex()
+  assert.equal(html.match(/<canvas/g)?.length,1)
+  const [link]=html.match(/<a class="work-link novel"[^]*?<\/a>/)
+  assert(link.replace(/<[^>]+>/g,'').includes(book.title))
+  assert(link.includes('<canvas aria-hidden="true">'))
+  assert(!/<audio|<video|film with sound/i.test(link))
+  assert(!workIndex([works[0]]).includes('<canvas'))
 })

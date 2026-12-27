@@ -16,10 +16,6 @@ The hash codec in `routes.js` restores Classic view, destinations and individual
 
 `guide.js` blends the small butterfly’s independent path into the centre of the wings and the space above the flower using the same view as the shader. Holding open sky attracts it without capturing the scroll gesture. Reduced motion and data saving skip the live renderers by default. Missing WebGL, failed map loads and context loss leave the planet, wing sculpture and flower available as stills. `screening.js` sets the film source only when the artwork intersects the viewport and pauses hidden media.
 
-`prologue.js` starts a single inline video from the novel link’s click handler before navigating to `?work=book`. The current document receives the tap, so the film can start with audio. Portrait and landscape have independent camera framing. Both use an embedded soundtrack and a single media clock. Playback pauses in a hidden tab. The home renderer sleeps while the dialog covers it. A blocked audio request retries muted, and a failed or stalled film lets the reader through to the article.
-
-The replay button on the novel page runs the same film without navigating. A direct visit, a modified link click, data saving or reduced motion bypasses the opening scene. The film is rendered offline by the [C++ renderer](art/still/render.cpp).
-
 `bloom.js` starts only on request. A single WebGL 2 draw uses a deterministic buffer of 12,320 points, a ten-letter atlas and two instances for the flower and its reflection. A shared clock drives the surface and the ripples. Interaction still updates the frame when animation is disabled. Losing the context restores the Python film.
 
 `Projects.jsx` shares the same cover component between the list and detail views. Art IDs belong in `data-cover` attributes. Using them as classes would apply full-scene rules such as `.moth` to a thumbnail. The list and story share one selection. At widths up to 760 pixels the story replaces the list and the back button restores focus to the active row.
