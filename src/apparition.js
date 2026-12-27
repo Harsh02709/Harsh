@@ -30,11 +30,12 @@ export function apparition(canvas){
   function bind(program){
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
     const loc=name=>gl.getUniformLocation(program,name)
-    const time=loc('time'),viewport=loc('viewport'),stock=loc('stock')
+    const time=loc('time'),stepLength=loc('stepLength'),viewport=loc('viewport'),stock=loc('stock')
     const camera=loc('camera'),gait=loc('gait'),look=loc('look'),eyes=loc('eyes')
     return (pose,count)=>{
       gl.useProgram(program)
       gl.uniform1f(time,pose.time)
+      gl.uniform1f(stepLength,pose.stepLength)
       gl.uniform1f(stock,108000/count)
       gl.uniform2f(viewport,canvas.width,canvas.height)
       gl.uniform4fv(camera,pose.camera)

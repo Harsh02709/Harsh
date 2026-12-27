@@ -35,7 +35,7 @@ export const works=[
     details:[['Ordering the log',orvyn.decision],['Testing duplicate requests',orvyn.outcome]]
   },
   {
-    id:'book',title:'Emptyness of the Darkness',kind:'Novel',cover:'./folio/wanderer-small.webp',
+    id:'book',title:'Emptyness of the Darkness',kind:'Novel',cover:'./folio/hollow.webp',
     medium:'Novel in progress',image:'./folio/wanderer.webp',
     alt:'A lone traveller beneath a ringed moon.',
     text:['Every planet has one prodigy. On Earth, a boy is being helped toward that title by a guardian whose loyalty belongs to someone else.']

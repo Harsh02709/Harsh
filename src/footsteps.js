@@ -35,13 +35,17 @@ export function poseAt(t,aspect){
     if(u<=0)return 0
     return u<.54 ? u*u/1.08 : u-.27
   }
-  const metres=stride(t-8.85)-stride(2.56-t)
-  const travel=metres*(aspect*.5+.245)/(.349*2.18)
-  const phase=metres*5.95
+  const travelTime=stride(t-8.85)-stride(2.56-t)
+  const speed=(aspect*.5+.153)/(.349*2.22)
+  const travel=travelTime*speed
+  const cadence=Math.max(4.65,Math.min(6.85,4.06+1.59*speed))
+  const phase=travelTime*cadence
+  const step=Math.min(.353,.5*Math.PI*speed/cadence)
   const bob=-.036*walk*Math.cos(phase)**2+.008*Math.sin(3.3*t)
   const exposure=during(0,.54,10.96,11.49)
   return {
-    time:t, camera:[travel-.107*iris,mix(1.05,1.664+bob,close)-.027*iris,scale,exposure],
+    time:t, stepLength:step,
+    camera:[travel-.107*iris,mix(1.05,1.664+bob,close)-.027*iris,scale,exposure],
     gait:[phase,walk,mix(1.38,.22,front),bob],
     look:[head,nod,roll,iris],
     eyes:[glance,lift,1-shut,smile]

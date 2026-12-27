@@ -33,6 +33,23 @@ void main(){gl_Position=vec4(vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2)
 // traveller. The negative space between the two irises stays black.
 export const fragment=space+`
 out vec4 color;
+// When the camera reaches the eye, the same light that described his
+// silhouette is drawn into fine cords orbiting the iris. Their common
+// centre follows the gaze, even during a small saccade.
+vec3 eclipse(vec2 xy,float strength){
+  float radius=.299+.066*look.w;
+  float r=length(xy);
+  float dist=r-radius;
+  if(dist<0.||dist>.505)return vec3(0.);
+  float angle=atan(xy.y,xy.x);
+  float wave=angle*3.+sin(angle*5.-time*2.)*.56+time*1.73;
+  float field=dist*(1.+.27*sin(wave)+.22*cos(5.*angle-time*2.1));
+  float thread=sin(146.*field+sin(field*30.-wave)*1.26+wave);
+  float flare=.21+.79*sq(sin(wave*.5+field*13.));
+  vec3 c=mix(vec3(.19,.44,.67),vec3(.95,.68,.35),.5+.5*cos(angle+time*.95));
+  vec3 dust=c*(.15+.43*sq(.5+.5*thread))*exp(-15.*field)*flare;
+  return strength*(dust+frost*.71*exp(-136.*dist));
+}
 void main(){
   vec2 uv=(gl_FragCoord.xy-.5*viewport)/viewport.y;
   vec2 w=uv/camera.z-vec2(camera.x,-camera.y);
@@ -52,12 +69,20 @@ void main(){
     float vis=smoothstep(.06,.17,eye.z);
     aura+=vec3(.077,.137,.167)*exp(-length(d*vec2(16.,27.)))*smoothstep(.026,.043,length(d))*eyes.z*vis;
   }
+  float pull=smoothstep(.42,1.,look.w);
+  if(pull>0.){
+    vec2 gaze=vec2(.101+.0266*eyes.x,-.024+.076*(.143*eyes.y-.035));
+    vec3 iris=mask(vec3(gaze,.249*sqrt(max(.01,1.-sq(gaze.x/.27)-sq(gaze.y/.297)))));
+    vec2 xy=(uv-project(iris))*(1.-.105*iris.z)/(.076*camera.z);
+    aura*=1.-pull;
+    aura+=eclipse(xy,pull*eyes.z);
+  }
   color=vec4(aura*camera.w,1.);
 }
 `
 
 export const dustVertex=space+`
-uniform float stock;
+uniform float stock,stepLength;
 out vec3 ink;
 
 // Integer mixing keeps a grain attached to the same strand as the head turns.
@@ -137,12 +162,25 @@ void main(){
   float h=sample1(id+4u),j=sample1(id+5u),s=sample1(id+6u)>.5?1.:-1.;
   vec3 scatter=vec3(sample1(id+7u),sample1(id+8u),sample1(id+9u))-.5;
   float a=v*tau, yawBody=gait.z, walk=gait.y, bob=gait.w;
+  float pull=smoothstep(.42,1.,look.w);
+  // A straight contact stroke cancels the root velocity on planted
+  // feet. The return stroke swings through the air on an arc.
   float stride=cos(gait.x)*walk*s;
+  float triangle=asin(cos(gait.x))*2./pi;
   float lift=max(0.,-sin(gait.x)*s)*walk;
   float size=1.,spread=.011;
   vec3 p;
   ink=vec3(0.);
-  if(k<.226){
+  if(k<.004&&time>6.56){
+    // A single star slips away as he tries to smile.
+    float fall=clamp((time-7.02-.29*j)/1.07,0.,1.);
+    float path=fall*fall;
+    vec3 start=mask(vec3(-.113,-.056,.217));
+    p=start+vec3(.016*sin(5.*path),-.315*path,-.048*path);
+    ink=mix(frost,blue,w)*(.047+.11*h)*(1.-path)*smoothstep(6.79,7.31,time);
+    spread=.002+.013*path+.013*pow(u,6.);
+    size=.64+.74*pow(u,7.);
+  }else if(k<.226){
     p=eyeGrain(s,u,v,w,j,h);
     spread=.0013+.003*j*j;
     size=.91;
@@ -154,6 +192,24 @@ void main(){
     p=mask(vec3(arc,y,.211-.005*x*x));
     ink=mix(copper,frost,.61)*(.12+.29*h)*(.39+.92*eyes.w)*smoothstep(.08,.17,p.z)*(1.-x*x*.76);
     spread=.002+.008*j*j;
+  }else if(k<.345&&pull>.0){
+    // Thirty broken paths unfurl from the dark centre, then draw tight.
+    float path=floor(30.*v);
+    float seed=sample1(uint(path)+715u);
+    float turn=u*tau+(time-5.2)*(.61+seed*.9)+path;
+    float r=.369+.029*w+.42*pow(seed,1.6)*pull;
+    float wave=turn*3.+sin(turn*5.-time*2.)*.56+time*1.73;
+    r+=pull*(.056*cos(wave)+.081*sin(turn*2.-path+time))*(seed+.24);
+    vec2 q=vec2(cos(turn),sin(turn))*r;
+    q.x*=1.+.61*seed*pull;
+    q=spin((time-5.4)*.4+seed*.38)*q;
+    float visibility=smoothstep(.365,.388,length(q))*smoothstep(.23,.6,eyes.z);
+    q+=vec2(.35*eyes.x,.143*eyes.y-.035);
+    vec2 xy=vec2(.101,-.024)+q*.076;
+    p=mask(vec3(xy,.249*sqrt(max(.01,1.-sq(xy.x/.27)-sq(xy.y/.297)))));
+    ink=mix(blue,frost,seed)*(.027+.167*pow(h,3.))*pull*visibility*(.61+.39*cos(turn*2.+seed*3.));
+    spread=.0006+.016*pow(w,8.);
+    size=.82;
   }else if(k<.395){
     // Chin, cheek and ear dissolve into a void. No face texture.
     float y=u*2.-1.;
@@ -161,7 +217,7 @@ void main(){
     vec3 n=vec3(r*cos(a),y,r*sin(a));
     vec3 b=mask(n*vec3(.271-.064*max(0.,-y),.299,.245));
     p=b;
-    float edge=pow(1.-abs(n.z*cos(look.x)-n.x*sin(look.x)),5.);
+    float edge=pow(max(0.,1.-abs(n.z*cos(look.x)-n.x*sin(look.x))),5.);
     ink=mix(blue,copper,smoothstep(.05,.31,-n.y)*.67)*(.39*edge+.014);
     if(w<.084){
       p=mask(vec3(s*(.251+.041*cos(a)),.059*y-.049,.046*r*sin(a)));
@@ -203,7 +259,7 @@ void main(){
     p=mask(hair);
     float light=.13+.75*pow(abs(ribbon)*2.,5.)+.36*pow(abs(cos(u*4.+f*4.)),8.);
     ink=mix(night(f),frost,.33)*light*(.15+.85*sample1(uint(w*31.)+83u));
-    ink*=smoothstep(-.088,.127,p.z)*(.6+.4*u);
+    ink*=smoothstep(-.088,.127,p.z)*(.84+.88*u);
     spread=.003+.009*h+.068*pow(j,9.);
   }else if(k<.588){
     // Windward sweep behind the ears, visible mainly in profile.
@@ -244,7 +300,8 @@ void main(){
     p.y+=bob;
     p=yaw(p,yawBody);
     ink=night(h)*(.14+.29*sq(sin(7.*a))+.36*smoothstep(.12,.23,abs(p.x)));
-    if(u<.031||abs(a-1.57)<.038)ink=frost*.64;
+    if(u<.031||abs(a-1.57)<.038)ink=frost*.75;
+    if(abs(a-1.4)<.062&&abs(fract(6.*u)-.5)<.064)ink=copper*1.6;
     if(u>.77)ink*=1.-smoothstep(.79,1.,u);
     spread+=.055*pow(w,9.);
   }else if(k<.912){
@@ -254,11 +311,20 @@ void main(){
       from=vec3(.184*s,1.314+bob,.023*walk);
       hinge=vec3(.25*s,1.07+bob,-stride*.128-.05);
       to=vec3(.257*s,.80+bob+.105*stride*stride,-stride*.263+.05);
-      r=.069-.029*u;
+      // Fold the sleeve into a cuff and a tapered hand.
+      r=.073-.034*u;
+      if(u>.825){
+        from=to;
+        hinge=to;
+        to+=vec3(-.009*s,-.098,-.016*stride);
+        u=.5+.5*(u-.825)/.175;
+        r=.044*sqrt(max(0.,1.-sq((u-.676)*3.06)));
+      }else u/=.825;
     }else{
       from=vec3(.097*s,.805+bob,0.);
-      hinge=vec3(.102*s,.441+.07*lift+bob,.143*stride+.164*lift+.026);
-      to=vec3(.114*s,.088+.156*lift,.298*stride-.049*lift);
+      float foot=mix(triangle*walk*s,stride,smoothstep(0.,.2,lift))*stepLength;
+      hinge=vec3(.102*s,.441+.07*lift+bob,.49*foot+.164*lift+.026);
+      to=vec3(.114*s,.088+.156*lift,foot-.049*lift);
       r=.082-.045*u;
       if(u>.89){
         from=to;hinge=to;
@@ -269,8 +335,8 @@ void main(){
     }
     p=u<.5 ? limb(from,hinge,2.*u,a,r) : limb(hinge,to,2.*u-1.,a,r);
     p=yaw(p,yawBody);
-    ink=mix(blue,frost,.4*h)*(.26+.4*j)*(.48+.52*smoothstep(-.18,.08,p.z));
-    if(u>.793&&u<.816)ink=copper*.83;
+    ink=mix(blue,frost,.4*h)*(.32+.47*j)*(.48+.52*smoothstep(-.18,.08,p.z));
+    if(u>.924&&u<.962)ink=copper*.83;
   }else if(k<.966){
     float lane=floor(v*8.);
     float theta=u*tau+time*(.14+.054*lane);
@@ -301,9 +367,13 @@ void main(){
   // The near eye keeps its fine strands when the camera pushes in.
   float px=viewport.y*camera.z;
   float point=clamp(.78+.0027*px,1.22,4.48);
+  if(k<.226)point*=1.-.188*pull;
   float density=clamp(.69*pow(px/point/210.,1.69),.10,4.8);
-  gl_PointSize=point*size;
+  gl_PointSize=max(1.,point*size);
   if(k>.236)ink*=k<.395?3.2:(k>.966?2.8:6.4);
+  bool focus=(k<.226&&s>0.)||(k>=.236&&k<.345);
+  if(!focus)ink*=1.-pull;
+  if(k<.226&&w>.955)ink*=1.-pull;
   ink*=camera.w*density*stock*(.18+1.83*h*h)*(.83+.17*sin(time*3.+u*61.));
   gl_Position=vec4(project(p)*vec2(2.*viewport.y/viewport.x,2.),0.,1.);
 }
