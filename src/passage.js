@@ -20,7 +20,7 @@ export function journey(root){
   let paused=motion.matches||!!connection?.saveData
   let width,height,limit,offsets,centres,frame=0,previous=0,guideTime=0,guideFrame=0
   let position=-1,time=0,tilt=0,aim=[0,0],x=0,y=0,touch
-  let scene,attempted=false,failed=false,dirty=true,sceneTime=0,lastRender=0,settled=false
+  let scene,pose,attempted=false,failed=false,dirty=true,sceneTime=0,lastRender=0,settled=false
 
   function request(){
     if(!frame&&!document.hidden&&!paused)frame=requestAnimationFrame(update)
@@ -44,6 +44,7 @@ export function journey(root){
     root.classList.add('postcard')
     root.classList.remove('live','unfolded')
     scene?.dispose()
+    pose=null
     scene=null
     dirty=true
     request()
@@ -74,8 +75,8 @@ export function journey(root){
     if(scene){
       try{
         sceneTime+=Math.min(.15,Math.max(0,now-lastRender)/1000)
-        scene.draw(at,width,height,x,y,now,moving,sceneTime)
-        root.classList.toggle('unfolded',at>4.46&&at<7.71)
+        pose=scene.draw(at,width,height,x,y,now,moving,sceneTime)
+        root.classList.toggle('unfolded',pose.orbit[3]>=.74)
         root.classList.add('live')
       }catch{fallback()}
     }else{
@@ -120,7 +121,7 @@ export function journey(root){
         settled=!moving
         dirty=false
       }
-    }else if(scene&&now-lastRender>=(scene.soft?133:(time<.2||time>9.94?52:40))){
+    }else if(scene&&now-lastRender>=(scene.soft?133:(time<.2||time>9.94?49:31))){
       // The outer sculptures breathe at a lower cadence while idle.
       // A scroll or pointer gesture immediately returns to frame updates.
       camera(time,now,false)
@@ -128,8 +129,8 @@ export function journey(root){
     }
     position=scroll
     guideTime+=dt
-    if(!root.classList.contains('unfolded')&&(now-guideFrame>=(scene?.soft?48:30)||!guideFrame)){
-      guide.draw(guideTime,width,height,tilt,touch)
+    if(now-guideFrame>=(scene?.soft?48:30)||!guideFrame){
+      guide.draw(guideTime,width,height,tilt,touch,pose)
       guideFrame=now
     }
     request()

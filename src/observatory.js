@@ -94,6 +94,7 @@ export async function observatory(canvas,gl){
     gl.drawArrays(gl.POINTS,0,soft?56000:96000)
     gl.disable(gl.BLEND)
     if(gl.isContextLost())throw Error('Graphics context lost')
+    return view
   }
   return {draw,dispose,soft}
 }

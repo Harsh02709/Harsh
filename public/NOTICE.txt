@@ -13,8 +13,8 @@ distributed under the SIL Open Font License in type/instrument-LICENSE.txt.
 SPACE IMAGES AND ARTWORK
 
 The homepage and its responsive stills use the custom shaders in
-src/afterglow.js with the NASA SVS star map credited below. The black hole,
-glowing disc, galaxy, folded wings and eclipse are artistic interpretations.
+src/afterglow.js with the NASA SVS star map credited below. The iridescent
+planet, spiral, folded wings and water lily are original particle sculptures.
 The earlier Saturn scene in folio/rings-*.webp relights Solar System Scope
 Saturn, Jupiter and ring maps against the same sky.
 

@@ -20,6 +20,38 @@ export function flightPath(seconds,portrait=false){
   }
 }
 
+// Stay on the original free path between encounters. The small guide
+// joins the large sculpture at its hinge and visits the flower at the end.
+// Use the same camera weights in either direction, even on a direct link.
+export function guidePose(seconds,aspect,view){
+  const path=flightPath(seconds,aspect<=1)
+  if(!view)return path
+  const {orbit,flower,time}=view
+  const blend=(from,to,t)=>from+(to-from)*t
+  const ease=u=>{
+    const k=Math.max(0,Math.min(u,1))
+    return k*k*(3-2*k)
+  }
+  const fold=ease((orbit[3]-.06)/.67)
+  if(fold){
+    const curve=Math.sin(fold*Math.PI)
+    path.x=blend(path.x,.5,fold)+curve*.067
+    path.y=blend(path.y,.5,fold)-curve*.094
+    path.scale*=1-fold
+  }
+  const land=ease((time-9.08)/.88)
+  if(land){
+    const [cx,cy,size]=flower
+    const a=seconds*.91
+    const x=cx+size/aspect*(.48*Math.sin(a)+.08*Math.cos(a*1.82))
+    const y=cy-size*(.91+.108*Math.cos(2.*a)+.057*Math.sin(3.*a))
+    path.x=blend(path.x,x,land)
+    path.y=blend(path.y,y,land)
+    path.scale=blend(path.scale,.77+.065*Math.cos(a),land)
+  }
+  return path
+}
+
 export function butterfly(root){
   const guide=root.querySelector('.blue-guide')
   const canvas=guide.querySelector('canvas')
@@ -39,8 +71,16 @@ export function butterfly(root){
   // Holding open sky attracts the guide. Damping, rather than snapping
   // to the finger, lets it glide back to its own path on release.
   let drawX,drawY,lastT=0
-  function draw(t,width,height,tilt,target){
-    const path=flightPath(t,width<=height)
+  function draw(t,width,height,tilt,target,view){
+    const path=guidePose(t,width/height,view)
+    if(path.scale===0){
+      drawX=drawY=.5
+      lastX=width*.5
+      lastT=t
+      bank=0
+      guide.classList.remove('flying')
+      return
+    }
     const dt=t-lastT
     lastT=t
     const follow=1-Math.exp(-dt*(target?3.6:5.1))
@@ -53,7 +93,7 @@ export function butterfly(root){
     if(t-checked>.13){
       checked=t
       const el=document.elementFromPoint?.(x,y)
-      behind=!!el?.closest('a,button,header,h1,h2,p,small,.result,#flower,.links,.actions')
+      behind=!!el?.closest('a,button,header,h1,h2,p,small,summary,.links,.actions')
       guide.classList.toggle('behind',behind)
     }
     const direction=Math.tanh((x-(lastX??x))*180/width)

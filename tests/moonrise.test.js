@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {seeds} from '../src/bloom.js'
 import {sectionTime,stops,viewAt} from '../src/orbit-shot.js'
-import {flightPath} from '../src/guide.js'
+import {flightPath,guidePose} from '../src/guide.js'
 import {luna} from '../src/luna.js'
 
 test('Night Bloom reproduces four petal layers, stamens and airborne letters',()=>{
@@ -111,5 +111,23 @@ test('Blue wings are local to the homepage and preserve the original film palett
     assert.equal(wings.length,4)
     assert(wings.every(part=>part.material.uniforms.blue.value===blue))
     guide.dispose()
+  }
+})
+
+test('The guide meets the wings and follows the bloom in both scroll directions',()=>{
+  for(const aspect of [.45,.75,1,1.28,1.78,2.37]){
+    for(const clock of [0,7,13,55]){
+      const pose=t=>guidePose(clock,aspect,viewAt(t,aspect))
+      assert.deepEqual(pose(0),flightPath(clock,aspect<=1))
+      assert.deepEqual(pose(6),{x:.5,y:.5,scale:0})
+      const end=pose(10),[x,y,radius]=viewAt(10,aspect).flower
+      assert(Math.abs(end.x-x)*aspect<.62*radius&&end.y<y&&end.y>.1)
+      const forward=Array.from({length:501},(_,i)=>pose(i/50))
+      for(let i=500;i>0;i--){
+        const a=pose(i/50),b=forward[i-1]
+        assert.deepEqual(a,forward[i])
+        assert(Math.hypot(a.x-b.x,a.y-b.y)<.054)
+      }
+    }
   }
 })
