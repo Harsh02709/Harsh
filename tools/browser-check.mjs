@@ -40,9 +40,9 @@ async function run(url,fallback){
     const pdf=await desktop.request.get(new URL(cv,url).href)
     assert.equal((await pdf.body()).subarray(0,4).toString(),'%PDF')
     assert.equal(await desktop.locator('video[src]').count(),0)
-    await button('Next film').click()
-    assert.equal(await desktop.locator('#start video').getAttribute('data-film'),'eclipse')
-    await button('Previous film').click()
+    assert.equal(await desktop.locator('#start video,.deck,.advance,.track').count(),0)
+    assert.equal(await desktop.locator('.moonrise img').getAttribute('src'),'./folio/moonrise.webp')
+    assert.equal(await desktop.locator('article video').count(),3)
     await button('Open sculpture').click()
     if(fallback){
       await desktop.getByText(/needs WebGL 2/).waitFor()

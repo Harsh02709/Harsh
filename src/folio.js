@@ -5,12 +5,6 @@ import {screening} from './screening.js'
 
 const explore=()=>/^#(world|land|rings|fly|launch|map|projects|lab|classic|about|contact)(\/|$)/.test(location.hash)
 const root=document.getElementById('root')
-const films=[
-  ['moonrise','Moonrise','A small blue butterfly crosses the moon above a mountain lake.'],
-  ['eclipse','The Crossing','A figure looks out over a sea of clouds under a solar eclipse.'],
-  ['town','The Mystic Town','A locked door and an underground passage from my Steam trailer.'],
-  ['bloom','Night Bloom','A flower made of points of light opens over water.']
-]
 if(explore()){
   // Get the cover and the low-cost planet fallback moving while React loads.
   if(/^#(fly|launch)\//.test(location.hash)){
@@ -36,8 +30,7 @@ function render(){
   const next=icon('M2 12h20M14 4l8 8-8 8')
   const star='<svg aria-hidden="true" class="star" viewBox="0 0 36 48"><path fill="currentColor" stroke="none" d="M18 0C16 20 15 21 0 24Q16 25 18 48Q20 25 36 24C21 22 20 20 18 0Z"/></svg>'
   const outside=(url,label)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label} ${arrow}</a>`
-  if(matchMedia('(max-width: 760px) and (orientation: portrait), (max-aspect-ratio: 4/5) and (max-width: 960px)').matches)films[0][0]='lake'
-  const film=i=>`<video muted loop playsinline preload="none" aria-label="${films[i][2]}" poster="./folio/${films[i][0]}.webp" data-film="${films[i][0]}"></video>`
+  const film=(name,label)=>`<video muted loop playsinline preload="none" aria-label="${label}" poster="./folio/${name}.webp" data-film="${name}"></video>`
   const toggle='<button class="motion" type="button" aria-label="Pause films"><span></span></button>'
   const chapter=(n,label)=>`<div class="chapter"><small>0${n}</small>${star}<small>${label}</small></div>`
   const launch=`<a href="?play#launch/2" class="launch"><svg aria-hidden="true" viewBox="0 0 42 32"><circle cx="21" cy="16" r="13"/><ellipse cx="21" cy="16" rx="21" ry="4" transform="rotate(-29 21 16)"/></svg>Play Orbit</a>`
@@ -49,16 +42,14 @@ function render(){
     </header>
     <main>
       <section id="start">
-        ${film(0)}
+        <picture class="moonrise">
+          <source media="(orientation:portrait)" srcset="./folio/lake.webp">
+          <img fetchpriority="high" src="./folio/moonrise.webp" alt="A blue butterfly crosses the moon above a mountain lake.">
+        </picture>
         <div class="title">
           <p class="roles">Game developer ${star} Artist ${star} Writer</p>
           <h1>Harsh <i>Khatri</i></h1>
           <div class="actions"><a class="key" href="?play#projects">View projects ${next}</a>${launch}</div>
-        </div>
-        <div class="deck">
-          <div class="cut">${toggle}<div aria-live="polite"><small>Film 01 / 04</small><span>Moonrise</span></div></div>
-          <div class="track"><span></span></div>
-          <div class="advance"><button aria-label="Previous film">${next}</button><button aria-label="Next film">${next}</button></div>
         </div>
       </section>
       <nav aria-label="Selected work" id="work">
@@ -68,14 +59,14 @@ function render(){
       <article id="town" class="spread">
         ${chapter(1,'Independent release · Unreal Engine')}
         <h2>ZERO <i>The Mystic Town</i></h2>
-        <figure>${film(2)}${toggle}</figure>
+        <figure>${film('town','A locked door and an underground passage from my Steam trailer.')}${toggle}</figure>
         <div class="caption">
           <p>How long would you spend looking for a key if you couldn’t see what was chasing you? I built the town, programmed the game and released it on Steam as Intergalacto-1 on 16 July 2024.</p>
           <div class="links">${outside(game.link,'View on Steam')}<a href="?play#projects/game">Game design ${arrow}</a></div>
         </div>
       </article>
       <article id="orbit" class="scene">
-        <figure>${film(1)}${toggle}</figure>
+        <figure>${film('eclipse','A traveller watches a solar eclipse above a sea of clouds.')}${toggle}</figure>
         <div class="copyblock">${chapter(2,'C++ · WebAssembly · Three.js')}
           <h2>Orbit</h2>
           <p>Follow Moth from Earth to Saturn’s rings, or set out for one of 256 fictional worlds. My renderer grows each landscape from a seed and keeps only nearby worlds in detail.</p>
@@ -114,7 +105,7 @@ function render(){
           <div class="links"><button class="switch" aria-controls="flower" aria-pressed="false">Open sculpture</button>${outside('./films/bloom.mp4','Full film')}${outside(source+'/src/bloom.js','Source')}</div>
           <p class="feedback" role="status"></p>
         </div>
-        <figure id="flower">${film(3)}
+        <figure id="flower">${film('bloom','A flower made of points of light opens over water.')}
           <canvas hidden tabindex="0" aria-label="Night Bloom. Left and right turn the flower. Up and down open and close it. Home resets the view."></canvas>
           <div hidden class="bloom-controls"><button aria-label="Turn left">${next}</button><button aria-label="Close petals">−</button><button aria-label="Open petals">+</button><button aria-label="Turn right">${next}</button></div>
           ${toggle}
@@ -139,7 +130,7 @@ function render(){
     catch{status.textContent='Select the address to copy it'}
     setTimeout(()=>status.textContent='',3000)
   }
-  screening(root,films)
+  screening(root)
   const header=root.querySelector('header')
   const shade=()=>header.classList.toggle('solid',scrollY>56)
   addEventListener('scroll',shade,{passive:true})

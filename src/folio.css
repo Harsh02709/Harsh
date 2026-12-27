@@ -17,7 +17,7 @@ a svg,button svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width
 small,.roles{font:400 clamp(11px,.84vw,15px)/1.5 Mono,monospace;text-transform:uppercase;letter-spacing:.13em;color:var(--gold)}
 .skip{position:fixed;top:-100px;left:1rem;z-index:15;background:#091323;padding:8px}
 .skip:focus{top:12px}
-header,nav,.links,.caption,.cut,.roles,.deck,.actions,.advance,.chapter,.bloom-controls{display:flex;align-items:center}
+header,nav,.links,.caption,.roles,.actions,.chapter,.bloom-controls{display:flex;align-items:center}
 header{position:fixed;z-index:10;inset:0 0 auto;padding:clamp(14px,2.7vh,42px) var(--edge);justify-content:space-between;background:linear-gradient(#030813b0,transparent);transition:padding .28s;font-size:clamp(15px,1.06vw,21px);font-weight:620}
 header.solid{background:#050b13f7;padding-block:10px;border-bottom:1px solid var(--rule)}
 header nav{gap:clamp(26px,3.4vw,80px)}
@@ -25,9 +25,9 @@ header nav{gap:clamp(26px,3.4vw,80px)}
 .cv svg,.links svg{color:var(--gold);width:1em}
 #start,.scene{overflow:hidden;position:relative;isolation:isolate;display:flex;align-items:center;padding-inline:var(--edge)}
 #start{height:100svh;min-height:580px}
-video,#book img,canvas{width:100%;height:100%;object-fit:cover;display:block}
-#start video,#book img,.scene figure,.scene:after,#start:after{position:absolute;inset:0;z-index:-2}
-#start video{object-position:73% 48%}
+video,#book img,.moonrise img,canvas{width:100%;height:100%;object-fit:cover;display:block}
+.moonrise,#book img,.scene figure,.scene:after,#start:after{position:absolute;inset:0;z-index:-2}
+.moonrise img{object-position:73% 48%}
 #start:after,.scene:after{content:'';background:linear-gradient(90deg,#03081372,transparent 58%),linear-gradient(transparent 66%,#020813ba);z-index:-1}
 .title{padding:4vh 0 0 1vw}
 .roles{gap:1.1em;color:#fff2d8}
@@ -42,20 +42,13 @@ h1 i{display:block;margin-left:.52em}
 .key:hover svg{transform:translateX(4px)}
 .launch svg{color:var(--gold);width:1.75em;height:1.6em;transition:transform .42s}
 .launch:hover svg{transform:rotate(-24deg)}
-.deck{position:absolute;inset:auto var(--edge) max(3.75svh,env(safe-area-inset-bottom)) var(--edge);gap:2em}
-.cut{gap:1em}
-.cut div span{font:italic 400 clamp(21px,1.85vw,34px)/1.16 Title,serif}
-.cut small{display:block;font-size:10px}
-.cut div{min-width:8.5em}
 .motion{width:46px;height:46px;border-radius:50%;justify-content:center;border:1px solid #fff2da80;background:#05122366}
 .motion:hover{border-color:var(--gold)}
 .motion span{width:10px;height:14px;border-inline:3px solid currentColor}
 .motion.paused span{border:7px solid transparent;border-left:11px solid currentColor;width:0;height:0;margin-right:-8px}
-.track{flex:1;background:#e4edff4d;height:1px}
-.track span{display:block;background:var(--gold);height:100%;transform-origin:0 0;transform:scaleX(0);transition:transform .25s linear}
-.advance button,.bloom-controls button{width:50px;height:46px;justify-content:center}
-.advance svg,.bloom-controls svg{height:22px;width:26px}
-.advance button:first-child,.bloom-controls button:first-child{transform:rotate(180deg)}
+.bloom-controls button{width:50px;height:46px;justify-content:center}
+.bloom-controls svg{height:22px;width:26px}
+.bloom-controls button:first-child{transform:rotate(180deg)}
 #work{margin:0 var(--edge);padding:2.6em 0;justify-content:space-between;gap:1.5em;flex-wrap:wrap;border-bottom:1px solid var(--rule)}
 #work a{font:400 clamp(25px,2.05vw,42px)/1.16 Title,serif;gap:.43em}
 #work small{font-size:11px}
@@ -123,10 +116,9 @@ figure .motion{position:absolute;right:1.3em;bottom:1.3em;background:#040916ad}
  header.solid{padding-block:6px}
  .cv{gap:.28em}
  .cv svg{width:.92em}
- #start{height:100svh;min-height:558px;align-items:flex-end;padding-bottom:clamp(110px,15svh,195px)}
- #start video{height:70%;object-position:72% center}
- #start video[data-film=lake]{object-position:50% center}
- #start video[data-film=town]{object-position:50% center}
+ #start{height:100svh;min-height:558px;align-items:flex-end;padding-bottom:max(7svh,env(safe-area-inset-bottom))}
+ .moonrise{height:70%}
+ .moonrise img{object-position:50% center}
  #start:after{background:linear-gradient(transparent 29%,#050b1360 44%,var(--night) 69%)}
  .title{padding:0}
  .roles{font-size:clamp(10px,2.45vw,15px);gap:.85em}
@@ -134,13 +126,7 @@ figure .motion{position:absolute;right:1.3em;bottom:1.3em;background:#040916ad}
  h1 i{margin-left:.64em}
  .actions{gap:6vw;font-size:clamp(14px,3.2vw,18px)}
  .key{padding:.76em 1.04em;gap:1em}
- .deck{gap:12px;bottom:max(3svh,env(safe-area-inset-bottom))}
- .cut{gap:10px}
- .cut div{min-width:0}
- .cut small{font-size:9px}
- .cut div span{font-size:21px}
- .advance button,.motion{width:44px;height:44px}
- .advance svg{width:22px}
+ .motion{width:44px;height:44px}
  #work{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;padding:32px 0}
  #work>small{grid-column:span 2;margin-bottom:12px}
  #work a{font-size:clamp(20px,5.6vw,32px);gap:.35em}
@@ -169,15 +155,14 @@ figure .motion{position:absolute;right:1.3em;bottom:1.3em;background:#040916ad}
  .links{font-size:14px}
 }
 @media(max-height:660px) and (orientation:portrait){
- #start{padding-bottom:87px}
- #start video{height:64%}
+ #start{padding-bottom:6svh}
+ .moonrise{height:64%}
  #start:after{background:linear-gradient(transparent 33%,#050b1388 45%,var(--night) 64%)}
  h1{font-size:clamp(74px,13vh,88px)}
- .deck{bottom:max(14px,env(safe-area-inset-bottom))}
 }
 @media(max-height:540px) and (orientation:landscape){
  #start{height:auto;min-height:460px;padding-bottom:80px}
- #start video{height:100%;object-position:70% center}
+ .moonrise{height:100%}
  #start:after{background:linear-gradient(90deg,#03081399,transparent 65%)}
  h1{font-size:84px}
  .title{padding-top:66px}

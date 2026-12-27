@@ -1,12 +1,12 @@
-// One transport for the reel and all the inline films. Offscreen media stays idle.
-export function screening(root,films){
+// Only project chapters use video. Offscreen media stays idle.
+export function screening(root){
   const media=[...root.querySelectorAll('video')]
-  const hero=media[0],bloom=media.at(-1),canvas=root.querySelector('#flower canvas')
+  const bloom=root.querySelector('#flower video'),canvas=root.querySelector('#flower canvas')
   const pref=matchMedia('(prefers-reduced-motion: reduce)')
   const save=!!navigator.connection?.saveData
   const toggle=root.querySelector('.switch'),controls=root.querySelector('.bloom-controls')
   const status=root.querySelector('.feedback')
-  let paused=pref.matches||save,slot=0,sculpture,opening=false
+  let paused=pref.matches||save,sculpture,opening=false
   const visible=new Set()
   function sync(){
     for(const b of root.querySelectorAll('.motion')){
@@ -39,21 +39,6 @@ export function screening(root,films){
   }
   observer.observe(canvas)
   for(const b of root.querySelectorAll('.motion'))b.onclick=()=>{paused=!paused;sync()}
-  hero.ontimeupdate=()=>root.querySelector('.track span').style.transform='scaleX('+(hero.currentTime/hero.duration||0)+')'
-  function change(n){
-    slot=(slot+n+films.length)%films.length
-    const [name,title,label]=films[slot]
-    hero.pause()
-    hero.removeAttribute('src')
-    hero.poster='./folio/'+name+'.webp'
-    hero.dataset.film=name
-    hero.setAttribute('aria-label',label)
-    hero.load()
-    root.querySelector('.cut small').textContent='Film 0'+(slot+1)+' / 0'+films.length
-    root.querySelector('.cut div span').textContent=title
-    sync()
-  }
-  root.querySelectorAll('.advance button').forEach((b,i)=>b.onclick=()=>change(i?1:-1))
   function film(message=''){
     if(document.activeElement===canvas||controls.contains(document.activeElement))toggle.focus({preventScroll:true})
     sculpture?.dispose()
