@@ -1,11 +1,12 @@
+import {createPortal} from 'react-dom'
 import {startingPoint,moveScout} from './scout'
 import {attachStick} from './pilot'
 import React,{useEffect,useMemo,useRef,useState} from 'react'
 import {Navigation,ArrowUp,ArrowDown,Camera,Maximize,Minimize,Check,ChevronLeft,ChevronRight,List,X} from 'lucide-react'
 import {read,save,clamp} from './worlds'
 import {skyCycle,logEvent,paintSky} from './phenomena'
-import {bindLens,notes,programme,tick,darkness} from './observation'
-import {drawTransit,postersReady,softwareView} from './skyPoster'
+import {bindLens,notes,programme,tick,darkness,impactShade,skyName} from './observation'
+import {drawTransit,postersReady,softwareView,drawImpact} from './skyPoster'
 import './watch.css'
 
 const motion=()=>matchMedia('(prefers-reduced-motion: reduce)')
@@ -21,7 +22,7 @@ export function SkyWatch({world,site,active,busy,close}){
   const [index,select]=useState(0),event=events[index]??events[0]
   const [playing,play]=useState(()=>!motion().matches)
   const [book,record]=useState(()=>read('sightings',{}))
-  const field=useRef(),paper=useRef(),sky=useRef(),list=useRef(),stage=useRef()
+  const shade=useRef(),field=useRef(),paper=useRef(),sky=useRef(),list=useRef(),stage=useRef()
   const survey=useRef(),drive=useRef({side:0,ahead:0,climb:0}),keys=useRef(new Set())
   const lens=useRef({...home(),travel:0,rise:0,scout:0,...startingPoint()}),clock=useRef(startTime(!playing))
   const position=useRef({...lens.current})
@@ -59,10 +60,10 @@ export function SkyWatch({world,site,active,busy,close}){
     if(previousMode.current!==active){select(0);clock.current=startTime(!playing);previousMode.current=active}
   },[active])
   const seen=name=>!!book?.[world.id+'/'+name]
-  function choose(i){
+  function choose(i,reveal=false){
     list.current?.close()
     Object.assign(lens.current,home())
-    clock.current=startTime(!playing)
+    clock.current={...startTime(!playing),reveal}
     select((i+events.length)%events.length)
   }
   useEffect(()=>{
@@ -153,7 +154,10 @@ export function SkyWatch({world,site,active,busy,close}){
       const blocked=document.hidden||!w||!h||!!document.querySelector('dialog[open],header [aria-expanded=true]')||
         !!document.querySelector('.transit')
       const current=clock.current
-      if(tick(current,now,blocked,playing)){choose(index+1);return}
+      if(tick(current,now,blocked,playing,event)){
+        choose(index+1,event==='Comet impact')
+        return
+      }
       if(blocked)return
       const dt=now-last;last=now
       if(!logged&&current.seen>=1.1){
@@ -182,7 +186,10 @@ export function SkyWatch({world,site,active,busy,close}){
         paintSky(c,w,h,event,t,world.seed,pref.matches)
         return
       }
-      field.current.style.setProperty('--blackout',darkness(event,t,playing).toFixed(4))
+      const fade=darkness(event,t,playing).toFixed(4)
+      if(field.current.style.getPropertyValue('--blackout')!==fade)field.current.style.setProperty('--blackout',fade)
+      const blackout=String(impactShade(event,t,current.reveal,playing))
+      if(shade.current.style.opacity!==blackout)shade.current.style.opacity=blackout
       let rendered=false
       if(renderer){
         try{rendered=renderer.draw(event,t,eye,w,h,dt,mode)}
@@ -194,7 +201,7 @@ export function SkyWatch({world,site,active,busy,close}){
         c.clearRect(0,0,w,h)
         backup??=softwareView(world,site)
         backup.begin(c,w,h,eye,t)
-        if(!drawTransit(c,w,h,event,t,eye)){
+        if(event!=='Comet impact'&&!drawTransit(c,w,h,event,t,eye)){
           c.save()
           c.translate(w*(.5+eye.x),h*(.26+eye.y))
           c.scale(eye.zoom,eye.zoom);c.translate(-w*.5,-h*.26)
@@ -202,6 +209,7 @@ export function SkyWatch({world,site,active,busy,close}){
           c.restore()
         }
         backup.finish(c,w,h,eye,t,!canvas.closest('.no-traveller'))
+        if(event==='Comet impact')drawImpact(c,w,h,eye,t,world.seed)
       }
     }
     frame=requestAnimationFrame(draw)
@@ -214,6 +222,7 @@ export function SkyWatch({world,site,active,busy,close}){
       {active&&<canvas ref={sky}/>}
     </div>
     {active&&<>
+      {createPortal(<div className="impact-shade" aria-hidden="true" ref={shade}/>,document.body)}
       <div className="shots" data-quiet={clean}>
         <button className="camera-shot" onClick={()=>{
           viewpoint((mode+1)%(extended?shots.length:3))
@@ -238,7 +247,7 @@ export function SkyWatch({world,site,active,busy,close}){
         </button>
         <div className="sighting">
           <button aria-label="Previous sky event" onClick={()=>choose(index-1)}><ChevronLeft/></button>
-          <h2 aria-live="polite" aria-atomic="true">{event==='Copper moon'?'Lunar eclipse':event}</h2>
+          <h2 aria-live="polite" aria-atomic="true">{skyName(event)}</h2>
           <button aria-label="Next sky event" onClick={()=>choose(index+1)}><ChevronRight/></button>
         </div>
         <p>{notes[event]}</p>
@@ -249,7 +258,7 @@ export function SkyWatch({world,site,active,busy,close}){
           <div className="log-title"><h2>Sky log</h2><button aria-label="Close sky log" onClick={()=>list.current.close()}><X/></button></div>
           <p>{world.name} · {count} of {events.length} observed</p>
           {events.map((e,i)=><button key={e} aria-current={i===index} onClick={()=>choose(i)}>
-            <small>{number(i+1)}</small><span>{e==='Copper moon'?'Lunar eclipse':e}<em>{notes[e]}</em></span>{seen(e)&&<Check aria-label="Observed"/>}
+            <small>{number(i+1)}</small><span>{skyName(e)}<em>{notes[e]}</em></span>{seen(e)&&<Check aria-label="Observed"/>}
           </button>)}
           <p>Tap the sky to aim or drag to track. Choose a sighting here or use the arrow keys. The camera switches viewpoints.</p>
         </div>

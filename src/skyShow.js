@@ -1,7 +1,7 @@
 import {clearance} from './scout.js'
 import * as T from 'three'
-import {deepPasses} from './observation.js'
-import {exposure} from './deepSky.js'
+import {deepPasses,contactTime,impactFlash} from './observation.js'
+import {exposure,impact} from './deepSky.js'
 import {valley} from './valley.js'
 import {framing} from './horizon.js'
 import {rng} from './worlds.js'
@@ -13,6 +13,7 @@ import {corona,storm,curtain,rings,sphere} from './skyOptics.js'
 // until the visitor actually selects a pass that needs it.
 const maps={
   ...Object.fromEntries(Object.keys(deepPasses).map(event=>[event,[]])),
+  'Comet impact':[],
   'Copper moon':['moon'],'Dark lens':['cosmos'],
   'Ring passage':['saturn','rings','moon'],
   Eclipse:['moon'],Lightning:[],Aurora:[],Comet:['moon'],'Meteor shower':[]
@@ -88,6 +89,7 @@ function dustStream(rand,time,shower){
 }
 function build(root,event,assets,seed){
   const spin={value:0},time={value:0},rand=rng(seed),phase=rand()*6.28
+  if(event==='Comet impact')return impact(root,rand,time)
   if(event in deepPasses||event==='Copper moon')return exposure(root,event,assets,rand,time)
   if(event==='Lightning'){
     root.add(storm(time,phase))
@@ -172,6 +174,7 @@ export function observatory(canvas,world,site){
   }
   const landscape=valley(scene,world,site,texture)
   const {platform,u,life}=landscape
+  const strike=new T.Vector3(-2,Math.max(0,landscape.height(-2,-45))+.1,-45)
   const point=e=>{
     if(!life||matchMedia('(prefers-reduced-motion: reduce)').matches)return
     life.pointer.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2)
@@ -242,12 +245,20 @@ export function observatory(canvas,world,site){
       const wide=event==='Meteor shower'||event==='Aurora'||event==='Lightning'
       root.scale.setScalar(wide?68:scale)
       root.position.set(0,wide?112:105,-365)
+      const striking=event==='Comet impact'
+      if(striking){
+        // Unlike a distant pass this one descends in actual valley units.
+        root.rotation.set(0,0,0)
+        root.scale.setScalar(1)
+        root.position.copy(strike)
+        if(t>=contactTime)u.impact.value.set(strike.x,strike.z,contactTime)
+      }
       root.visible=!!animate
       animate?.(t)
       u.timelapse.value=event==='Star trails'?t*.061:0
       u.solar.value=event==='Eclipse'||event==='Solar flare'?0:1
-      u.night.value=(event in deepPasses||event==='Copper moon')?.94:event==='Meteor shower'||event==='Aurora'?.8:event==='Eclipse'?.95*Math.exp(-(((t-11)*.37)**2)):.08
-      const flash=event==='Meteor shower'?Math.max(...[2.52,8.3,14.6,19.3].map(x=>Math.exp(-(((t-x)*4.8)**2)))):0
+      u.night.value=striking?.67:(event in deepPasses||event==='Copper moon')?.94:event==='Meteor shower'||event==='Aurora'?.8:event==='Eclipse'?.95*Math.exp(-(((t-11)*.37)**2)):.08
+      const flash=striking?impactFlash(t):event==='Meteor shower'?Math.max(...[2.52,8.3,14.6,19.3].map(x=>Math.exp(-(((t-x)*4.8)**2)))):0
       u.flash.value=flash
       sun.color.set(site.terrain==='lava'?0xff763c:site.ice?0xffdfbc:0xffbd84)
       sun.intensity=3.48-1.25*u.night.value+.9*flash

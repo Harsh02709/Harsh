@@ -92,7 +92,7 @@ async function run(url,fallback){
     await desktop.waitForURL('**/?play#world/2')
     await button('Land here').click()
     await desktop.locator('.scenic-switch').click()
-    const count=fallback?7:15
+    const count=fallback?8:16
     await desktop.waitForFunction(n=>document.querySelectorAll('.sky-list [aria-current]').length===n,count)
     assert.match(await desktop.locator('.sky-list').textContent(),/Meteor shower/)
     const names=await desktop.locator('.sky-list [aria-current] span').evaluateAll(items=>items.map(i=>i.firstChild.textContent))

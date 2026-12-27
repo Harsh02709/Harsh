@@ -1,3 +1,4 @@
+import {contactTime,impactPath,impactFlash} from './observation.js'
 import {rng} from './worlds.js'
 import {framing} from './horizon.js'
 
@@ -141,4 +142,36 @@ export function softwareView(world,site){
       }
     }
   }
+}
+
+function halo(c,x,y,r,color){
+  const g=c.createRadialGradient(x,y,0,x,y,r)
+  g.addColorStop(0,color);g.addColorStop(1,'#00000000')
+  c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)
+}
+
+export function drawImpact(c,w,h,eye,t,seed){
+  const rand=rng(seed),p=impactPath(t)
+  const f=h*.91/(45-p.z),x=w*(.5+eye.x)+(p.x-2)*f,y=h*(.64+eye.y*.76-eye.rise*.14)-p.y*f
+  c.save();c.globalCompositeOperation='lighter'
+  if(t<contactTime){
+    for(let i=0;i<30;i++){
+      const dx=(-8+rand()*12)*f,dy=(-29+rand()*11)*f
+      const g=c.createLinearGradient(x,y,x+dx,y+dy)
+      g.addColorStop(0,'#ffa34e80');g.addColorStop(1,'#87cfff00')
+      c.strokeStyle=g;c.lineWidth=f*.5
+      c.beginPath();c.moveTo(x,y);c.lineTo(x+dx,y+dy);c.stroke()
+    }
+    halo(c,x,y,5*f,'#ff7926');halo(c,x,y,1.4*f,'#fff9ca')
+  }else{
+    const age=t-contactTime
+    halo(c,x,y,h*.56*impactFlash(t)+1,'#ffce87')
+    for(let i=0;i<245;i++){
+      const a=rand()*Math.PI*2,d=age*f*(5+rand()*17)
+      const j=age*f*(6+rand()*15-age*13)
+      c.fillStyle=i%2?'#ff7b2b':'#ffe3a9'
+      c.fillRect(x+Math.cos(a)*d,y-j+Math.sin(a)*d*.28,2,2)
+    }
+  }
+  c.restore()
 }

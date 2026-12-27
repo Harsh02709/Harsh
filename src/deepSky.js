@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {contactTime,impactPath} from './observation.js'
 import {sphere,corona} from './skyOptics.js'
 
 const pi=Math.PI
@@ -228,4 +229,50 @@ export function exposure(root,event,assets,rand,time){
     return t=>{time.value=t}
   }
   throw Error('Unknown exposure')
+}
+
+// Shared world-space origin at the valley floor. The ice sheds a wake
+// along its incoming vector, then showers the basin with ballistic debris.
+export function impact(root,rand,time){
+  const stone=new T.IcosahedronGeometry(1,3)
+  const v=stone.attributes.position
+  for(let i=0;i<v.count;i++){
+    const x=v.getX(i),y=v.getY(i),z=v.getZ(i)
+    const k=1.38+.14*Math.cos(6*x+3*z)*Math.sin(7*y)+.09*Math.sin(18*x-7*z)
+    v.setXYZ(i,x*k,y*k*.81,z*k)
+  }
+  stone.computeVertexNormals()
+  const rock=new T.Mesh(stone,new T.MeshStandardMaterial({color:0x614138,roughness:.94,emissive:0x892406}))
+  root.add(rock)
+  const wake=emitter(root,rand,time,3000,`
+    float lag=r*r;
+    float width=(1.15+lag*5.8)*sqrt(seed.z);
+    p=vec3(-16.,34.,-80.)*lag+vec3(cos(a),sin(a),scatter)*width;
+    p.x+=sin(lag*9.-time*3.)*lag*2.;
+    vec3 fire=mix(vec3(1.,.27,.041),vec3(.48,.78,1.),smoothstep(.02,.64,lag));
+    size=(.82+seed.w*1.6)*(1.-lag*.66);
+    pigment=vec4(fire,(.13+.25*seed.w)*(1.-lag));
+  `)
+  emitter(root,rand,time,2400,`
+    float t=max(0.,time-${contactTime}.);
+    float speed=6.+r*21.;
+    float radius=t*speed;
+    float height=t*(6.+seed.w*23.-15.*t);
+    if(seed.z<.37){
+      radius=23.*sqrt(t)*(1.+scatter*.058);
+      height=.2+seed.z*1.7;
+    }
+    p=vec3(cos(a)*radius,height,sin(a)*radius);
+    size=.38+.89*seed.z;
+    pigment=vec4(mix(vec3(1.,.23,.05),vec3(1.,.94,.68),r),
+      step(${contactTime}.,time)*(1.-smoothstep(.18,1.48,t))*.68);
+  `)
+  return t=>{
+    time.value=t
+    const p=impactPath(t)
+    rock.position.set(p.x,p.y,p.z)
+    rock.rotation.set(t*.51,t*.74,.26)
+    wake.position.copy(rock.position)
+    wake.visible=rock.visible=t<contactTime
+  }
 }

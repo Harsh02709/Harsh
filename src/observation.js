@@ -2,6 +2,14 @@ import {skyCycle} from './phenomena.js'
 import {clamp,smooth} from './worlds.js'
 
 export const seconds=22
+export const contactTime=12
+export const duration=event=>event==='Comet impact'?contactTime+2:seconds
+export const skyName=event=>event==='Copper moon'?'Lunar eclipse':event
+export const impactFlash=t=>Math.exp(-(((t-contactTime-.15)/.31)**2))
+export function impactPath(t){
+  const remaining=1-clamp(t/contactTime,0,1)
+  return {x:-54*remaining,y:112*remaining,z:-265*remaining}
+}
 export const deepPasses={
   'Spiral galaxy':'Watch the star lanes turn around the brighter core.',
   'Fireball':'A single meteor splits into hot fragments.',
@@ -14,6 +22,7 @@ export const deepPasses={
 }
 export const notes={
   ...deepPasses,
+  'Comet impact':'An icy nucleus plunges into the valley. The sky goes black before the next sighting.',
   'Copper moon':'A lunar eclipse sweeps the valley into darkness, then moonlight returns.',
   'Ring passage':'Watch two moons slip behind the ring plane.',
   'Aurora':'Curtains of charged particles ripple along the field.',
@@ -23,7 +32,7 @@ export const notes={
   'Lightning':'Follow the branching discharge across the clouds.'
 }
 export function programme(world,site,extended=true){
-  const events=['Copper moon','Ring passage']
+  const events=['Comet impact','Copper moon','Ring passage']
   const offset=world.id===2?0:world.seed%events.length
   const local=[...events.slice(offset),...events.slice(0,offset),...skyCycle(world,site)]
   return extended?[...local,...Object.keys(deepPasses)]:local
@@ -38,15 +47,22 @@ export function darkness(event,t,playing=true){
   return 0
 }
 
+export function impactShade(event,t,reveal,playing){
+  if(!playing)return 0
+  if(event==='Comet impact')return ramp(t,contactTime+.48,contactTime+1.33)
+  return reveal?1-ramp(t,0,1.2):0
+}
+
 // Discard suspended wall time. Viewing time and playhead are independent:
 // a still scene under reduced motion counts toward discovery too.
-export function tick(clock,now,blocked,playing){
+export function tick(clock,now,blocked,playing,event){
+  const end=duration(event)
   const dt=clock.last==null?0:clamp((now-clock.last)*.001,0,.25)
   clock.last=blocked?null:now
   if(blocked)return false
   clock.seen+=dt
-  if(playing)clock.time=Math.min(seconds,clock.time+dt)
-  return playing&&clock.time>=seconds
+  if(playing)clock.time=Math.min(end,clock.time+dt)
+  return playing&&clock.time>=end
 }
 
 export function bindLens(node,lens,onTap){

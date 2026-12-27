@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {worlds} from '../src/worlds.js'
 import {survey} from '../src/field.js'
-import {bindLens,notes,programme,seconds,tick,darkness} from '../src/observation.js'
+import {bindLens,notes,programme,seconds,tick,darkness,impactPath,impactShade,contactTime,duration} from '../src/observation.js'
 import {attachStick,propulsion,stickVector,swipePitch} from '../src/pilot.js'
 
 test('every world gets a repeatable local programme with a distinct description for each pass',()=>{
@@ -22,10 +22,10 @@ test('every world gets a repeatable local programme with a distinct description 
     if(site.plate==='tides')assert.ok(!events.includes('Eclipse'))
   }
   const earth=programme(worlds[2],survey(worlds[2]))
-  assert.equal(earth.length,15)
+  assert.equal(earth.length,16)
   assert.ok(earth.length*seconds>300)
-  assert.equal(programme(worlds[2],survey(worlds[2]),false).length,7)
-  assert.deepEqual(earth.slice(0,2),['Copper moon','Ring passage'])
+  assert.equal(programme(worlds[2],survey(worlds[2]),false).length,8)
+  assert.deepEqual(earth.slice(0,2),['Comet impact','Copper moon'])
 })
 
 test('hidden time and jumps in the playhead cannot earn discoveries or skip an event',()=>{
@@ -127,4 +127,20 @@ test('the eclipse reaches total darkness, returns to light and never blacks out 
     assert.ok(darkness(name,9)>0&&darkness(name,9)<1)
     assert.ok(Math.abs(darkness(name,9)-darkness(name,13))<1e-6)
   }
+})
+
+test('the comet reaches the floor, blacks out and releases the next event exactly once',()=>{
+  const name='Comet impact',end=duration(name)
+  const point=impactPath(contactTime)
+  assert.ok(Math.hypot(point.x,point.y,point.z)===0)
+  assert.ok(impactPath(contactTime-1).y>0)
+  assert.equal(impactShade(name,contactTime,false,true),0)
+  assert.equal(impactShade(name,end-.5,false,true),1)
+  assert.equal(impactShade(name,end-.5,false,false),0)
+  const clock={last:0,time:end-.12,seen:1}
+  assert.equal(tick(clock,100,false,true,name),false)
+  assert.equal(tick(clock,200,false,true,name),true)
+  assert.equal(impactShade('Ring passage',0,true,true),1)
+  assert.equal(impactShade('Ring passage',1.2,true,true),0)
+  assert.equal(impactShade('Ring passage',0,false,true),0)
 })
