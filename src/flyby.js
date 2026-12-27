@@ -63,17 +63,18 @@ export function nextDestination(pose,cluster,recent=[],preferred=null){
 
 // A leg begins exactly at the previous camera pose. First steer toward
 // the new world, brake into its orbit, then fly one complete inclined lap.
-export function flyby({x,y,z,yaw,pitch},target){
+export function flyby({x,y,z,yaw,pitch},target,mode='auto'){
   const [a,b,c]=target.centre
   const dx=a-x,dy=b-y,dz=c-z
   const initial=Math.hypot(dx,dy,dz),range=target.range??orbitRadius*target.radius
   const angle=turnNear(yaw,Math.atan2(dx,dz))
   const elev=Math.atan2(dy,Math.hypot(dx,dz))
-  const aimTime=1.4+Math.abs(angle-yaw)*.58
-  const arrival=aimTime+clamp(Math.abs(initial-range)/205,1.2,7.5)
-  return seconds=>{
-    const aim=smooth(clamp(seconds/aimTime,0,1))
-    const approach=smooth(clamp((seconds-aimTime*.55)/(arrival-aimTime*.55),0,1))
+  const fast=mode==='fast'
+  const aimTime=fast?.61+Math.abs(angle-yaw)*.29:1.4+Math.abs(angle-yaw)*.58
+  const arrival=mode==='resume'?0:aimTime+(fast?clamp(Math.abs(initial-range)/620,.95,2.35):clamp(Math.abs(initial-range)/205,1.2,7.5))
+  const sample=seconds=>{
+    const aim=arrival?smooth(clamp(seconds/aimTime,0,1)):1
+    const approach=arrival?smooth(clamp((seconds-aimTime*.55)/(arrival-aimTime*.55),0,1)):1
     const t=clamp((seconds-arrival)/lapSeconds,0,1)
     // Constant angular velocity through most of the lap, with soft banks
     // at either end. Integrate the two linear speed ramps analytically.
@@ -87,5 +88,65 @@ export function flyby({x,y,z,yaw,pitch},target){
       yaw:yaw+(bearing-yaw)*aim,pitch:pitch+(clamp(rise-.132,-1.48,1.48)-pitch)*aim,
       bank:clamp((angle-yaw)*.28,-.7,.7)*Math.sin(Math.PI*aim)+.41*Math.min(1,t/ramp,(1-t)/ramp),
       orbiting:seconds>=arrival&&t<1,done:t===1}
+  }
+  sample.entry=sample(arrival)
+  return sample
+}
+
+// A straight line back from the far side would cut through the planet.
+// First follow the cleared orbital shell to the stored transfer point,
+// then retrace the same safe segment in either direction.
+function retrace(pose,current,target,exit,entry){
+  const [a,b,c]=current.centre
+  const bearing=p=>Math.atan2(a-p.x,c-p.z)
+  const elevation=p=>Math.atan2(b-p.y,Math.hypot(a-p.x,c-p.z))
+  const angle=bearing(pose),rise=elevation(pose)
+  const turn=turnNear(angle,bearing(exit))-angle,tilt=elevation(exit)-rise
+  const duration=.18+.39*Math.hypot(turn,tilt)
+  const lap=flyby(entry,target,'resume')
+  const end=lap(0)
+  const yaw=pose.yaw+turn,finalYaw=turnNear(yaw,end.yaw)
+  const offset=finalYaw-end.yaw
+  return seconds=>{
+    if(seconds<duration){
+      const f=smooth(seconds/duration),az=angle+turn*f,el=rise+tilt*f
+      const horizontal=current.range*Math.cos(el)
+      return {x:a-horizontal*Math.sin(az),y:b-current.range*Math.sin(el),z:c-horizontal*Math.cos(az),
+        yaw:pose.yaw+turn*f,pitch:pose.pitch+(exit.pitch-pose.pitch)*f,bank:.3*Math.sin(Math.PI*f)*Math.sign(turn)}
+    }
+    const t=(seconds-duration)/2
+    if(t>=1){
+      const p=lap(seconds-duration-2)
+      p.yaw+=offset
+      return p
+    }
+    const f=smooth(t),pan=smooth(Math.min(1,t*1.65))
+    return {x:exit.x+(entry.x-exit.x)*f,y:exit.y+(entry.y-exit.y)*f,z:exit.z+(entry.z-exit.z)*f,
+      yaw:yaw+(finalYaw-yaw)*pan,pitch:exit.pitch+(end.pitch-exit.pitch)*pan,bank:.24*Math.sin(Math.PI*pan)*Math.sign(finalYaw-yaw)}
+  }
+}
+
+// One history per uninterrupted Auto session. Keep positions as well as
+// IDs because separate sectors can contain copies of the same world.
+export function tourRoute(){
+  const stops=[]
+  let index=-1
+  return (pose,cluster,direction=1,preferred=null,fast=false)=>{
+    const next=index+direction
+    if(next<0)return null
+    let path
+    if(next===stops.length){
+      const target=nextDestination(pose,cluster,stops.slice(-10).map(s=>s.target.id),preferred)
+      if(!target)return null
+      path=flyby(pose,target,fast?'fast':'auto')
+      stops.push({target,departure:pose,entry:path.entry})
+    }else{
+      const link=stops[Math.max(next,index)]
+      path=retrace(pose,stops[index].target,stops[next].target,
+        direction<0?link.entry:link.departure,direction<0?link.departure:link.entry)
+    }
+    index=next
+    if(stops.length>32){stops.shift();index--}
+    return {target:stops[index].target,path,canBack:index>0}
   }
 }

@@ -119,4 +119,21 @@
 
 /* Retain the landing decision even when the rest of the cockpit fades. */
 .shell.quiet .flight .target.auto-land{opacity:1;pointer-events:auto}
-.shell.quiet .flight .auto-land .overline{visibility:hidden}
+.shell .flight .target.auto-land{align-items:center;max-width:none}
+.flight .auto-land .overline{
+ display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+ color:#ffd1a9;letter-spacing:.09em;text-align:center;text-shadow:0 1px 5px #000,0 0 12px #000
+}
+.orbit-steps{display:grid;grid-template-columns:44px 92px 44px;align-items:center;gap:7px}
+.orbit-steps .round{min-width:0;width:100%;background-color:#081221d9}
+.orbit-steps .round:disabled{opacity:.4;cursor:default}
+.flight .target .orbit-steps svg{display:block}
+.shell .flight .orbit-steps .primary{padding-inline:4px;min-height:46px;font-size:.91rem}
+@media(max-width:760px),(pointer:coarse){
+ .shell .flight .target.auto-land{right:48%;transform:translateX(50%);width:min(40vw,194px)}
+ .orbit-steps{width:100%;gap:4px;grid-template-columns:min(27%,44px) 1fr min(27%,44px)}
+ .shell .flight .target.auto-land .primary{font-size:.875rem;padding-inline:2px}
+}
+@media(max-width:359px){
+ .shell .flight .target.auto-land{right:50%;width:166px;bottom:calc(var(--controls) + 92px)}
+}

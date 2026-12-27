@@ -1,5 +1,5 @@
 import {exposure,horizon,insertion} from './capture.js'
-import {intercept,flyby,nextDestination} from './flyby.js'
+import {intercept,tourRoute} from './flyby.js'
 import {attachStick,propulsion,swipePitch,swipeYaw} from './pilot.js'
 import {motionAudio} from './audio.js'
 import {recordFrame} from './instruments.js'
@@ -115,30 +115,33 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   let resizePending=true,entering=false,compact
   const guide=steering.current
   let launch=guide.launch,revealAt
-  const recent=[]
-  let destination,orbit=null
+  let tour,destination,canBack,orbit=null
   function setOrbit(id){
     if(id===orbit)return
-    orbit=id;guide.setOrbit(id)
+    orbit=id;guide.setOrbit(id==null?null:{id,canBack})
   }
-  function beginLeg(pose,preferred){
-    destination=nextDestination(pose,cluster,recent,preferred)
-    if(!destination)return false
-    recent.push(destination.id)
-    if(recent.length>10)recent.shift()
-    guide.path=flyby(pose,destination)
+  function beginLeg(pose,preferred,direction=1,fast=false){
+    const leg=tour(pose,cluster,direction,preferred,fast)
+    if(!leg)return false
+    setOrbit(null)
+    destination=leg.target
+    canBack=leg.canBack
+    guide.path=leg.path
     guide.elapsed=0
     assets?.load(destination.id,192)
     return true
   }
   guide.startAuto=()=>{
     if(guide.path||entering||capture||!guide.pose||drag||guide.boost||keys.size||stick.classList.contains('held'))return
-    recent.length=0
+    tour=tourRoute()
     if(beginLeg(guide.pose,found.find(p=>p.id===target))){
       manual=true
       forward=side=lift=rudder=turn=0
       guide.track(true)
     }
+  }
+  guide.stepAuto=direction=>{
+    if(orbit!=null&&guide.path&&!entering&&!capture)beginLeg(guide.pose,null,direction,true)
   }
   guide.stopAuto=takeOver
   function enter(body){

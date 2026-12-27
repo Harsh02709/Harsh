@@ -170,7 +170,8 @@ export function Flight({world,jump,busy,approach,showMap,art,land,steering,launc
  // The renderer survives the launch. Its original callback still sees
  // the launch trip and would silently reject later taps and collisions.
  const navigate=useEffectEvent(approach)
- const [tracking,track]=useState(false),[orbit,setOrbit]=useState(null)
+ const [tracking,track]=useState(false),[stop,setOrbit]=useState(null)
+ const orbit=stop?.id
  const [info,setInfo]=useState([null,0]),[reset,resetView]=useState(0)
  useEffect(()=>{
    track(false);setOrbit(null)
@@ -211,8 +212,14 @@ export function Flight({world,jump,busy,approach,showMap,art,land,steering,launc
      </button>
    </div>
    {orbit!=null?<div key={orbit} className="target auto-land">
-     <span className="overline">In orbit</span>
-     <button className="primary" onClick={()=>land(orbit)}><Footprints/>Land on {worlds[orbit].name}</button>
+     <span className="overline" role="status">{worlds[orbit].name}</span>
+     <div className="orbit-steps" role="group" aria-label="Auto orbit">
+       <button className="round" aria-label="Previous planet" title="Previous planet" disabled={!stop.canBack}
+         onClick={()=>steering.current.stepAuto(-1)}><ChevronLeft size={19}/></button>
+       <button className="primary" aria-label={'Land on '+worlds[orbit].name} onClick={()=>land(orbit)}>Land</button>
+       <button className="round" aria-label="Next planet" title="Next planet"
+         onClick={()=>steering.current.stepAuto(1)}><ChevronRight size={19}/></button>
+     </div>
    </div>:info[0]!=null&&<div className="target">
      <span className="overline">In sight</span>
      <button className="primary" onClick={()=>approach(info[0],steering.current.targets?.find(p=>p.id===info[0]))}><Globe2/>Orbit {worlds[info[0]].name}</button>

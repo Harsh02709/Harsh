@@ -13,7 +13,7 @@ test('flight ray projection is invertible through turns and pitch extrema',()=>{
   }
 })
 
-import {flyby,firstContact,intercept,nextDestination} from '../src/flyby.js'
+import {flyby,firstContact,intercept,nextDestination,tourRoute} from '../src/flyby.js'
 import {neighbourhood,sightlines,projectBody} from '../src/flight.js'
 import {swipeYaw} from '../src/pilot.js'
 import {initEngine} from '../src/worlds.js'
@@ -133,5 +133,37 @@ test('impact pose stays on the capture boundary even at boost speed',()=>{
     assert.ok(Math.abs(hit.z-(408-direction*106*1.18))<1e-8)
     assert.equal(hit.x,16)
     assert.equal(hit.y,84)
+  }
+})
+
+test('Auto lets the pilot skip, retrace the last transfer and resume the same sequence',()=>{
+  for(const compact of [true,false]){
+    let pose={x:0,y:0,z:54,yaw:0,pitch:0}
+    const tour=tourRoute(),ids=[]
+    const travel=(direction,wait)=>{
+      const cluster=neighbourhood(...[pose.x,pose.y,pose.z].map(v=>Math.round(v/680)),2,compact)
+      const leg=tour(pose,cluster,direction,null,true)
+      assert.ok(leg)
+      const first=leg.path(0)
+      for(const k of ['x','y','z','yaw','pitch'])assert.ok(Math.abs(first[k]-pose[k])<1e-6,k)
+      let arrival=null
+      for(let i=1;i<=2200;i++){
+        const next=leg.path(i/100)
+        assert.equal(firstContact(pose,next,cluster),null)
+        assert.ok(Math.hypot(pose.x-next.x,pose.y-next.y,pose.z-next.z)<20)
+        pose=next
+        if(pose.orbiting)arrival??=i
+        if(arrival&&i>=arrival+wait)break
+      }
+      assert.ok(arrival&&arrival<440)
+      return leg
+    }
+    const first=travel(1,730)
+    assert.equal(first.canBack,false)
+    assert.equal(tour(pose,[],-1),null)
+    ids.push(first.target.id)
+    for(let i=0;i<6;i++)ids.push(travel(1,680).target.id)
+    for(let i=5;i>=0;i--)assert.equal(travel(-1,900).target.id,ids[i])
+    for(let i=1;i<=6;i++)assert.equal(travel(1,180).target.id,ids[i])
   }
 })
