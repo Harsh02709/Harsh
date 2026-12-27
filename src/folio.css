@@ -241,3 +241,18 @@ figure .motion{position:absolute;right:1.2em;bottom:1.2em;background:#040916ad;z
 .rest #write,.postcard #write{background:linear-gradient(transparent 30%,#050609ed 72%),#050609 url('/folio/rings-far.webp') center 40%/cover}
 .rest .blue-guide{position:absolute;inset:16svh auto auto 43vw;opacity:1;transform:scale(.73) rotate(-19deg)!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#work .work-link{grid-template-columns:auto minmax(0,1fr) auto auto;gap:clamp(.7rem,1.6vw,2.4rem)}
+.work-link>img{width:clamp(78px,7vw,138px);height:auto;aspect-ratio:1.65;object-fit:cover}
+.work-link>svg{width:.78em;height:.78em;color:var(--amber)}
+.work-link>span{overflow-wrap:anywhere}
+.more-work summary{display:flex;justify-content:space-between;cursor:pointer;min-height:48px;align-items:center}
+.more-work summary:after{content:'+'}
+.more-work[open] summary:after{content:'−'}
+.flythrough{height:185svh;pointer-events:auto}
+.rest .flythrough{display:none}
+@media(max-width:720px){
+ #work .work-link{gap:.62rem;font-size:clamp(1.05rem,4.75vw,1.65rem)}
+ .work-link>img{width:15.5vw}
+ .work-link small{font-size:.75rem}
+}
+@media(max-width:370px){.work-link small{display:none}#work .work-link{grid-template-columns:auto 1fr auto}}

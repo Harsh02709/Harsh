@@ -1,4 +1,4 @@
-// Only project chapters use video. Offscreen media stays idle.
+// A project can have a film alone or a film and an interactive sculpture.
 export function screening(root){
   const media=[...root.querySelectorAll('video')]
   const bloom=root.querySelector('#flower video'),canvas=root.querySelector('#flower canvas')
@@ -10,7 +10,7 @@ export function screening(root){
   const visible=new Set()
   function sync(){
     for(const b of root.querySelectorAll('.motion')){
-      b.setAttribute('aria-label',paused?'Play films':'Pause films')
+      b.setAttribute('aria-label',paused?'Play film':'Pause film')
       b.classList.toggle('paused',paused)
     }
     for(const video of media){
@@ -34,11 +34,12 @@ export function screening(root){
       video.load()
       const b=video.parentElement.querySelector('.motion')
       b.title='Film unavailable. Press to retry.'
+      status.textContent='Film unavailable. Press play to retry.'
       paused=true;sync()
     }
   }
-  observer.observe(canvas)
-  for(const b of root.querySelectorAll('.motion'))b.onclick=()=>{paused=!paused;sync()}
+  if(canvas)observer.observe(canvas)
+  for(const b of root.querySelectorAll('.motion'))b.onclick=()=>{if(!sculpture)status.textContent='';paused=!paused;sync()}
   function film(message=''){
     if(document.activeElement===canvas||controls.contains(document.activeElement))toggle.focus({preventScroll:true})
     sculpture?.dispose()
@@ -51,7 +52,7 @@ export function screening(root){
     sync()
   }
   const unavailable=()=>film('The live sculpture needs WebGL 2. The original film is available here.')
-  toggle.onclick=async()=>{
+  if(toggle)toggle.onclick=async()=>{
     if(opening)return
     if(sculpture)return film()
     opening=true
@@ -74,5 +75,5 @@ export function screening(root){
   document.addEventListener('visibilitychange',sync)
   addEventListener('pageshow',sync)
   sync()
-  return {pause(value){paused=value;sync()}}
+  pref.addEventListener('change',()=>{paused=pref.matches||save;sync()})
 }

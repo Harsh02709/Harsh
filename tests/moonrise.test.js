@@ -62,8 +62,8 @@ test('The butterfly ranges from the top to the bottom even if the visitor never 
 
 test('Section centres line up with camera marks, including direct links and reverse scroll',()=>{
   const offsets=stops.map((_,i)=>i*725+(i?600:0))
-  for(const i of [0,1,5,7,4,1,0,8]){
-    assert.equal(sectionTime(offsets,offsets[i]),i===0?0:i+2)
+  for(const i of [0,1,2,3,2,1,0,3]){
+    assert.equal(sectionTime(offsets,offsets[i]),[0,3,9,10][i])
   }
   assert.equal(sectionTime(offsets,-50),0)
   assert.equal(sectionTime(offsets,offsets.at(-1)+128),10)

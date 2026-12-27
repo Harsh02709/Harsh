@@ -2,8 +2,8 @@ import './press.js'
 import {layout} from './letters.js'
 import {journey} from './passage.js'
 import {atlasURL} from './atlas.js'
-import {person,projects} from './showcase.js'
-import {screening} from './screening.js'
+import {person} from './showcase.js'
+import {workIndex,workURL,lookup} from './collection.js'
 
 const explore=()=>/^#(world|land|rings|fly|launch|map|projects|lab|classic|about|contact)(\/|$)/.test(location.hash)
 const root=document.getElementById('root')
@@ -21,7 +21,11 @@ if(explore()){
   addEventListener('hashchange',()=>{if(!explore())location.reload()})
 }else{
   import('./folio.css').then(render)
-  addEventListener('hashchange',()=>{if(explore())location.reload()})
+  addEventListener('hashchange',()=>{
+    const old=lookup(location.hash.slice(1))
+    if(old)location.replace(workURL(old.id))
+    else if(explore())location.reload()
+  })
 }
 
 // Use the two lines of Harsh's original outline drawing as an accessible
@@ -38,30 +42,17 @@ function signature(){
 }
 
 function render(){
-  const [game,orbit,orvyn]=projects
-  const source=orbit.link.replace('/tree/','/blob/')
+  const key=new URLSearchParams(location.search).get('work')
+  const piece=lookup(key||location.hash.slice(1))
+  if(piece){
+    if(!key)history.replaceState(null,'',workURL(piece.id))
+    return import('./piece.js').then(({displayPiece})=>displayPiece(root,piece))
+  }
   const icon=d=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${d}"/></svg>`
   const down=icon('M12 2v14m-6-6 6 6 6-6M3 16v5h18v-5')
   const tiles=icon('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z')
   const outside=(url,label)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`
-  const film=(name,label)=>`<video muted loop playsinline preload="none" aria-label="${label}" poster="./folio/${name}.webp" data-film="${name}"></video>`
-  const toggle='<button class="motion" type="button" aria-label="Pause films"><span></span></button>'
   const launch=`<a href="?play#launch/2" class="launch"><svg aria-hidden="true" viewBox="0 0 42 32"><circle cx="21" cy="16" r="12.8"/><ellipse cx="21" cy="16" rx="21" ry="4" transform="rotate(-29 21 16)"/></svg>Play Orbit</a>`
-  const work=[
-    ['town','The Mystic Town','Game','town'],
-    ['orbit','Orbit','WebGL','eclipse'],
-    ['orvyn','Orvyn','Backend',null],
-    ['book','Empty Inside','Novel','wanderer-small'],
-    ['bloom','Night Bloom','Sculpture','bloom']
-  ]
-  const stream=`<svg viewBox="0 0 540 320" aria-hidden="true" fill="none">
-    <defs><linearGradient id="thread"><stop stop-color="#557b95"/><stop offset=".35" stop-color="#96d8ff"/><stop offset=".78" stop-color="#ffe0ae"/><stop offset="1" stop-color="#ff8e49"/></linearGradient></defs>
-    ${Array.from({length:100},(_,i)=>{
-      const y=28+i*2.66
-      return `<path pathLength="1" d="M4 ${y}C200 ${y+Math.sin(i/16)*63} 241 ${152+168*Math.cos(i*.065)} 529 160"/>`
-    }).join('')}
-    <circle cx="529" cy="160" r="6" fill="#ffab63" />
-  </svg>`
   root.innerHTML=`
     <a class="skip" href="#work">Skip to work</a>
     <div class="universe" aria-hidden="true">
@@ -97,59 +88,10 @@ function render(){
       <nav aria-label="Selected work" id="work">
         <div class="index">
           <h2>Selected work</h2>
-          ${work.map(([anchor,title,kind,photo])=>`<a href="#${anchor}">
-            <span class="mini">${photo?`<img alt="" loading="lazy" src="./folio/${photo}.webp">`:'<span class="thread-mini"></span>'}</span>
-            <span>${title}</span><small>${kind}</small></a>`).join('')}
+          ${workIndex()}
         </div>
       </nav>
-      <article id="town" class="screen">
-        <figure>${film('town','A locked door and an underground passage from my Steam trailer.')}${toggle}</figure>
-        <div class="essay">
-          <small>Independent release / Unreal Engine</small>
-          <h2>ZERO<span class="subtitle">The Mystic Town</span></h2>
-          <p>How long would you spend looking for a key if you couldn’t see what was chasing you? I built the town, programmed the game and released it on Steam as Intergalacto-1 on 16 July 2024.</p>
-          <div class="links">${outside(game.link,'View on Steam')}<a href="?play#projects/game">Game design</a></div>
-        </div>
-      </article>
-      <article id="orbit" class="screen">
-        <figure>${film('eclipse','A traveller watches a solar eclipse above a sea of clouds.')}${toggle}</figure>
-        <div class="essay">
-          <small>C++ / WebAssembly / Three.js</small>
-          <h2>Orbit</h2>
-          <p>Follow Moth from Earth to Saturn’s rings, or set out for one of 256 fictional worlds. My renderer grows each landscape from a seed and keeps only nearby worlds in detail.</p>
-          <div class="links">${launch}<a href="?play#rings/5">Fly the rings</a><a href="?play#map">Star map</a>
-          <a href="?play#projects/orbit">Inside the renderer</a>${outside(orbit.link,'Source')}</div>
-        </div>
-      </article>
-      <article id="orvyn" class="spread">
-        <div class="essay"><small>Backend study / Node.js / SQLite</small>
-          <h2>Orvyn</h2>
-          <p>A document opens. The server records the event, but the reply gets lost. Should a retry count as a second read?</p>
-          <p>I keyed each event by document, recipient copy and request. The storage study runs locally. The separate React demo simulates events.</p>
-          <div class="links"><a href="?play#projects/orvyn">Case study</a>${outside(orvyn.evidence,'Storage code')}${outside(source+'/tests/journal.test.js','Tests')}</div>
-        </div>
-        <figure class="result">${stream}
-          <figcaption><span>100 <small>identical requests</small></span><span>1 <small>row saved</small></span></figcaption>
-        </figure>
-      </article>
-      <article id="book" class="screen">
-        <figure><img src="./folio/wanderer.webp" srcset="./folio/wanderer-small.webp 820w, ./folio/wanderer.webp 1672w" sizes="100vw" loading="lazy" alt="A lone traveller beneath a ringed moon."></figure>
-        <div class="essay"><small>Novel in progress</small><h2>Empty Inside</h2>
-          <p>Every planet has one prodigy. On Earth, a boy is being helped toward that title by a guardian whose loyalty belongs to someone else.</p>
-        </div>
-      </article>
-      <article id="bloom" class="spread">
-        <div class="essay"><small>Interactive sculpture / Short film</small><h2>Night Bloom</h2>
-          <p>The first flower grew from 48,000 points in a Python script. In the live version, letters from its name curl into petals. Drag to turn it and change how far it opens.</p>
-          <div class="links"><button class="switch" aria-controls="flower" aria-pressed="false">Open sculpture</button>${outside('./films/bloom.mp4','Full film')}${outside(source+'/src/bloom.js','Source')}</div>
-          <p class="feedback" role="status"></p>
-        </div>
-        <figure id="flower">${film('bloom','A flower made of points of light opens over water.')}
-          <canvas hidden tabindex="0" aria-label="Night Bloom. Left and right turn the flower. Up and down open and close it. Home resets the view."></canvas>
-          <div hidden class="bloom-controls"><button aria-label="Turn left">${icon('M14 6l-6 6 6 6')}</button><button aria-label="Close petals">−</button><button aria-label="Open petals">+</button><button aria-label="Turn right">${icon('M10 6l6 6-6 6')}</button></div>
-          ${toggle}
-        </figure>
-      </article>
+      <div class="flythrough" aria-hidden="true"></div>
       <section id="profile" class="spread">
         <div><small>About me</small><h2>Harsh Khatri</h2><small>${person.location}</small></div>
         <div class="essay"><p>I make games, write fiction and build software. I’m drawn to the details that make a place believable, from a locked door in a horror game to the way a cloud crosses a moon.</p>
@@ -169,6 +111,6 @@ function render(){
     catch{status.textContent='Select the address to copy it'}
     setTimeout(()=>status.textContent='',3000)
   }
-  journey(root,screening(root))
+  journey(root)
   document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'})
 }

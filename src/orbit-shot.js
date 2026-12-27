@@ -14,13 +14,14 @@ const marks=[
   [3.38,  .30,-4.86,-.39,  1.05, .172,.53,  .014,.231],
   [5.33,  .142,-5.62,-.271, 1.12, .561,.335, .521,.332]
 ]
-export const stops=['start','work','town','orbit','orvyn','book','bloom','profile','write']
+export const stops=['start','work','profile','write']
+export const times=[0,3,9,10]
 export function sectionTime(offsets,y){
   const i=offsets.findIndex(v=>v>y)
   if(i<0)return marks.length-1
   if(i===0)return 0
   const u=(y-offsets[i-1])/Math.max(1,offsets[i]-offsets[i-1])
-  return i===1?u*3:i+1+u
+  return blend(times[i-1],times[i],u)
 }
 const blend=(a,b,x)=>a+(b-a)*x
 const clamp=x=>Math.min(1,Math.max(0,x))

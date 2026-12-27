@@ -8,16 +8,13 @@ const approach=(a,b,speed,dt)=>Math.abs(b-a)<.0003?b:mix(a,b,1-Math.exp(-speed*d
 
 // Native document scroll remains the authority for history, selection, focus
 // and momentum. Only the virtual camera and the photographic plates ease.
-export function journey(root,films){
+export function journey(root){
   const q=s=>root.querySelector(s)
   const sky=q('.universe'),canvas=q('.universe canvas'),header=q('header')
   const pace=q('.pace'),title=q('.title'),rail=q('.rail'),rows=title.querySelectorAll('g')
   const guide=butterfly(root)
   const sections=stops.map(id=>q('#'+id))
-  const screens=[...root.querySelectorAll('.screen')].map(el=>({
-    el,media:el.querySelector('video,img'),figure:el.querySelector('figure')
-  }))
-  const result=q('.result'),index=q('.index')
+  const index=q('.index')
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
   const connection=navigator.connection
   let paused=motion.matches||!!connection?.saveData
@@ -38,11 +35,6 @@ export function journey(root,films){
       return r.top+scrollY+r.height/2
     })
     offsets=centres.map((c,i)=>i===0?0:i===sections.length-1?limit:c-height/2)
-    for(const screen of screens){
-      const box=screen.el.getBoundingClientRect()
-      screen.middle=box.top+scrollY+box.height/2
-      screen.radius=(height+box.height)/2
-    }
     if(width!==oldWidth)position=-1
     dirty=true
     request()
@@ -98,14 +90,6 @@ export function journey(root,films){
     rail.style.pointerEvents=p>.21?'none':''
     rows[0].style.transform='translateX('+(-leave*24)+'%)'
     rows[1].style.transform='translateX('+(leave*11)+'%)'
-    for(const screen of screens){
-      const distance=Math.max(-1,Math.min(1,(screen.middle-scroll-height/2)/screen.radius))
-      const falloff=ease((Math.abs(distance)-.02)/.95)
-      screen.figure.style.transform='perspective(1300px) translateZ('+(-175*falloff)+'px) rotateX('+(distance*falloff*6)+'deg)'
-      screen.media.style.transform='scale('+(1.045+.135*falloff)+') translateY('+(distance*5)+'%)'
-    }
-    const flow=1-ease((scroll+height-centres[4])/(height*.44))
-    result.style.setProperty('--flow',flow.toFixed(3))
     const entry=1-ease((at-1.82)/1.05)
     index.style.transform='perspective(1200px) translateZ('+(-260*entry)+'px) rotateY('+(-11*entry)+'deg)'
   }
@@ -149,7 +133,7 @@ export function journey(root,films){
     pace.querySelector('span').textContent=paused?'Motion off':'Motion on'
     if(paused){
       release()
-      for(const el of [title,rail,...rows,index,sky,result,...screens.flatMap(s=>[s.figure,s.media])])el.removeAttribute('style')
+      for(const el of [title,rail,...rows,index,sky])el.removeAttribute('style')
       root.classList.remove('live')
     }
     position=-1
@@ -178,19 +162,17 @@ export function journey(root,films){
   canvas.addEventListener('webglcontextlost',fallback)
   pace.onclick=()=>{
     paused=!paused
-    films.pause(paused)
     sync()
   }
   function preferences(){
     paused=motion.matches||!!connection?.saveData
-    films.pause(paused)
     sync()
   }
   motion.addEventListener('change',preferences)
   connection?.addEventListener?.('change',preferences)
   addEventListener('scroll',scroll,{passive:true})
   addEventListener('pointerdown',e=>{
-    if(!paused&&e.isPrimary&&e.button===0&&e.target.closest('.opening,#work,#write')&&!e.target.closest('button,a')){
+    if(!paused&&e.isPrimary&&e.button===0&&e.target.closest('.opening,#work,.flythrough,#write')&&!e.target.closest('button,a')){
       touch={startX:e.clientX,startY:e.clientY,x:e.clientX,y:e.clientY}
     }
   },{passive:true})
