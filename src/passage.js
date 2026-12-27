@@ -1,7 +1,10 @@
+import {butterfly} from './guide.js'
+
 // Native scroll and deep links drive the same camera, in both directions.
 export function followShore(root){
   const view=root.querySelector('.lake-view')
   const canvas=view.querySelector('canvas')
+  const guide=butterfly(root)
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
   const data=navigator.connection
   let scene,loading=false,failed=false,frame=0,previous=0,clock=0,still=0
@@ -14,6 +17,7 @@ export function followShore(root){
     width=innerWidth
     height=innerHeight
     limit=Math.max(1,document.documentElement.scrollHeight-height)
+    guide.measure()
     position=undefined
     wake()
   }
@@ -23,6 +27,8 @@ export function followShore(root){
   }
   function fallback(){
     failed=true
+    position=undefined
+    wake()
     root.classList.remove('moonlit')
     scene?.dispose()
     scene=null
@@ -39,6 +45,10 @@ export function followShore(root){
     position=next
     const progress=next/limit
     if(moving){
+      if(failed){
+        view.classList.toggle('postcard',next>0)
+        view.style.setProperty('--pan',(30+progress*40)+'%')
+      }
       const veil=Math.min(1,next/(.76*height),.16+(limit-next)/(.79*height))
       view.style.setProperty('--veil',(.71*veil).toFixed(3))
     }
@@ -48,23 +58,28 @@ export function followShore(root){
         root.classList.add('moonlit')
       }catch{fallback()}
     }
+    guide.draw(progress,width,height,next,clock,!!scene)
     if(scene)request()
   }
   async function activate(){
     if(!enabled()){
       root.classList.remove('moonlit')
+      root.querySelector('.blue-guide').hidden=true
       return
     }
+    root.querySelector('.blue-guide').hidden=false
     measure()
     if(scene||loading||failed)return
     loading=true
     try{
       const context=canvas.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'low-power'})
-      if(!context)return
+      if(!context)return fallback()
       const {landscape}=await import('./moonrise.js')
       scene=await landscape(canvas,context)
       if(failed)return fallback()
       measure()
+      await guide.open()
+      wake()
     }catch{fallback()}
     finally{loading=false}
   }
@@ -75,6 +90,7 @@ export function followShore(root){
   addEventListener('resize',measure)
   addEventListener('pageshow',measure)
   document.addEventListener('visibilitychange',wake)
+  document.fonts?.ready.then(measure)
   if(window.ResizeObserver)new ResizeObserver(measure).observe(root)
   activate()
 }

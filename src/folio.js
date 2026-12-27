@@ -38,6 +38,7 @@ function render(){
   root.innerHTML=`
     <a class="skip" href="#work">Skip to work</a>
     <div class="lake-view" aria-hidden="true"><canvas></canvas></div>
+    <div class="blue-guide" aria-hidden="true"><canvas></canvas></div>
     <header>
       <a href="#start" aria-label="Harsh Khatri home"><img width="56" height="48" alt="" src="./signet.svg"></a>
       <nav aria-label="Portfolio"><a href="#work">Work</a><a href="#profile">About</a><a href="#write">Contact</a><a class="cv" href="${person.resume}" download>Résumé ${icon('M12 2v14m-6-6 6 6 6-6M3 16v5h18v-5')}</a></nav>

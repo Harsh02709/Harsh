@@ -23,6 +23,7 @@ const fragment=`
   varying float shine;
   uniform float lobe;
   uniform vec3 tint;
+  uniform bool blue;
   float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
   float line(float x,float r){return 1.-smoothstep(r,r+max(.001,fwidth(x)),abs(x));}
   void main(){
@@ -51,6 +52,7 @@ const fragment=`
     c*=.84+fleck*.32;
     c*=.6+.8*shine;
     c+=brass*(line(v-.995,.006)+line(v,.009)+line(s-.996,.005))*1.28;
+    if(blue)c=vec3(.015*c.r+.19*c.b,.135*c.r+.58*c.g,1.46*c.r+.36*c.g);
     gl_FragColor=vec4(c,1.);
     #include <colorspace_fragment>
   }`
@@ -68,9 +70,9 @@ function panel(lobe){
   mesh.computeBoundingSphere()
   return mesh
 }
-export function luna(air='#addfff'){
+export function luna(air='#addfff',blue=false){
   const body=new T.Group(),beat={value:0},tint={value:new T.Color(air)}
-  const gold=new T.MeshBasicMaterial({color:0xffce77}),dark=new T.MeshBasicMaterial({color:0x161422})
+  const gold=new T.MeshBasicMaterial({color:blue?0x9edfff:0xffce77}),dark=new T.MeshBasicMaterial({color:0x161422})
   const shell=new T.SphereGeometry(1,14,10)
   function bead(parent,material,x,y,z,w,h){
     const node=new T.Mesh(shell,material)
@@ -81,7 +83,7 @@ export function luna(air='#addfff'){
     const surface=panel(lobe)
     for(const side of [-1,1]){
       const material=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide,
-        uniforms:{beat,tint,side:{value:side},lobe:{value:lobe}}})
+        uniforms:{beat,tint,blue:{value:blue},side:{value:side},lobe:{value:lobe}}})
       body.add(new T.Mesh(surface,material))
     }
   }
@@ -92,7 +94,7 @@ export function luna(air='#addfff'){
     body.add(new T.Mesh(new T.TubeGeometry(arc,16,.007,5,false),gold))
     bead(body,gold,.23*side,.49,.025,.012,.023)
     const ribbon=new T.PlaneGeometry(1,1,1,32)
-    const pennant=new T.Mesh(ribbon,new T.MeshBasicMaterial({color:0xff651c,side:T.DoubleSide}))
+    const pennant=new T.Mesh(ribbon,new T.MeshBasicMaterial({color:blue?0x449aff:0xff651c,side:T.DoubleSide}))
     pennant.frustumCulled=false
     tails.push([ribbon.attributes.position,side])
     body.add(pennant)
@@ -122,10 +124,10 @@ export function luna(air='#addfff'){
   return {body,advance,dispose}
 }
 
-export function portrait(canvas,air,recording=false){
+export function portrait(canvas,air,recording=false,blue=false){
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:recording})
   const camera=new T.PerspectiveCamera(40,1,.1,20),scene=new T.Scene()
-  const moth=luna(air)
+  const moth=luna(air,blue)
   camera.position.z=3.51
   scene.add(moth.body)
   let size
