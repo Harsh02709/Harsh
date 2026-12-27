@@ -103,6 +103,18 @@ vec3 room(vec2 p){
   c=mix(c,vec3(.013,.024,.034)+ice*(glow*(.25+.44*smoke)+strip*.42+.072*slit),1.-story.x);
   c*=mix(1.,(.19+.57*sq(wave)+.26*ripple)*exp(-below*.0019),wet);
   c*=1.-.94*wet*exp(-length(vec2(p.x*.0036,p.y*.016)));
+  // His last tear reaches the floor only after the chair is empty.
+  if(story.x<.5){
+    float fall=smoothstep(5.58,6.09,time);
+    vec2 drop=p-vec2(34.,mix(-668.,92.,fall*fall));
+    float bead=length(drop*vec2(1.,.38));
+    c+=ice*(exp(-bead*.16)+.29*exp(-length(drop)*.026))*(1.-smoothstep(6.09,6.18,time));
+    float front=max(0.,time-6.075);
+    float r=length(drop*vec2(1.,4.1));
+    float rippleEdge=r-394.*sqrt(front)+12.*(ripple-.5);
+    float wake=exp(-abs(rippleEdge)*.075)+.45*exp(-abs(rippleEdge+39.)*.11);
+    c+=ice*wet*(.66+.23*wave)*wake*smoothstep(0.,.036,front)*exp(-front*1.6);
+  }
   return c;
 }
 
@@ -242,14 +254,14 @@ void main(){
     float arc=sq(.5+.5*cos(3.*angle+band*3.-drift));
     float visible=smoothstep(.0009,.005,camera.z)*head.w;
     light=mix(ice,flare,v)*visible*center*(.18+.83*arc)*(.26+.74*l);
-    // A single thread beads under one eye and drops before the close-up.
+    // A single thread beads under one eye before the close-up.
     if(k>.91){
       float lengthen=smoothstep(2.83,3.68,time);
-      float y=10.+u*(87.*lengthen);
-      xy=vec2(46.+.8*sin(y*.2)+(.53-v)*(.3+4.*j*j),y);
+      float y=10.+min(1.,u*1.08)*(75.*lengthen);
+      xy=vec2(46.+.8*sin(y*.2)+(.53-v)*(.3+2.5*j*j),y);
       p=head.xy+spin(head.z)*xy;
       light=ice*visible*(.22+.32*w)*(.7+sin(y*.42)*.23);
-      if(j>.93)size*=2.2;
+      if(u>.93)size*=1.6;
     }
   }else if(pick<.86&&story.x>.5){
     // Two opposing fans of filaments. Each strand has depth and tapers

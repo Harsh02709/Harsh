@@ -54,14 +54,15 @@ export function poseAt(t,aspect){
   }else if(t<emptyAt){
     // Pull far enough back to see the guardian. A final drop of the
     // head hides the edit. Neither subject ever dissolves on camera.
-    const punch=rise(5.02,5.38)
-    zoom=mix(full*(.774-.07*rise(4,5)),face*1.32,punch)
+    const punch=hold(4.99,5.158,5.18,5.32)
+    const pull=rise(5.18,5.32)
+    zoom=mix(full*(.774-.07*rise(4,5)),face*1.18,punch)*(1-.27*pull)
     x=mix(17,headX,punch)
     y=mix(-751,headY-35,punch)
-    roll=-.075+.12*rise(3.99,5.12)-.28*punch
+    roll=-.075+.12*rise(3.99,5.12)-.28*punch-.041*pull
   }else{
-    const retreat=rise(5.46,7.6)
-    zoom=full*(.9-.23*retreat)
+    const retreat=rise(5.48,7.6)
+    zoom=full*(.86-.20*retreat)
     y=-430-76*retreat
     x=24-69*retreat
   }

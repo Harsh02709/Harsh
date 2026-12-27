@@ -45,3 +45,13 @@ test('Impacts drive breath, eye opening and the guardian reveal',()=>{
   assert.equal(at(4.4).story[1],1)
   assert.equal(at(5.29).head[3],0)
 })
+
+test('The final camera pull leaves the bowed figure in the wide shot before the shutter closes',()=>{
+  const close=poseAt(5.158,.46)
+  const end=poseAt(5.32,.46)
+  assert.equal(end.head[3],0)
+  assert.equal(end.story[0],1)
+  assert.equal(end.camera[3],1)
+  assert(close.camera[2]>end.camera[2]*5)
+  assert(end.head[1]>close.head[1])
+})

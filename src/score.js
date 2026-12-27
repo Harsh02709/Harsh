@@ -8,6 +8,7 @@ export function score(toggle){
     if(!track)return
     const old=track
     track=undefined
+    old.onerror=null
     old.pause()
     old.removeAttribute('src')
     old.load()
@@ -20,6 +21,7 @@ export function score(toggle){
   }
   function start(){
     const audio=track
+    if(audio.ended)return
     audio.play().catch(()=>{if(!document.hidden)unavailable(audio)})
   }
   toggle.onclick=()=>{
