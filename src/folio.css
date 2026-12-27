@@ -1,6 +1,6 @@
 @import './iris.css';
 
-:root{--ink:#f9f6ef;--amber:#ffb584;--rule:#e3e9ee40;--edge:max(6vw,(100vw - 1690px)/2);--night:#050609;color-scheme:dark;scroll-padding-top:70px}
+:root{--ink:#f9f6ef;--amber:#ffb584;--rule:#e3e9ee40;--edge:max(6vw,(100vw - 1690px)/2);--night:#050609;color-scheme:dark;--bar:70px;scroll-padding-top:var(--bar)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 #root{isolation:isolate;background:var(--night);color:var(--ink);font:450 clamp(1.1rem,1.32vw,1.45rem)/1.58 var(--type)}
@@ -64,7 +64,7 @@ header nav a:after{content:'';position:absolute;bottom:.24em;left:0;right:0;heig
 .title{position:relative;transform-origin:15% 56%;padding-top:2vh}
 .roles{color:#f5ecdf;white-space:nowrap;text-shadow:0 2px 12px #030713}
 .roles span{margin-inline:.35em;color:var(--amber)}
-.title h1{margin:clamp(16px,2.65svh,40px) 0 clamp(28px,4.75svh,66px) -.032em;font-size:clamp(6.5rem,min(12.8vw,20svh),16rem);font-weight:490;line-height:.87;letter-spacing:-.045em;text-shadow:0 2px 16px #01030460}
+.title h1{margin:clamp(16px,2.65svh,40px) 0 clamp(28px,4.75svh,66px) -.032em;font-size:clamp(6.5rem,min(12.8vw,20svh),16rem);font-weight:490;line-height:.87;letter-spacing:-.032em;text-shadow:0 2px 16px #01030460}
 .title h1 span{display:block}
 .title h1 span:last-child:after{content:".";color:var(--amber)}
 .actions,.links,.motion,.switch{font-size:clamp(1.06rem,1.33vw,1.48rem);font-weight:600}
@@ -82,9 +82,13 @@ header nav a:after{content:'';position:absolute;bottom:.24em;left:0;right:0;heig
 /* The diffuse edge follows the list, including its optional extra rows.
    Nothing is clipped at the boundary between the art and the text. */
 #work,#profile,#write{position:relative;display:grid;align-items:center;isolation:isolate;padding:clamp(95px,13svh,195px) var(--edge);min-height:100svh}
+/* Each section already clears the fixed header. Cancel the extra offset
+   only on these anchors, keeping scroll padding for keyboard focus. */
+#work,#profile,#write{scroll-margin-top:calc(-1 * var(--bar))}
+#work{padding-block:max(92px,11svh) max(4svh,24px)}
 .index{justify-self:end;width:min(56vw,960px);isolation:isolate;position:relative}
 .index:before,#profile:before{position:absolute;content:'';inset:-15% -7% -16%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse closest-side,#04070bf5 25%,#04070b9e 79%,transparent)}
-.index h2{margin-bottom:.54em}
+.index h2{margin-bottom:.42em}
 .index h2:after,#profile h2:after{content:'.';color:var(--amber)}
 .more-work{border-block:1px solid var(--rule)}
 .more-work summary{display:flex;justify-content:space-between;cursor:pointer;min-height:60px;align-items:center}
@@ -100,7 +104,7 @@ header nav a:after{content:'';position:absolute;bottom:.24em;left:0;right:0;heig
 .links{flex-wrap:wrap;gap:.4em 1.48em;margin-top:1.4em;letter-spacing:0}
 .links a,.copy{border-bottom:1px solid #d9e0ea66}
 .links a:first-child{color:var(--amber)}
-#write{display:flex;flex-direction:column;justify-content:flex-end;min-height:100svh;padding-top:56svh;padding-bottom:max(6svh,env(safe-area-inset-bottom));background:linear-gradient(transparent 45%,#030409ad 84%)}
+#write{display:flex;flex-direction:column;justify-content:flex-end;min-height:100svh;padding-top:min(56svh,max(15svh,100svh - 15rem - min(12vw,225px)));padding-bottom:max(6svh,env(safe-area-inset-bottom));background:linear-gradient(transparent 45%,#030409ad 84%)}
 #write h2{font-size:min(8.35vw,158px);margin:.3em 0 .14em;letter-spacing:-.031em;max-width:100%}
 #write .links{justify-content:center}
 #write [role=status]:empty{display:none}
@@ -117,7 +121,7 @@ header nav a:after{content:'';position:absolute;bottom:.24em;left:0;right:0;heig
  .links{gap:.45em 1.14em}
 }
 @media(max-aspect-ratio:6/5){
- :root{--edge:5.4vw;scroll-padding-top:62px}
+ :root{--edge:5.4vw;--bar:62px}
  header{font-size:clamp(.875rem,3.91vw,1.18rem);padding-block:max(12px,env(safe-area-inset-top)) 10px}
  header nav{gap:clamp(10px,4.3vw,36px)}
  header .signet img{width:clamp(34px,11vw,54px)}
@@ -140,7 +144,7 @@ header nav a:after{content:'';position:absolute;bottom:.24em;left:0;right:0;heig
  .index{width:100%}
  .index:before{inset:-16% -5vw}
  .index h2,#profile h2{font-size:clamp(2.47rem,10.1vw,5.6rem)}
- .index h2{margin-bottom:.8em}
+ .index h2{margin-bottom:.64em}
  .links{font-size:clamp(1.02rem,3.35vw,1.2rem);gap:.5em 1.25em}
  #profile{display:flex;flex-direction:column;align-items:stretch;justify-content:center;min-height:94svh;padding-block:11svh;gap:clamp(26px,5svh,60px)}
  #profile>div{width:min(100%,40rem);margin-inline:auto}
@@ -157,11 +161,13 @@ header nav a:after{content:'';position:absolute;bottom:.24em;left:0;right:0;heig
 }
 @media(max-height:675px) and (max-aspect-ratio:6/5){
  .title h1{font-size:min(22vw,10.2svh)}
+ #work{padding-block:74px 26px}
+ .index h2{margin-bottom:.5em}
  .opening{padding-bottom:max(10.9svh,59px + env(safe-area-inset-bottom))}
  .rail{bottom:max(4px,env(safe-area-inset-bottom))}
 }
 @media(max-height:540px) and (orientation:landscape){
- :root{--edge:5vw;scroll-padding-top:58px}
+ :root{--edge:5vw;--bar:58px}
  header,header.solid{font-size:.88rem;padding-block:4px;backdrop-filter:none}
  .signet img{width:35px}
  header nav{gap:3vw}
