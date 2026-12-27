@@ -12,11 +12,11 @@ distributed under the SIL Open Font License in type/instrument-LICENSE.txt.
 
 SPACE IMAGES AND ARTWORK
 
-The homepage and its responsive stills are original WebGL renders of Saturn
-made with src/cassini.js and src/orbit-shot.js. The scene projects the
-NASA SVS star map and relights the Solar System Scope Saturn and ring maps.
-Jupiter cloud detail is blended into the gas bands. The camera path,
-lighting and particle positions are artistic interpretations.
+The homepage and its responsive stills use the custom shaders in
+src/afterglow.js with the NASA SVS star map credited below. The black hole,
+glowing disc, galaxy, folded wings and eclipse are artistic interpretations.
+The earlier Saturn scene in folio/rings-*.webp relights Solar System Scope
+Saturn, Jupiter and ring maps against the same sky.
 
 Daybreak, Caldera, Canopy, Tides, Halo, Polar and Crystal in field/ are
 original generated environment plates for Orbit. Ledge, Frost, Moss and

@@ -4,9 +4,11 @@ An interactive portfolio and an optional Three.js space explorer. Start with **V
 
 ## Browse the portfolio
 
-Scroll to fly through Saturn’s rings, past the work index and out to a distant view at Contact. The blue butterfly flies on its own. Press and hold open sky to draw it toward you. The motion control stops the camera, butterfly and films. The game trailer, The Crossing and Night Bloom play only in their own project chapters. The films are silent. Reduced motion and data saving start on posters. [How the films were made](art/films.md).
+Scroll through a black hole to the work index. Between Work and About, stars fold into a butterfly. Drag across its wings to turn it. The small blue butterfly flies on its own. Press and hold open sky to draw it toward you. **Motion on** pauses the camera and guide. Reduced motion and data saving start on stills.
 
-**Work** jumps to the index. The Steam game appears under both its original name, Intergalacto-1, and its current title, ZERO: The Mystic Town. The novel section contains the premise of Empty Inside. In [Night Bloom](src/bloom.js), choose **Open sculpture** and drag horizontally or press the arrow keys. The plus and minus controls adjust the petals. Home restores the initial pose. Without WebGL 2 the original Python film stays available.
+**Work** jumps to the index. Each piece opens in a new tab with its own address. Expand the artwork in place, close it with Escape or **Close**, then use **Previous**, **Next** or **All work**. The films are silent and load only on individual pages. [How the films were made](art/films.md).
+
+The Steam game appears under both its original name, Intergalacto-1, and its current title, ZERO: The Mystic Town. The novel section contains the premise of Empty Inside. In [Night Bloom](src/bloom.js), choose **Open sculpture** and drag horizontally or press the arrow keys. The plus and minus controls adjust the petals. Home restores the initial pose. Without WebGL 2 the original Python film stays available.
 
 Choose **Text portfolio** (`?play#classic`) for education, competencies and project links. **More Projects** (`?play#lab`) opens the terrain, Moth and globe studies. On a phone, tap a row for details, use the arrows to switch projects and choose **All projects** to return to the list.
 
@@ -49,6 +51,7 @@ The profiler accepts a build directory and optional routes, for example `node to
 | Change | Edit |
 | --- | --- |
 | Résumé | Edit [art/resume.py](art/resume.py) or replace [public/Harsh-Khatri.pdf](public/Harsh-Khatri.pdf). |
+| Selected work | Add a record to `works` in [src/collection.js](src/collection.js). Give it a unique, permanent `id`, a `cover`, meaningful `alt`, a `title`, `medium`, `kind` and a `text` array. Set `image` to a larger artwork or `film` to a local MP4 basename. The first five appear immediately. Further pieces appear under **More work** and get a `?work=<id>` page automatically. |
 | Contact details, bio, skills and projects | [src/data.js](src/data.js) for the existing contact profile, [src/showcase.js](src/showcase.js) for the current case studies and the About text in [src/Profile.jsx](src/Profile.jsx). The fallback for visitors with JavaScript disabled is in [index.html](index.html). |
 | Flight guide | [src/puppet.js](src/puppet.js) animates the traveller and scarf. [src/lookout.js](src/lookout.js) anchors Moth to the terrain. |
 | Multiverse, landing families and names | [src/worlds.js](src/worlds.js) and [src/geometry.js](src/geometry.js). Keep existing numeric IDs stable so bookmarks survive. |

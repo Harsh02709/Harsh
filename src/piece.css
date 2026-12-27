@@ -18,16 +18,16 @@
 .plate .motion.paused span{border:7px solid transparent;border-left:11px solid currentColor;width:0;height:0;margin-right:-8px}
 .plate canvas{touch-action:pan-y;cursor:grab}
 .plate canvas:active{cursor:grabbing}
-.plate .bloom-controls{position:absolute;bottom:14px;left:12px;font-size:1.25rem}
+.plate .bloom-controls{position:absolute;display:flex;bottom:14px;left:12px;font-size:1.25rem}
 .notes .links{margin:1.7em 0;gap:.75em 1.45em}
 .notes .links:empty,.feedback:empty{display:none}
 .notes .links a:first-child,.switch{padding:.68em 1.12em;border-radius:3px;background:var(--ink);color:var(--night)}
 .notes .links a:first-child:hover,.switch:hover{background:var(--amber);color:var(--night)}
 .notes details,.browse{border-top:1px solid var(--rule)}
-.notes summary,.more-work summary{display:flex;align-items:center;justify-content:space-between;padding:1.15em 0;cursor:pointer;font-weight:640}
-.notes summary:after,.more-work summary:after{content:'+';color:var(--amber)}
-.notes details[open] summary:after,.more-work[open] summary:after{content:'−'}
-.notes summary::-webkit-details-marker,.more-work summary::-webkit-details-marker{display:none}
+.notes summary{display:flex;align-items:center;justify-content:space-between;padding:1.15em 0;cursor:pointer;font-weight:640}
+.notes summary:after{content:'+';color:var(--amber)}
+.notes details[open] summary:after{content:'−'}
+.notes summary::-webkit-details-marker{display:none}
 .notes details p,.feedback{margin-bottom:1.5em}
 .notes .feedback{font-size:.94rem}
 .browse{display:flex;justify-content:space-between;align-items:stretch;gap:20px;margin-top:clamp(50px,10vh,160px);padding-top:2em}

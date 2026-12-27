@@ -11,7 +11,7 @@ const approach=(a,b,speed,dt)=>Math.abs(b-a)<.0003?b:mix(a,b,1-Math.exp(-speed*d
 export function journey(root){
   const q=s=>root.querySelector(s)
   const sky=q('.universe'),canvas=q('.universe canvas'),header=q('header')
-  const pace=q('.pace'),title=q('.title'),rail=q('.rail'),rows=title.querySelectorAll('g')
+  const opening=q('.opening'),pace=q('.pace'),title=q('.title'),rail=q('.rail'),rows=title.querySelectorAll('g')
   const guide=butterfly(root)
   const sections=stops.map(id=>q('#'+id))
   const index=q('.index')
@@ -85,6 +85,7 @@ export function journey(root){
   function compose(scroll,at){
     const p=clamp(scroll/height)
     const leave=ease((p-.07)/.55)
+    opening.style.setProperty('--veil',String(1-leave))
     const focus=!!q('.opening :focus-visible')
     title.style.transform=focus?'none':'translate3d('+(-7*leave)+'%,'+(-16*leave)+'%,0) scale('+(1+leave*.56)+')'
     title.style.opacity=focus?'1':1-ease((p-.075)/.425)
@@ -141,7 +142,7 @@ export function journey(root){
     pace.querySelector('span').textContent=paused?'Motion off':'Motion on'
     if(paused){
       release()
-      for(const el of [title,rail,...rows,index,sky])el.removeAttribute('style')
+      for(const el of [opening,title,rail,...rows,index,sky])el.removeAttribute('style')
       root.classList.remove('live','unfolded')
     }
     position=-1

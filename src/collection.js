@@ -56,7 +56,7 @@ export function workIndex(collection=works,visible=5){
   const row=({id,title,kind,cover})=>`<a class="work-link" href="${workURL(id)}" target="_blank" rel="noopener">
     <img width="100" height="64" src="${cover}" alt="" loading="lazy">
     <span>${title}</span><small>${kind}</small>
-    <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="7" width="14" height="14" rx="2"/><path d="M7 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2"/></svg>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21 20 4M4 4h16v16"/></svg>
     <span class="sr">Opens in a new tab</span>
   </a>`
   const other=collection.slice(visible)
