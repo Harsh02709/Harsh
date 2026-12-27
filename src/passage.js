@@ -100,7 +100,7 @@ export function journey(root){
   }
   function update(now){
     frame=0
-    if(paused||document.hidden)return
+    if(paused||document.hidden||document.documentElement.classList.contains('playing-prologue'))return
     const dt=previous?Math.min(.064,(now-previous)/1000):0
     previous=now
     const scroll=clamp(scrollY/limit)*limit

@@ -1,4 +1,5 @@
 import './press.js'
+import {bindNovel} from './prologue.js'
 import {layout} from './letters.js'
 import {journey} from './passage.js'
 import {atlasURL} from './atlas.js'
@@ -110,6 +111,7 @@ function render(){
     catch{status.textContent='Select the address to copy it'}
     setTimeout(()=>status.textContent='',3000)
   }
+  bindNovel(root)
   journey(root)
   document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'})
 }

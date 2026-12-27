@@ -1,123 +1,118 @@
-import {screeningCopy} from './readingRoom.js'
-import {score} from './score.js'
+// Keep play() on the original tap. A new page cannot rely on receiving
+// transient user activation, especially on mobile Safari.
+const reduce = '(prefers-reduced-motion: reduce)'
 
-// The novel opens as a regular link. Its prologue lives inside the new
-// page, where it can be skipped even while the renderer is downloading.
-export function prologue(root){
-  if(!window.HTMLDialogElement?.prototype.showModal)return
-  const motion=matchMedia('(prefers-reduced-motion: reduce)')
-  const button=document.createElement('button')
-  const status=root.querySelector('.feedback')
-  button.className='prologue-play'
-  button.type='button'
-  button.textContent='Play prologue'
-  button.setAttribute('aria-haspopup','dialog')
-  root.querySelector('.links').append(button)
-  let active=false
-
-  function play(automatic){
-    if(active)return
-    active=true
-    status.textContent=''
-    const dialog=document.createElement('dialog')
-    dialog.className='prologue'
-    dialog.setAttribute('aria-label','Novel prologue')
-    dialog.innerHTML=`
-      <canvas role="img" aria-label="A boy sits with his head down. A single tear escapes his hollow eyes. A larger shadow looms above him. Cut to an empty chair."></canvas>
-      <button type="button" autofocus>Skip intro
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 10 7-10 7zM19 5v14"/></svg>
-      </button>
-      <button class="soundtrack" type="button" hidden>
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg>
-        <span>Play with sound</span>
-      </button>`
-    document.body.append(dialog)
-    const canvas=dialog.querySelector('canvas')
-    const toggle=dialog.querySelector('.soundtrack')
-    const audio=score(toggle)
-    let done=false,scene,film,raf,previous,elapsed=0,fade
-    const deadline=setTimeout(failed,4000)
-
-    function finish(){
-      if(done)return
-      done=true
-      audio.stop()
-      clearTimeout(deadline)
-      clearTimeout(fade)
-      cancelAnimationFrame(raf)
-      window.removeEventListener('pagehide',finish)
-      document.removeEventListener('visibilitychange',visibility)
-      motion.removeEventListener('change',preference)
-      canvas.removeEventListener('webglcontextlost',failed)
-      if(dialog.open)dialog.close()
-      dialog.remove()
-      document.documentElement.classList.remove('viewing')
-      active=false
-      scene?.dispose()
-      film?.dispose()
-    }
-    function failed(){
-      if(done)return
-      if(!automatic)status.textContent='The prologue could not load. You can still expand the artwork.'
-      finish()
-    }
-    function visibility(){
-      // Never skip the scene when the new tab opens in the background.
-      if(film)return film.visibility()
-      audio.visibility()
-      previous=undefined
-      cancelAnimationFrame(raf)
-      if(!document.hidden&&scene&&!fade)raf=requestAnimationFrame(tick)
-    }
-    function ready(){
-      clearTimeout(deadline)
-      toggle.hidden=false
-      button.textContent='Replay prologue'
-    }
-    function complete(){
-      if(done||fade)return
-      if(motion.matches)return finish()
-      toggle.disabled=true
-      audio.stop()
-      dialog.classList.add('revealing')
-      fade=setTimeout(finish,540)
-    }
-    function fallback(){
-      if(done||scene)return failed()
-      clearTimeout(deadline)
-      canvas.removeEventListener('webglcontextlost',failed)
-      film=screeningCopy(canvas,toggle,{ready,complete,failed})
-      film.visibility()
-    }
-    function preference(){if(motion.matches)finish()}
-    function tick(now){
-      if(done||document.hidden)return
-      const dt=previous===undefined?0:now-previous
-      previous=now
-      elapsed=audio.clock(elapsed+dt/1000,dt)
-      if(elapsed>=scene.duration)return complete()
-      try{scene.draw(elapsed,dt)}catch{return failed()}
-      raf=requestAnimationFrame(tick)
-    }
-    dialog.oncancel=e=>{e.preventDefault();finish()}
-    dialog.onclose=finish
-    dialog.querySelector('button').onclick=finish
-    window.addEventListener('pagehide',finish)
-    canvas.addEventListener('webglcontextlost',failed)
-    document.addEventListener('visibilitychange',visibility)
-    motion.addEventListener('change',preference)
-    try{dialog.showModal()}catch{return failed()}
-    document.documentElement.classList.add('viewing')
-    import('./apparition.js').then(async({apparition,runningTime,masks})=>{
-      if(done)return
-      const image=await masks()
-      if(done)return
-      scene=apparition(canvas,image)
-      scene.duration=runningTime
-      ready()
-      visibility()
-    }).catch(fallback)
+export function bindNovel(root) {
+  for (const link of root.querySelectorAll('a[href="?work=book"]')) {
+    link.addEventListener('click', event => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+          event.shiftKey || event.altKey || matchMedia(reduce).matches || navigator.connection?.saveData) return
+      if (!window.HTMLDialogElement?.prototype.showModal) return
+      event.preventDefault()
+      showFilm(() => location.assign(link.href))
+    })
   }
-  button.onclick=()=>play(false)
-  if(!motion.matches&&!navigator.connection?.saveData)play(true)
+}
+
+// Direct links, data saving and reduced motion lead straight to the artwork.
+// Playback from the article is always an explicit choice.
+export function prologue(root) {
+  if (!window.HTMLDialogElement?.prototype.showModal) return
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'prologue-play'
+  button.textContent = 'Play film with sound'
+  button.setAttribute('aria-haspopup', 'dialog')
+  const status = root.querySelector('.feedback')
+  button.onclick = () => {
+    status.textContent = ''
+    showFilm(null, () => { status.textContent = 'The film could not load. Try again in a moment.' })
+  }
+  root.querySelector('.links').append(button)
+}
+
+function showFilm(enter, unavailable) {
+  if (document.querySelector('dialog.prologue')) return
+  const dialog = document.createElement('dialog')
+  dialog.className = 'prologue'
+  dialog.setAttribute('aria-label', 'Emptyness of the Darkness · Short film')
+  const film = document.createElement('video')
+  film.setAttribute('aria-label', 'At sunset, a boy sits with his face turned away. His chair disappears. He falls to the floor and lies still as a curtain moves.')
+  film.playsInline = true
+  film.disablePictureInPicture = true
+  film.muted = false
+  dialog.append(film)
+  document.body.append(dialog)
+  const motion = matchMedia(reduce)
+  let timer, finished = false, attempt = 0
+
+  function remove() {
+    clearTimeout(timer)
+    window.removeEventListener('pagehide', leave)
+    if (dialog.open) dialog.close()
+    dialog.remove()
+    document.documentElement.classList.remove('playing-prologue')
+  }
+
+  function end(navigate = true, failed = false) {
+    if (finished) return
+    finished = true
+    clearTimeout(timer)
+    document.removeEventListener('visibilitychange', visibility)
+    motion.removeEventListener('change', preference)
+    film.ontimeupdate = film.onended = film.onerror = null
+    film.pause()
+    film.removeAttribute('src')
+    film.load()
+    if (enter && navigate) {
+      // Hold the black frame until navigation to avoid flashing the work list.
+      timer = setTimeout(remove, 2000)
+      enter()
+    } else {
+      remove()
+      if (failed) unavailable?.()
+    }
+  }
+
+  function leave() {
+    if (finished) remove()
+    else end(false)
+  }
+  function preference() { if (motion.matches) end() }
+  function watchdog() {
+    clearTimeout(timer)
+    if (!finished && !document.hidden) timer = setTimeout(() => end(true, true), 4500)
+  }
+  function play() {
+    const id = ++attempt
+    watchdog()
+    try {
+      film.play().catch(error => {
+        if (finished || id !== attempt || document.hidden) return
+        if (error.name === 'NotAllowedError' && !film.muted) {
+          film.muted = true
+          play()
+        } else end(true, true)
+      })
+    } catch { end(true, true) }
+  }
+  function visibility() {
+    if (document.hidden) {
+      ++attempt
+      clearTimeout(timer)
+      film.pause()
+    } else play()
+  }
+
+  film.onended = () => end()
+  film.onerror = () => end(true, true)
+  film.ontimeupdate = watchdog
+  dialog.onclose = () => end()
+  window.addEventListener('pagehide', leave)
+  document.addEventListener('visibilitychange', visibility)
+  motion.addEventListener('change', preference)
+  try { dialog.showModal() } catch { return end(true, true) }
+  document.documentElement.classList.add('playing-prologue')
+  film.src = matchMedia('(orientation: portrait)').matches ? './films/still-tall.mp4' : './films/still-wide.mp4'
+  play()
 }

@@ -10,7 +10,8 @@ test('Independent work pages have stable unique links and real local media',()=>
   const html=workIndex()
   for(const item of works){
     assert.equal(lookup(new URLSearchParams(workURL(item.id)).get('work')),item)
-    assert(html.includes('href="'+workURL(item.id)+'" target="_blank" rel="noopener"'))
+    const target=item.id==='book'?'':' target="_blank" rel="noopener"'
+    assert(html.includes('href="'+workURL(item.id)+'"'+target+'>'))
     assert(existsSync('public/'+item.cover))
     if(item.image)assert(existsSync('public/'+item.image))
     if(item.film)assert(existsSync('public/films/'+item.film+'.mp4'))

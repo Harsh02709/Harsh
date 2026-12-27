@@ -201,3 +201,8 @@ h1 svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(
 :is(.rest,.postcard) #write{background:var(--night)}
 :is(.rest,.postcard) #write:before{background-image:url('/folio/thread-bloom.webp');height:min(95svh,106vw);inset:52% 0 auto;transform:translateY(-54%);z-index:-1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.playing-prologue{overflow:hidden}
+dialog.prologue{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;overflow:hidden;overscroll-behavior:contain;margin:0;padding:0;border:0;background:#000}
+.prologue::backdrop{background:#000}
+.prologue video{object-fit:contain;background:#000;pointer-events:none}

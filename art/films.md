@@ -44,4 +44,15 @@ The old flight loop is archived. The Crossing introduces the Orbit chapter. The 
 
 ## Emptyness of the Darkness
 
-The prologue is rendered at runtime. The portrait and landscape H.264 fallbacks in `public/films/absence-{tall,wide}.mp4` use the same GLSL at 30 frames per second, only when renderer setup fails. The boy, chair and mask are drawn in `src/ink.svg`. The novel's underlying cover illustration and premise remain separate. The short score in `public/films/absence.mp3` is an original instrumental generated with Sound for this scene, edited with reversed swells, pitched pairs of percussive echoes and a single glass tail. The soundtrack is optional. No reel footage or audio is embedded.
+The short film **Still** was made for the novel. In a room at sunset, the chair disappears on frame 68, counting from zero. The seated figure falls and the curtain keeps moving. The cover and premise remain separate.
+
+[The C++ renderer](still/render.cpp) builds the room, articulated character and chair in metres. [The rig](still/pose.hpp) drives the fall, joint limits and four camera setups. The main view, directional shadow map and floor reflection use the same geometry. Portrait and landscape each have 150 frames at 24 fps. The work index uses a still at 1.04 seconds.
+
+To render the visuals locally, run these commands from the project root. Use 1792 by 1008 for the landscape camera in both commands. The renderer also accepts one or more times in seconds in place of `movie`.
+
+```sh
+g++ -fopenmp -ffast-math -std=c++17 -O3 art/still/render.cpp -o /tmp/still
+/tmp/still 1008 1792 movie | ffmpeg -f rawvideo -s 1008x1792 -pix_fmt rgb24 -framerate 24 -i - -i public/films/still-tall.mp4 -map 0:v -map 1:a -c:a copy -c:v libx264 -pix_fmt yuv420p -crf 16 -movflags +faststart /tmp/still.mp4
+```
+
+An original cue generated with Sound was edited into a brief piano line, a swell and two impacts. Both site encodes contain the same stereo mix. No reel audio or footage is included.
