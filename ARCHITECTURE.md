@@ -8,7 +8,7 @@ The hash codec in `routes.js` restores Classic view, destinations and individual
 
 ## Homepage and projects
 
-`screening.js` assigns video sources on intersection and stops hidden media. The first film selects a portrait or landscape cut. The selected-work index, contact actions and résumé run without React or Three.js. Each direct project route mounts its dialog without rendering an old home scene behind it.
+`screening.js` assigns video sources on intersection and stops hidden media. The opening uses a responsive Moonrise still until the first complete frame. The interactive scene loads separately and skips WebGL on reduced motion or data saving. `passage.js` measures document height and maps native scrolling to the camera in `shore.js` and the butterfly in `guide.js`. `moonrise.js` renders the lunar sky and a ridged terrain mesh into a texture, then `moonlight.js` samples that texture for reflections. When scrolling stops, only the lake and wings move for a few seconds before rendering stops. Without WebGL, the poster and a second view of the lake take over. The selected-work index, contact actions and résumé run without React or Three.js. Each direct project route mounts its dialog without rendering an old home scene behind it.
 
 `bloom.js` starts only on request. A single WebGL 2 draw uses a deterministic buffer of 12,320 points, a ten-letter atlas and two instances for the flower and its reflection. A shared clock drives the surface and the ripples. Interaction still updates the frame when animation is disabled. Losing the context restores the Python film.
 
@@ -54,7 +54,7 @@ The offline C++ renderer walks a height field from the camera to the horizon and
 
 ## Moth and exposure
 
-`Moth.jsx` uses `puppet.js` to animate the traveller’s eyes, limbs and orange scarf. `lookout.js` mounts the rig on the landing platform. The wing shader in `luna.js` is used only to produce the small blue butterfly in the homepage film.
+`Moth.jsx` uses `puppet.js` to animate the traveller’s eyes, limbs and orange scarf. `lookout.js` mounts the rig on the landing platform. The wing shader in `luna.js` supports the original film palette and a separate blue palette for the homepage butterfly.
 
 `art/horizon.cpp` integrates a procedural disc and a lensed star map with a logarithmic deflection approximation near the critical radius. Exposure compresses hot values. `radiance.js` adds separate time-dependent orbits and thin arcs. This is an artistic approximation of a black hole.
 

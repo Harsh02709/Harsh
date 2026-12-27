@@ -1,10 +1,10 @@
 # Harsh Khatri · Orbit
 
-A film-led portfolio and an optional Three.js space explorer. Start with **View projects** to open the case studies directly or **Play Orbit** to join Moth above Earth. The résumé downloads from the header. The footer has an email link and a copy button.
+An interactive portfolio and an optional Three.js space explorer. Start with **View projects** to open the case studies directly or **Play Orbit** to join Moth above Earth. The résumé downloads from the header. The footer has an email link and a copy button.
 
 ## Browse the portfolio
 
-Moonrise opens the portfolio. The game trailer, The Crossing and Night Bloom play only in their own project chapters. The films are silent. Reduced motion and data saving start on posters. [How the films were made](art/films.md).
+Scroll through Moonrise to follow a blue butterfly over the lake, from the opening title to Contact. The mountain pass, moon and water respond to the page position. The game trailer, The Crossing and Night Bloom play only in their own project chapters. The films are silent. Reduced motion and data saving start on posters. [How the films were made](art/films.md).
 
 **Work** jumps to the index. The Steam game appears under both its original name, Intergalacto-1, and its current title, ZERO: The Mystic Town. The novel section contains the premise of Empty Inside. In [Night Bloom](src/bloom.js), choose **Open sculpture** and drag horizontally or press the arrow keys. The plus and minus controls adjust the petals. Home restores the initial pose. Without WebGL 2 the original Python film stays available.
 
