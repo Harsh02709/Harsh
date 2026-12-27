@@ -1,4 +1,5 @@
 import './press.js'
+import {followShore} from './passage.js'
 import {atlasURL} from './atlas.js'
 import {person,projects} from './showcase.js'
 import {screening} from './screening.js'
@@ -36,6 +37,7 @@ function render(){
   const launch=`<a href="?play#launch/2" class="launch"><svg aria-hidden="true" viewBox="0 0 42 32"><circle cx="21" cy="16" r="13"/><ellipse cx="21" cy="16" rx="21" ry="4" transform="rotate(-29 21 16)"/></svg>Play Orbit</a>`
   root.innerHTML=`
     <a class="skip" href="#work">Skip to work</a>
+    <div class="lake-view" aria-hidden="true"><canvas></canvas></div>
     <header>
       <a href="#start" aria-label="Harsh Khatri home"><img width="56" height="48" alt="" src="./signet.svg"></a>
       <nav aria-label="Portfolio"><a href="#work">Work</a><a href="#profile">About</a><a href="#write">Contact</a><a class="cv" href="${person.resume}" download>Résumé ${icon('M12 2v14m-6-6 6 6 6-6M3 16v5h18v-5')}</a></nav>
@@ -136,4 +138,5 @@ function render(){
   addEventListener('scroll',shade,{passive:true})
   document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'})
   shade()
+  followShore(root)
 }

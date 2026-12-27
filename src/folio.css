@@ -5,7 +5,7 @@
 :root{--ink:#faf2de;--gold:#ffc187;--rule:#9db5cb3d;--edge:max(6.25vw,(100vw - 1680px)/2);--night:#050b13;scroll-padding-top:70px;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-#root{background:var(--night);color:var(--ink);font:520 clamp(16px,1.22vw,21px)/1.65 Text,Arial,sans-serif}
+#root{isolation:isolate;background:var(--night);color:var(--ink);font:520 clamp(16px,1.22vw,21px)/1.65 Text,Arial,sans-serif}
 h1,h2,p,figure{margin:0}
 h1,h2{font:400 clamp(82px,9.6vw,192px)/.98 Title,serif;letter-spacing:-.045em;text-wrap:balance}
 p{color:#d5dbe1;max-width:48ch}
@@ -27,8 +27,15 @@ header nav{gap:clamp(26px,3.4vw,80px)}
 #start{height:100svh;min-height:580px}
 video,#book img,.moonrise img,canvas{width:100%;height:100%;object-fit:cover;display:block}
 .moonrise,#book img,.scene figure,.scene:after,#start:after{position:absolute;inset:0;z-index:-2}
+.lake-view,.lake-view:after{position:fixed;inset:0;pointer-events:none}
+.lake-view{z-index:-1;background:radial-gradient(ellipse at 70% 35%,#152739,transparent 70%)}
+.lake-view:after{content:'';background:rgba(2,8,16,var(--veil,0))}
+.lake-view canvas{opacity:0;transition:opacity .65s}
+.moonrise{transition:opacity .65s}
 .moonrise img{object-position:73% 48%}
-#start:after,.scene:after{content:'';background:linear-gradient(90deg,#03081372,transparent 58%),linear-gradient(transparent 66%,#020813ba);z-index:-1}
+.moonlit .moonrise{opacity:0}
+.moonlit .lake-view canvas{opacity:1}
+#start:after,.scene:after{content:'';background:linear-gradient(90deg,#03081372,transparent 58%),linear-gradient(transparent 66%,#02081382);z-index:-1}
 .title{padding:4vh 0 0 1vw}
 .roles{gap:1.1em;color:#fff2d8}
 .star{width:.88em;height:1.16em;color:var(--gold)}
@@ -72,6 +79,7 @@ figure .motion{position:absolute;right:1.3em;bottom:1.3em;background:#040916ad}
 .scene{min-height:min(100svh,65vw);padding-block:9vw}
 .scene:after{background:linear-gradient(90deg,#050b13f2,#050b13b8 33%,transparent 68%)}
 .scene figure{z-index:auto}
+#orbit video,#book img{mask-image:linear-gradient(transparent,#000 11% 88%,transparent)}
 .scene:after{pointer-events:none;z-index:0}
 .scene .copyblock{position:relative;z-index:1}
 .scene p{color:#f0edeb}
@@ -95,6 +103,9 @@ figure .motion{position:absolute;right:1.3em;bottom:1.3em;background:#040916ad}
 .feedback{font-size:14px;min-height:3em;padding-top:1.12em}
 #profile,footer{border-top:1px solid var(--rule)}
 #profile h2{font-size:clamp(54px,6.7vw,140px);margin:.26em 0}
+#write{min-height:94svh;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;position:relative;padding-bottom:max(8svh,env(safe-area-inset-bottom))}
+#write:before{content:'';position:absolute;inset:0 calc(-1 * var(--edge));z-index:-1;background:linear-gradient(transparent 30%,#01060eab 75%,#020813ed)}
+#write .links{width:100%}
 #write h2{font-size:clamp(40px,8.4vw,184px);margin:.29em 0 .5em}
 #write h2 a{gap:.29em}
 #write h2 svg{color:var(--gold);width:.65em;stroke-width:1}
@@ -120,6 +131,7 @@ figure .motion{position:absolute;right:1.3em;bottom:1.3em;background:#040916ad}
  .moonrise{height:70%}
  .moonrise img{object-position:50% center}
  #start:after{background:linear-gradient(transparent 29%,#050b1360 44%,var(--night) 69%)}
+ .moonlit #start:after{background:linear-gradient(transparent 31%,#040a1355 45%,#030b16bf 73%,#050b1377)}
  .title{padding:0}
  .roles{font-size:clamp(10px,2.45vw,15px);gap:.85em}
  h1{font-size:clamp(88px,min(23.8vw,13svh),167px);margin:.25em 0 .31em;line-height:.81}
@@ -143,7 +155,7 @@ figure .motion{position:absolute;right:1.3em;bottom:1.3em;background:#040916ad}
  .scene .copyblock{width:100%}
  .scene figure,#book img{height:87vw}
  .scene figure .motion{top:20vw;bottom:auto}
- .scene:after{background:linear-gradient(transparent 30vw,#050b1370 54vw,var(--night) 86vw)}
+ .scene:after{background:linear-gradient(transparent 30vw,#050b1370 54vw,#050b13cc 86vw,transparent)}
  #book img{object-position:82% center}
  #orbit video{object-position:88% center}
  #orvyn,#bloom,#profile{grid-template-columns:1fr;gap:38px}
