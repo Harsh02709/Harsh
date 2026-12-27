@@ -107,3 +107,7 @@ dialog.sky-list{width:min(375px,92vw);border-radius:16px;background:#080e18;max-
 @media(max-height:510px) and (orientation:landscape){
  .scenic:has(.survey-pad) .watch{max-width:calc(100% - 210px)}
 }
+
+.scope.observing::after{
+  content:"";position:absolute;inset:0;background:black;pointer-events:none;opacity:var(--blackout,0)
+}

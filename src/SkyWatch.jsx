@@ -4,7 +4,7 @@ import React,{useEffect,useMemo,useRef,useState} from 'react'
 import {Navigation,ArrowUp,ArrowDown,Camera,Maximize,Minimize,Check,ChevronLeft,ChevronRight,List,X} from 'lucide-react'
 import {read,save,clamp} from './worlds'
 import {skyCycle,logEvent,paintSky} from './phenomena'
-import {bindLens,notes,programme,tick} from './observation'
+import {bindLens,notes,programme,tick,darkness} from './observation'
 import {drawTransit,postersReady,softwareView} from './skyPoster'
 import './watch.css'
 
@@ -67,7 +67,7 @@ export function SkyWatch({world,site,active,busy,close}){
   }
   useEffect(()=>{
     const pref=motion()
-    const still=()=>{if(pref.matches){clock.current.time=10;play(false)}}
+    const still=()=>{clock.current.time=10;play(!pref.matches)}
     const reset=()=>{clock.current.last=null}
     pref.addEventListener('change',still)
     document.addEventListener('visibilitychange',reset)
@@ -173,7 +173,7 @@ export function SkyWatch({world,site,active,busy,close}){
         if(Math.abs(delta)<=.0002)eye[k]=lens.current[k]
         else eye[k]+=delta*(pref.matches?1:1-Math.exp(-dt*pace))
       }
-      const t=current.time,renderer=stage.current
+      const t=!playing&&current.time===10&&event==='Copper moon'?7:current.time,renderer=stage.current
       if(previous===t&&!moving&&!renderer?.dirty)return
       previous=t
       if(!active){
@@ -182,6 +182,7 @@ export function SkyWatch({world,site,active,busy,close}){
         paintSky(c,w,h,event,t,world.seed,pref.matches)
         return
       }
+      field.current.style.setProperty('--blackout',darkness(event,t,playing).toFixed(4))
       let rendered=false
       if(renderer){
         try{rendered=renderer.draw(event,t,eye,w,h,dt,mode)}
@@ -237,7 +238,7 @@ export function SkyWatch({world,site,active,busy,close}){
         </button>
         <div className="sighting">
           <button aria-label="Previous sky event" onClick={()=>choose(index-1)}><ChevronLeft/></button>
-          <h2 aria-live="polite" aria-atomic="true">{event}</h2>
+          <h2 aria-live="polite" aria-atomic="true">{event==='Copper moon'?'Lunar eclipse':event}</h2>
           <button aria-label="Next sky event" onClick={()=>choose(index+1)}><ChevronRight/></button>
         </div>
         <p>{notes[event]}</p>
@@ -248,7 +249,7 @@ export function SkyWatch({world,site,active,busy,close}){
           <div className="log-title"><h2>Sky log</h2><button aria-label="Close sky log" onClick={()=>list.current.close()}><X/></button></div>
           <p>{world.name} · {count} of {events.length} observed</p>
           {events.map((e,i)=><button key={e} aria-current={i===index} onClick={()=>choose(i)}>
-            <small>{number(i+1)}</small><span>{e}<em>{notes[e]}</em></span>{seen(e)&&<Check aria-label="Observed"/>}
+            <small>{number(i+1)}</small><span>{e==='Copper moon'?'Lunar eclipse':e}<em>{notes[e]}</em></span>{seen(e)&&<Check aria-label="Observed"/>}
           </button>)}
           <p>Tap the sky to aim or drag to track. Choose a sighting here or use the arrow keys. The camera switches viewpoints.</p>
         </div>

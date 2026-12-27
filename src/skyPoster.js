@@ -49,29 +49,21 @@ function disc(c,x,y,r,name,t){
   }
   c.drawImage(globe.map,x-r,y-r,2*r,2*r)
 }
-function relay(c,x,y,r,angle){
-  c.save();c.translate(x,y);c.rotate(angle);c.scale(r,r)
-  c.fillStyle='#edce9a';c.fillRect(-.93,-.023,1.86,.046)
-  for(const s of [-1,1]){
-    c.fillStyle='#234a76';c.strokeStyle='#9ab6d5';c.lineWidth=.012
-    for(let i=0;i<4;i++){
-      const x=s*(.21+i*.19)
-      c.fillRect(x,-.15,s*.18,.3);c.strokeRect(x,-.15,s*.18,.3)
-    }
-  }
-  c.fillStyle='#c09254';c.fillRect(-.14,-.22,.28,.36)
-  c.fillStyle='#fff3cd';c.fillRect(-.15,-.2,.08,.31)
-  c.beginPath();c.ellipse(0,.18,.18,.08,0,0,Math.PI*2);c.fill()
-  c.restore()
-}
 export function drawTransit(c,w,h,event,t,eye){
   const r=Math.min(h*.085,w*.161)*eye.zoom
   const x=w*(.5+eye.x),y=h*((w<h&&h<725?.351:.316)+eye.y)
   switch(event){
-    case 'Lunar relay':
-      disc(c,x+r*(.11-.014*t),y,r,'moon',t)
-      relay(c,x+r*(t*.132-1.5+eye.x),y+r*(.69-.05*t+eye.y),.12*r,-.44+.035*t)
+    case 'Copper moon':{
+      c.save()
+      c.translate(x+r*(.5-t*.052),y)
+      disc(c,0,0,r,'moon',t)
+      c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.clip()
+      const shadow=c.createRadialGradient((t-11)*.27*r,-r*.17,0,(t-11)*.27*r,-r*.17,r*1.67)
+      shadow.addColorStop(0,'#130708fa');shadow.addColorStop(.63,'#7c291bbd');shadow.addColorStop(1,'#b5461500')
+      c.fillStyle=shadow;c.fillRect(-r,-r,2*r,2*r)
+      c.restore()
       break
+    }
     case 'Ring passage':{
       c.save();c.translate(x,y);c.rotate(-.31)
       for(const front of [false,true]){
@@ -86,13 +78,6 @@ export function drawTransit(c,w,h,event,t,eye){
       disc(c,x+1.34*r*Math.cos(t*.32),y-r*.6*Math.sin(t*.32),r*.096,'moon',t)
       break
     }
-    case 'Twin transit':
-      disc(c,x,y,r,'neptune',t)
-      disc(c,x+r*(t*.13-1.43),y+r*(.45-.04*t),r*.46,'mars',t)
-      break
-    case 'Solar fleet':
-      for(let i=0;i<3;i++)relay(c,x+r*(.096*t-1.45+.48*i),y+r*(.49*Math.cos(i*2+t*.22)),r*(.28+.16*i),-.35+.4*Math.sin(i+t*.3))
-      break
     default:return false
   }
   return true

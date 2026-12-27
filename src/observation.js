@@ -1,11 +1,10 @@
 import {skyCycle} from './phenomena.js'
-import {clamp} from './worlds.js'
+import {clamp,smooth} from './worlds.js'
 
 export const seconds=22
 export const deepPasses={
   'Spiral galaxy':'Watch the star lanes turn around the brighter core.',
   'Fireball':'A single meteor splits into hot fragments.',
-  'Copper moon':'The planet’s shadow sweeps across a cratered moon.',
   'Star nursery':'Young stars shine through a cloud of gas and dust.',
   'Pulsar':'Twin jets sweep around a compact spinning star.',
   'Dark lens':'A glowing disc bends around a black hole.',
@@ -15,10 +14,8 @@ export const deepPasses={
 }
 export const notes={
   ...deepPasses,
-  'Lunar relay':'A sunlit relay rolls across the cratered limb.',
+  'Copper moon':'A lunar eclipse sweeps the valley into darkness, then moonlight returns.',
   'Ring passage':'Watch two moons slip behind the ring plane.',
-  'Twin transit':'A rust-red moon eclipses an ice giant.',
-  'Solar fleet':'Three solar probes bank into formation.',
   'Aurora':'Curtains of charged particles ripple along the field.',
   'Comet':'The nucleus sheds a fan of sunlit dust.',
   'Meteor shower':'Trails diverge from a common radiant.',
@@ -26,10 +23,19 @@ export const notes={
   'Lightning':'Follow the branching discharge across the clouds.'
 }
 export function programme(world,site,extended=true){
-  const events=['Lunar relay','Ring passage','Twin transit','Solar fleet']
+  const events=['Copper moon','Ring passage']
   const offset=world.id===2?0:world.seed%events.length
   const local=[...events.slice(offset),...events.slice(0,offset),...skyCycle(world,site)]
   return extended?[...local,...Object.keys(deepPasses)]:local
+}
+
+// Totality is short enough to see both the advancing edge and first light.
+// A paused still must remain visible, including the reduced-motion poster.
+const ramp=(t,a,b)=>smooth(clamp((t-a)/(b-a),0,1))
+export function darkness(event,t,playing=true){
+  if(!playing)return 0
+  if(event==='Copper moon'||event==='Eclipse')return ramp(t,7.5,10.6)*(1-ramp(t,11.4,14.5))
+  return 0
 }
 
 // Discard suspended wall time. Viewing time and playhead are independent:

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {worlds} from '../src/worlds.js'
 import {survey} from '../src/field.js'
-import {bindLens,notes,programme,seconds,tick} from '../src/observation.js'
+import {bindLens,notes,programme,seconds,tick,darkness} from '../src/observation.js'
 import {attachStick,propulsion,stickVector,swipePitch} from '../src/pilot.js'
 
 test('every world gets a repeatable local programme with a distinct description for each pass',()=>{
@@ -12,16 +12,20 @@ test('every world gets a repeatable local programme with a distinct description 
     assert.equal(events.length,new Set(events).size)
     assert.ok(events.every(k=>notes[k]))
     assert.ok(events.length>=6)
+    for(const list of [events,programme(world,site,false)]){
+      assert.ok(list.includes('Copper moon'))
+      assert.ok(!list.some(k=>['Lunar relay','Twin transit','Solar fleet'].includes(k)))
+    }
     if(site.weather==='Vacuum'||world.kind==='lunar'){
       assert.ok(!events.includes('Lightning')&&!events.includes('Aurora'))
     }
     if(site.plate==='tides')assert.ok(!events.includes('Eclipse'))
   }
   const earth=programme(worlds[2],survey(worlds[2]))
-  assert.equal(earth.length,18)
-  assert.ok(earth.length*seconds>360)
-  assert.equal(programme(worlds[2],survey(worlds[2]),false).length,9)
-  assert.deepEqual(earth.slice(0,2),['Lunar relay','Ring passage'])
+  assert.equal(earth.length,15)
+  assert.ok(earth.length*seconds>300)
+  assert.equal(programme(worlds[2],survey(worlds[2]),false).length,7)
+  assert.deepEqual(earth.slice(0,2),['Copper moon','Ring passage'])
 })
 
 test('hidden time and jumps in the playhead cannot earn discoveries or skip an event',()=>{
@@ -114,4 +118,13 @@ test('vertical flight drags look in the swipe direction and stop at the pitch li
   assert.equal(swipePitch(.4,0),.4)
   assert.equal(swipePitch(1,-900),1.48)
   assert.equal(swipePitch(-1,900),-1.48)
+})
+
+test('the eclipse reaches total darkness, returns to light and never blacks out a paused view',()=>{
+  for(const name of ['Eclipse','Copper moon']){
+    assert.deepEqual([0,7,11,16,22].map(t=>darkness(name,t)),[0,0,1,0,0])
+    assert.equal(darkness(name,11,false),0)
+    assert.ok(darkness(name,9)>0&&darkness(name,9)<1)
+    assert.ok(Math.abs(darkness(name,9)-darkness(name,13))<1e-6)
+  }
 })

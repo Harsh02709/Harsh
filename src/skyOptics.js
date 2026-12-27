@@ -83,52 +83,6 @@ export function rings(bands){
   return disc
 }
 
-export function solarProbe(){
-  const probe=new T.Group()
-  const metal=(color,shine)=>new T.MeshPhongMaterial({color,shininess:shine,specular:0xbecde3})
-  const gold=metal(0xe5a442,22),silver=metal(0xbcc6d5,42),dark=metal(0x172233,16)
-  const box=new T.BoxGeometry(),rod=new T.CylinderGeometry(1,1,1,12)
-  const add=(geometry,material,x,y,z,a,b,d)=>{
-    const m=new T.Mesh(geometry,material)
-    m.position.set(x,y,z);m.scale.set(a,b,d);probe.add(m)
-    return m
-  }
-  const panel=new T.ShaderMaterial({
-    side:T.DoubleSide,
-    vertexShader,fragmentShader:`
-      varying vec3 n,toEye;
-      varying vec2 st;
-      void main(){
-        vec2 cell=fract(st*vec2(14.,6.));
-        vec2 edge=min(cell,1.-cell);
-        float wires=1.-smoothstep(.016,.049,min(edge.x,edge.y));
-        vec3 face=vec3(.038,.107,.24)+vec3(.07,.19,.36)*st.y;
-        float lobe=pow(abs(dot(normalize(n),normalize(normalize(toEye)+vec3(-.74,.48,.38)))),12.);
-        gl_FragColor=vec4(face+wires*vec3(.4,.45,.56)+vec3(.4,.34,.27)*lobe,1.);
-      }`
-  })
-  const plate=new T.PlaneGeometry()
-  for(const s of [-1,1]){
-    add(box,silver,s*.595,0,0,.84,.34,.022)
-    add(plate,panel,s*.595,0,.014,.81,.311,1)
-    add(box,silver,s*.59,0,.019,.016,.341,.01)
-    add(box,dark,s*.59,0,-.014,.79,.29,.01)
-    add(rod,gold,s*.16,0,0,.024,.26,.024).rotation.z=1.57
-    add(box,gold,s*.115,-.025,0,.04,.27,.19)
-  }
-  add(box,silver,0,0,0,.19,.46,.23)
-  add(box,gold,0,0,.109,.22,.32,.064)
-  add(box,dark,0,.163,.145,.18,.038,.03)
-  add(rod,silver,0,.274,0,.024,.26,.024)
-  add(rod,gold,0,-.225,0,.12,.088,.12)
-  const dish=new T.SphereGeometry(1,24,10,0,Math.PI*2,1.99,Math.PI-1.99)
-  silver.side=T.DoubleSide
-  add(dish,silver,0,.378,0,.19,.12,.19).rotation.x=.39
-  add(rod,dark,0,.38,.011,.008,.14,.008)
-  add(box,new T.MeshBasicMaterial({color:0xffca86}),0,.46,.011,.033,.036,.033)
-  return probe
-}
-
 // Fold the curtain through the view volume. Radiance is highest just
 // above its lower edge. Two ribbons run at different speeds and depths.
 export function curtain(time,layer,phase){

@@ -7,17 +7,15 @@ import {framing} from './horizon.js'
 import {rng} from './worlds.js'
 import {recordFrame} from './instruments'
 import {governor,softwareGL} from './quality.js'
-import {corona,storm,curtain,rings,solarProbe,sphere} from './skyOptics.js'
+import {corona,storm,curtain,rings,sphere} from './skyOptics.js'
 
 // Only the current exposure owns GPU geometry. Map decoding is deferred
 // until the visitor actually selects a pass that needs it.
 const maps={
   ...Object.fromEntries(Object.keys(deepPasses).map(event=>[event,[]])),
   'Copper moon':['moon'],'Dark lens':['cosmos'],
-  'Lunar relay':['moon'],
   'Ring passage':['saturn','rings','moon'],
-  'Twin transit':['neptune','mars'],
-  'Solar fleet':[],Eclipse:['moon'],Lightning:[],Aurora:[],Comet:['moon'],'Meteor shower':[]
+  Eclipse:['moon'],Lightning:[],Aurora:[],Comet:['moon'],'Meteor shower':[]
 }
 
 function dustStream(rand,time,shower){
@@ -90,7 +88,7 @@ function dustStream(rand,time,shower){
 }
 function build(root,event,assets,seed){
   const spin={value:0},time={value:0},rand=rng(seed),phase=rand()*6.28
-  if(event in deepPasses)return exposure(root,event,assets,rand,time)
+  if(event in deepPasses||event==='Copper moon')return exposure(root,event,assets,rand,time)
   if(event==='Lightning'){
     root.add(storm(time,phase))
     return t=>{time.value=t}
@@ -128,42 +126,6 @@ function build(root,event,assets,seed){
       time.value=t;comet.rotation.set(t*.44,t*.74,.28)
       comet.position.set(.55-.11*t,.19-t*.035,Math.sin(t*.12)*2.3)
       stream.position.copy(comet.position)
-    }
-  }
-  if(event==='Solar fleet'){
-    const main=solarProbe(),ships=[main,main.clone(),main.clone()]
-    root.add(...ships)
-    return t=>{
-      ships.forEach((m,i)=>{
-        const u=t*.24+i*2.094
-        m.position.set(.75*Math.cos(u)+t*.063-.68,.67*Math.sin(u),2.6+Math.cos(u+.3)*2)
-        m.rotation.set(-.27+.23*Math.sin(t*.5),Math.sin(u+.45)*.8,.39*Math.cos(u+.4))
-        m.scale.setScalar(.39)
-      })
-    }
-  }
-  if(event==='Lunar relay'){
-    const lunar=sphere(assets.moon,spin),craft=solarProbe()
-    root.add(lunar,craft)
-    return t=>{
-      spin.value=.216+.0019*t
-      lunar.position.set(-.53+t*.045,-.31+.59*Math.sin(.078*t),0)
-      lunar.rotation.z=.21
-      lunar.material.uniforms.sun.value.set(-.86,.54,.32).normalize()
-      // Keep the relay below the upper chrome at first light. It crosses
-      // the terminator, silhouettes against the disc and clears the limb.
-      craft.position.set((t-11)*.108,.14-.024*t,1.49+.41*Math.sin(t*.145))
-      craft.rotation.set(.23*Math.sin(t*.29)-.2,Math.cos(.33*t)*.59,.36*Math.cos(.22*t))
-      craft.scale.setScalar(.171)
-    }
-  }
-  if(event==='Twin transit'){
-    const ice=sphere(assets.neptune,spin),rust=sphere(assets.mars,{value:.47})
-    root.add(ice,rust);rust.scale.setScalar(.377)
-    return t=>{
-      spin.value=t*.007;ice.rotation.z=.29;rust.rotation.y=-t*.11
-      ice.position.x=.17-t*.015
-      rust.position.set((t-11)*.121,.36-.033*t,1.71+.7*Math.sin(t*.14))
     }
   }
   const gas=sphere(assets.saturn,spin,assets.rings)
@@ -276,7 +238,7 @@ export function observatory(canvas,world,site){
       }
       camera.rotation.set(pitch-.153*(eye.scout||0),yaw,0,'YXZ')
       // Every celestial body is farther away than the intervening ridge.
-      const scale=Math.min(.103,.18*aspect)*365*(event==='Lunar relay'?1.12:1)
+      const scale=Math.min(.103,.18*aspect)*365
       const wide=event==='Meteor shower'||event==='Aurora'||event==='Lightning'
       root.scale.setScalar(wide?68:scale)
       root.position.set(0,wide?112:105,-365)
@@ -284,7 +246,7 @@ export function observatory(canvas,world,site){
       animate?.(t)
       u.timelapse.value=event==='Star trails'?t*.061:0
       u.solar.value=event==='Eclipse'||event==='Solar flare'?0:1
-      u.night.value=event in deepPasses?.94:event==='Meteor shower'||event==='Aurora'?.8:event==='Eclipse'?.95*Math.exp(-(((t-11)*.37)**2)):.08
+      u.night.value=(event in deepPasses||event==='Copper moon')?.94:event==='Meteor shower'||event==='Aurora'?.8:event==='Eclipse'?.95*Math.exp(-(((t-11)*.37)**2)):.08
       const flash=event==='Meteor shower'?Math.max(...[2.52,8.3,14.6,19.3].map(x=>Math.exp(-(((t-x)*4.8)**2)))):0
       u.flash.value=flash
       sun.color.set(site.terrain==='lava'?0xff763c:site.ice?0xffdfbc:0xffbd84)

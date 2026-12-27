@@ -148,7 +148,8 @@ export function exposure(root,event,assets,rand,time){
       'gl_FragColor=vec4(col,1.);',
       `float umbra=1.-smoothstep(1.1,1.68,length(N.xy-vec2((eclipseTime-11.)*.27,.17)));
        vec3 red=rock*vec3(.95,.254,.084)*(.28+.72*mu)+vec3(.046,.043,.069);
-       gl_FragColor=vec4(mix(col,red,umbra),1.);`)
+       float total=1.-smoothstep(.45,3.6,abs(eclipseTime-11.));
+       gl_FragColor=vec4(mix(col,red,umbra)*(1.-total),1.);`)
     shader.uniforms.sun.value.set(-.16,.12,1.).normalize()
     root.add(moon)
     return t=>{time.value=t;moon.position.set(.5-t*.052,-.66+.68*Math.sin(.112*t),0)}
