@@ -8,7 +8,13 @@ The hash codec in `routes.js` restores Classic view, destinations and individual
 
 ## Homepage and projects
 
-`screening.js` assigns video sources on intersection and stops hidden media. The opening uses a responsive Moonrise still until the first complete frame. The interactive scene loads separately and skips WebGL on reduced motion or data saving. `passage.js` measures document height and maps native scrolling to the camera in `shore.js` and the butterfly in `guide.js`. `moonrise.js` renders the lunar sky and a ridged terrain mesh into a texture, then `moonlight.js` samples that texture for reflections. When scrolling stops, only the lake and wings move for a few seconds before rendering stops. Without WebGL, the poster and a second view of the lake take over. The selected-work index, contact actions and résumé run without React or Three.js. Each direct project route mounts its dialog without rendering an old home scene behind it.
+`folio.js` draws the name from `letters.js`. A responsive still renders first. Project links, contact actions and the résumé work before the graphics modules load. Each direct project route mounts its dialog without rendering the homepage behind it.
+
+`passage.js` maps the measured section positions to the camera in `orbit-shot.js`. The browser owns scrolling, history and focus. Only the virtual camera and film framing ease toward the scroll position. The first three camera marks cross the rings on the way to the work index. The remaining marks follow the actual project heights. The curve can be traversed in either direction.
+
+`observatory.js` runs the WebGL 2 programs in `cassini.js`. The shader intersects an oblate planet and its equatorial plane, samples the ring opacity for the planet shadow, and tests the light path for the shadow on the ice. Near the plane a second pass projects individual particles. The renderer adapts its pixel budget on the move and redraws once in higher detail at rest. Its inputs are credited in `public/NOTICE.txt`. The independent clock in `guide.js` drives the blue butterfly while the page is visible. A press on open sky attracts it without capturing the scroll gesture.
+
+Reduced motion and data saving skip the live renderers by default. Missing WebGL, failed map loads and context loss leave the first frame and the final wide view usable. `screening.js` assigns the three film sources only when their project chapters intersect the viewport and stops hidden media.
 
 `bloom.js` starts only on request. A single WebGL 2 draw uses a deterministic buffer of 12,320 points, a ten-letter atlas and two instances for the flower and its reflection. A shared clock drives the surface and the ripples. Interaction still updates the frame when animation is disabled. Losing the context restores the Python film.
 

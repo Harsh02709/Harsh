@@ -4,13 +4,13 @@ An interactive portfolio and an optional Three.js space explorer. Start with **V
 
 ## Browse the portfolio
 
-Scroll through Moonrise to follow a blue butterfly over the lake, from the opening title to Contact. The mountain pass, moon and water respond to the page position. The game trailer, The Crossing and Night Bloom play only in their own project chapters. The films are silent. Reduced motion and data saving start on posters. [How the films were made](art/films.md).
+Scroll to fly through Saturn’s rings, past the work index and out to a distant view at Contact. The blue butterfly flies on its own. Press and hold open sky to draw it toward you. The motion control stops the camera, butterfly and films. The game trailer, The Crossing and Night Bloom play only in their own project chapters. The films are silent. Reduced motion and data saving start on posters. [How the films were made](art/films.md).
 
 **Work** jumps to the index. The Steam game appears under both its original name, Intergalacto-1, and its current title, ZERO: The Mystic Town. The novel section contains the premise of Empty Inside. In [Night Bloom](src/bloom.js), choose **Open sculpture** and drag horizontally or press the arrow keys. The plus and minus controls adjust the petals. Home restores the initial pose. Without WebGL 2 the original Python film stays available.
 
 Choose **Text portfolio** (`?play#classic`) for education, competencies and project links. **More Projects** (`?play#lab`) opens the terrain, Moth and globe studies. On a phone, tap a row for details, use the arrows to switch projects and choose **All projects** to return to the list.
 
-In Orbit, the **HK** mark returns to Moonrise. The visual style selector switches between Realistic, Earthrise and Eclipse and lets you hide or show Moth. Land to open Featured Work, More Projects, About me or Contact.
+In Orbit, the **HK** mark returns to the homepage. The visual style selector switches between Realistic, Earthrise and Eclipse and lets you hide or show Moth. Land to open Featured Work, More Projects, About me or Contact.
 
 Each major case study includes an optional **Enter scene** button. Step through four views of the project using the arrows. The scenes are interpretive illustrations. All the project text and links remain available without WebGL.
 

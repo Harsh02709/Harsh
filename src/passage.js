@@ -17,7 +17,7 @@ export function journey(root,films){
   const screens=[...root.querySelectorAll('.screen')].map(el=>({
     el,media:el.querySelector('video,img'),figure:el.querySelector('figure')
   }))
-  const result=q('.result')
+  const result=q('.result'),index=q('.index')
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
   const connection=navigator.connection
   let paused=motion.matches||!!connection?.saveData
@@ -29,6 +29,7 @@ export function journey(root,films){
     if(!frame&&!document.hidden&&!paused)frame=requestAnimationFrame(update)
   }
   function measure(){
+    const oldWidth=width
     width=document.documentElement.clientWidth||innerWidth
     height=innerHeight
     limit=Math.max(1,document.documentElement.scrollHeight-height)
@@ -42,12 +43,13 @@ export function journey(root,films){
       screen.middle=box.top+scrollY+box.height/2
       screen.radius=(height+box.height)/2
     }
-    position=-1
+    if(width!==oldWidth)position=-1
     dirty=true
     request()
   }
   function fallback(){
     failed=true
+    root.classList.add('postcard')
     root.classList.remove('live')
     scene?.dispose()
     scene=null
@@ -58,6 +60,10 @@ export function journey(root,films){
     if(attempted||paused)return
     attempted=true
     try{
+      // Let the high-priority poster and the links paint before requesting
+      // the orbit textures or a second graphics context for the butterfly.
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+      if(paused){attempted=false;return}
       const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,powerPreference:'low-power'})
       if(!gl)return fallback()
       // The butterfly remains independent if a map fails to decode.
@@ -101,7 +107,7 @@ export function journey(root,films){
     const flow=1-ease((scroll+height-centres[4])/(height*.44))
     result.style.setProperty('--flow',flow.toFixed(3))
     const entry=1-ease((at-1.82)/1.05)
-    q('.index').style.transform='perspective(1200px) translateZ('+(-260*entry)+'px) rotateY('+(-11*entry)+'deg)'
+    index.style.transform='perspective(1200px) translateZ('+(-260*entry)+'px) rotateY('+(-11*entry)+'deg)'
   }
   function update(now){
     frame=0
@@ -143,9 +149,10 @@ export function journey(root,films){
     pace.querySelector('span').textContent=paused?'Motion off':'Motion on'
     if(paused){
       release()
-      for(const el of [title,rail,...rows,q('.index'),sky,result,...screens.flatMap(s=>[s.figure,s.media])])el.removeAttribute('style')
+      for(const el of [title,rail,...rows,index,sky,result,...screens.flatMap(s=>[s.figure,s.media])])el.removeAttribute('style')
       root.classList.remove('live')
     }
+    position=-1
     previous=0
     measure()
     start()
