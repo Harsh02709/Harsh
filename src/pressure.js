@@ -2,7 +2,7 @@
 // Distances are in ink coordinates. Origin is the floor under the chair.
 export const runningTime=7.6
 export const emptyAt=5.45
-const hits=[.08,.38,1.55,1.99,2.81,3.2,3.59,3.99,4.17,4.29,4.4,4.52,4.65,5.1,5.36]
+const hits=[.08,.38,1.55,1.75,1.99,2.2,2.41,2.77,2.95,3.17,3.59,3.8,3.99,4.17,4.29,4.4,4.52,4.65,4.79,4.95,5.1,5.36]
 const mix=(a,b,t)=>a+(b-a)*t
 const ramp=x=>Math.max(0,Math.min(1,x))
 
@@ -17,10 +17,10 @@ export function poseAt(t,aspect){
   const recoil=hold(1.44,1.62,1.72,2.72)+.64*hold(3.07,3.23,3.3,3.57)+hold(5,5.29,5.46,5.58)
   const open=hold(2.72,2.84,5.02,5.25)*(1-.78*hold(3.13,3.21,3.25,3.37))
   const haunt=hold(3.8,4,5.37,emptyAt)
-  const breath=4*Math.sin(4.1*t)+9*recoil-4*pulse
-  const headX=-6+10*Math.sin(2*t)+7*recoil
-  const headY=-764+breath+16*recoil-39*open
-  const tilt=.088*Math.sin(2.5*t)-.08-.17*recoil
+  const breath=2*Math.sin(3.1*t)+5*recoil
+  const headX=-5+3*Math.sin(1.8*t)+3*recoil
+  const headY=-798+breath+12*recoil-18*open
+  const tilt=.031*Math.sin(2.5*t)-.07-.084*recoil
   const irisX=headX+40*Math.cos(tilt)
   const irisY=headY+40*Math.sin(tilt)
   const full=Math.min(.00073,aspect/872)
@@ -39,7 +39,7 @@ export function poseAt(t,aspect){
     const move=rise(1.55,2.81)
     x=mix(43,-16,move)
     y=-654-31*move
-    zoom=bust*(1.1-.14*move+.15*pulse)
+    zoom=bust*(1.1-.14*move+.038*pulse)
     roll=-.084+.12*move
   }else if(t<3.59){
     x=headX+17*(1-rise(2.81,3.18))
@@ -65,6 +65,13 @@ export function poseAt(t,aspect){
     y=-430-76*retreat
     x=24-69*retreat
   }
+  // The echoes rock the lens, leaving the seated figure nearly still.
+  const sway=hold(1.45,1.61,3.43,3.58)+hold(3.98,4.08,5.12,5.32)
+  const dance=sway*Math.sin(15*t)
+  roll+=dance*(.022+.031*pulse)
+  x+=dance*.013*Math.min(1,aspect)/zoom
+  y+=sway*.009*Math.cos(30*t)/zoom
+  zoom*=1+sway*.051*pulse
   const shutter=(1-rise(5.32,5.405))+rise(5.59,5.75)
   const exposure=rise(0,.1)*shutter*(1-rise(6.95,runningTime))
   return {time:t,camera:[x,y,zoom,exposure],head:[headX,headY,tilt,open],
