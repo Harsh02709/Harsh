@@ -201,7 +201,7 @@ export function SkyWatch({world,site,active,busy,close}){
         c.clearRect(0,0,w,h)
         backup??=softwareView(world,site)
         backup.begin(c,w,h,eye,t)
-        if(event!=='Comet impact'&&!drawTransit(c,w,h,event,t,eye)){
+        if(event!=='Comet impact'&&!drawTransit(c,w,h,event,t,eye,world.seed)){
           c.save()
           c.translate(w*(.5+eye.x),h*(.26+eye.y))
           c.scale(eye.zoom,eye.zoom);c.translate(-w*.5,-h*.26)

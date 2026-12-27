@@ -13,7 +13,7 @@ test('every world gets a repeatable local programme with a distinct description 
     assert.ok(events.every(k=>notes[k]))
     assert.ok(events.length>=6)
     for(const list of [events,programme(world,site,false)]){
-      assert.ok(list.includes('Copper moon'))
+      for(const name of ['Copper moon','Comet impact','Star flock','Kilonova'])assert.ok(list.includes(name))
       assert.ok(!list.some(k=>['Lunar relay','Twin transit','Solar fleet'].includes(k)))
     }
     if(site.weather==='Vacuum'||world.kind==='lunar'){
@@ -22,9 +22,9 @@ test('every world gets a repeatable local programme with a distinct description 
     if(site.plate==='tides')assert.ok(!events.includes('Eclipse'))
   }
   const earth=programme(worlds[2],survey(worlds[2]))
-  assert.equal(earth.length,16)
-  assert.ok(earth.length*seconds>300)
-  assert.equal(programme(worlds[2],survey(worlds[2]),false).length,8)
+  assert.equal(earth.length,18)
+  assert.ok(earth.reduce((n,event)=>n+duration(event),0)>360)
+  assert.equal(programme(worlds[2],survey(worlds[2]),false).length,10)
   assert.deepEqual(earth.slice(0,2),['Comet impact','Copper moon'])
 })
 

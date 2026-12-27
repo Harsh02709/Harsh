@@ -50,10 +50,14 @@ function disc(c,x,y,r,name,t){
   }
   c.drawImage(globe.map,x-r,y-r,2*r,2*r)
 }
-export function drawTransit(c,w,h,event,t,eye){
+export function drawTransit(c,w,h,event,t,eye,seed){
   const r=Math.min(h*.085,w*.161)*eye.zoom
   const x=w*(.5+eye.x),y=h*((w<h&&h<725?.351:.316)+eye.y)
   switch(event){
+    case 'Kilonova':
+    case 'Star flock':
+      stardust(c,x,y,r,event,t,seed)
+      break
     case 'Copper moon':{
       c.save()
       c.translate(x+r*(.5-t*.052),y)
@@ -173,5 +177,36 @@ export function drawImpact(c,w,h,eye,t,seed){
       c.fillRect(x+Math.cos(a)*d,y-j+Math.sin(a)*d*.28,2,2)
     }
   }
+  c.restore()
+}
+
+// Small deterministic point set for devices without a WebGL context.
+function stardust(c,x,y,r,event,t,seed){
+  const rand=rng(seed),flock=event==='Star flock'
+  c.save()
+  c.translate(x,y)
+  c.globalCompositeOperation='lighter'
+  c.rotate(flock?.24*Math.sin(t*.46):-.39+.035*t)
+  const age=Math.max(0,t-12)
+  for(let i=0;i<980;i++){
+    const u=rand(),v=rand(),z=rand()
+    let a,b
+    if(flock){
+      const span=u*2-1,edge=Math.abs(span),phase=t*1.12-3.3*edge-.83*v
+      a=span*(2.06-.23*Math.cos(phase))+.42*Math.sin(t*.31)
+      b=(.16+.71*edge)*Math.sin(phase)+.26+(.4-v)*(1-edge)*.42+(z-.5)*(.1+.6*v*v)
+      c.fillStyle=z>.95?'#ffe2ac':edge<.54?'#53dfef':'#959aff'
+    }else{
+      const left=Math.max(0,12-t+u*u*3.4)
+      const angle=age?v*6.28+u*1.8:(i%2)*Math.PI-5.4*Math.sqrt(left)
+      const radius=age?.55*Math.sqrt(age)*(.55+.83*z):.36*Math.sqrt(left)
+      a=radius*Math.cos(angle)+(v-.5)*(.03+u*.14)
+      b=radius*Math.sin(angle)*.59+(z-.5)*.16
+      c.fillStyle=age||i%2?'#ffab62':'#78bbff'
+    }
+    c.globalAlpha=.15+.47*z
+    c.fillRect(a*r,-b*r,1+v,1+v)
+  }
+  if(!flock)halo(c,0,0,1+r*Math.exp(-(((t-12.15)*1.75)**2)),'#fff1be')
   c.restore()
 }

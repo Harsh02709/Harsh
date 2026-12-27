@@ -20,10 +20,14 @@ export const deepPasses={
   'Solar flare':'A loop of hot plasma arches over the stellar limb.',
   'Star trails':'A long exposure traces the rotation of the sky.'
 }
+export const sharedPasses={
+  'Copper moon':'The planet’s shadow sweeps the valley into darkness, then moonlight returns.',
+  'Kilonova':'Two neutron stars spiral together and scatter a fan of gold.',
+  'Star flock':'A flock of lights folds into wings above the ridge.'
+}
 export const notes={
-  ...deepPasses,
+  ...deepPasses,...sharedPasses,
   'Comet impact':'An icy nucleus plunges into the valley. The sky goes black before the next sighting.',
-  'Copper moon':'A lunar eclipse sweeps the valley into darkness, then moonlight returns.',
   'Ring passage':'Watch two moons slip behind the ring plane.',
   'Aurora':'Curtains of charged particles ripple along the field.',
   'Comet':'The nucleus sheds a fan of sunlit dust.',
@@ -32,7 +36,7 @@ export const notes={
   'Lightning':'Follow the branching discharge across the clouds.'
 }
 export function programme(world,site,extended=true){
-  const events=['Comet impact','Copper moon','Ring passage']
+  const events=['Comet impact',...Object.keys(sharedPasses),'Ring passage']
   const offset=world.id===2?0:world.seed%events.length
   const local=[...events.slice(offset),...events.slice(0,offset),...skyCycle(world,site)]
   return extended?[...local,...Object.keys(deepPasses)]:local

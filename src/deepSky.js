@@ -155,6 +155,57 @@ export function exposure(root,event,assets,rand,time){
     root.add(moon)
     return t=>{time.value=t;moon.position.set(.5-t*.052,-.66+.68*Math.sin(.112*t),0)}
   }
+  if(event==='Kilonova'){
+    // Sample earlier positions along both inspirals. At coalescence the
+    // same particles leave the plane in two sheets of expanding ejecta.
+    const spiral=emitter(root,rand,time,6600,`
+      float side=step(.5,seed.y);
+      float lag=r*r*3.4;
+      float left=max(0.,12.-time+lag);
+      float angle=side*3.14159-5.4*sqrt(left);
+      float radius=.36*sqrt(left);
+      float age=max(0.,time-12.);
+      float eject=smoothstep(0.,1.8,age);
+      vec3 head=vec3(cos(angle),sin(angle),.12*scatter)*radius;
+      float spread=.02+.14*r;
+      head+=vec3(scatter,seed.z-.5,seed.w-.5)*spread;
+      float az=a+side*.8+1.8*r;
+      vec3 shell=vec3(cos(az),sin(az),.48*scatter);
+      shell.z+=.21*sin(az*3.+r*2.);
+      p=mix(head,shell*(.24+.55*sqrt(age))*(.53+.83*seed.w),eject);
+      vec3 plasma=mix(blue,vec3(1.,.81,.5),side);
+      float hot=exp(-pow(abs(time-12.15)*1.9,2.));
+      size=1.8+seed.w*2.1+hot*5.;
+      pigment=vec4(mix(plasma,mix(gold,vec3(1.,.93,.73),seed.z),eject),
+        mix(.28*(1.-r),(.09+.35*seed.z)*(1.-smoothstep(6.,11.,age)),eject));
+    `)
+    return t=>{time.value=t;spiral.rotation.set(.92+.19*Math.sin(.28*t),.09,-.39+.035*t,'ZXY')}
+  }
+  if(event==='Star flock'){
+    // Travelling phase differences roll from the centre to the wingtips.
+    // Depth separates the folds when the flock banks over the water.
+    const wings=emitter(root,rand,time,5400,`
+      float span=2.*r-1.;
+      float edge=abs(span);
+      float chord=seed.y;
+      float phase=time*1.12-3.3*edge-.83*chord;
+      float height=(.16+.71*edge)*sin(phase);
+      p.x=span*(2.06-.23*cos(phase));
+      p.y=height+.14*cos(time*.46)+.4*(.5-chord)*(1.-edge);
+      p.z=.86-1.33*edge-.94*chord*(1.-edge)+.28*cos(phase);
+      float scatterWidth=.038+.37*chord*chord;
+      p+=scatterWidth*vec3(sin(17.*a+time),scatter,cos(a*19.+time));
+      float shimmer=.5+.5*cos(time*2.3+seed.z*17.+edge*4.);
+      size=1.65+2.1*shimmer+1.4*seed.w;
+      vec3 ice=mix(vec3(.17,.82,.81),vec3(.58,.57,1.),edge);
+      pigment=vec4(mix(ice,vec3(1.,.89,.62),step(.95,seed.w)),(.17+.42*shimmer)*(1.-.76*chord));
+    `)
+    return t=>{
+      time.value=t
+      wings.rotation.set(.36,.52*Math.sin(t*.32),.24*Math.sin(t*.46))
+      wings.position.set(.42*Math.sin(.31*t),.26+.18*Math.sin(.73*t),.22*t-2.3)
+    }
+  }
   if(event==='Spiral galaxy'){
     const stars=emitter(root,rand,time,22000,`
       r=pow(r,1.48);

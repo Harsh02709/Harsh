@@ -92,12 +92,12 @@ async function run(url,fallback){
     await desktop.waitForURL('**/?play#world/2')
     await button('Land here').click()
     await desktop.locator('.scenic-switch').click()
-    const count=fallback?8:16
+    const count=fallback?10:18
     await desktop.waitForFunction(n=>document.querySelectorAll('.sky-list [aria-current]').length===n,count)
     assert.match(await desktop.locator('.sky-list').textContent(),/Meteor shower/)
     const names=await desktop.locator('.sky-list [aria-current] span').evaluateAll(items=>items.map(i=>i.firstChild.textContent))
     assert.equal(new Set(names).size,count)
-    assert(names.includes('Lunar eclipse')&&names.includes('Meteor shower'))
+    for(const name of ['Lunar eclipse','Meteor shower','Comet impact','Kilonova','Star flock'])assert(names.includes(name))
     assert.equal(await desktop.locator('.watch-deck,.watch input[type=range],.scenic .lens').count(),0)
     await button('Previous sky event').click()
     await desktop.locator('.sighting h2',{hasText:names.at(-1)}).waitFor()

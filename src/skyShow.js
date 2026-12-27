@@ -1,6 +1,6 @@
 import {clearance} from './scout.js'
 import * as T from 'three'
-import {deepPasses,contactTime,impactFlash} from './observation.js'
+import {deepPasses,sharedPasses,contactTime,impactFlash} from './observation.js'
 import {exposure,impact} from './deepSky.js'
 import {valley} from './valley.js'
 import {framing} from './horizon.js'
@@ -12,7 +12,7 @@ import {corona,storm,curtain,rings,sphere} from './skyOptics.js'
 // Only the current exposure owns GPU geometry. Map decoding is deferred
 // until the visitor actually selects a pass that needs it.
 const maps={
-  ...Object.fromEntries(Object.keys(deepPasses).map(event=>[event,[]])),
+  ...Object.fromEntries(Object.keys({...deepPasses,...sharedPasses}).map(event=>[event,[]])),
   'Comet impact':[],
   'Copper moon':['moon'],'Dark lens':['cosmos'],
   'Ring passage':['saturn','rings','moon'],
@@ -90,7 +90,7 @@ function dustStream(rand,time,shower){
 function build(root,event,assets,seed){
   const spin={value:0},time={value:0},rand=rng(seed),phase=rand()*6.28
   if(event==='Comet impact')return impact(root,rand,time)
-  if(event in deepPasses||event==='Copper moon')return exposure(root,event,assets,rand,time)
+  if(event in deepPasses||event in sharedPasses)return exposure(root,event,assets,rand,time)
   if(event==='Lightning'){
     root.add(storm(time,phase))
     return t=>{time.value=t}
@@ -257,8 +257,9 @@ export function observatory(canvas,world,site){
       animate?.(t)
       u.timelapse.value=event==='Star trails'?t*.061:0
       u.solar.value=event==='Eclipse'||event==='Solar flare'?0:1
-      u.night.value=striking?.67:(event in deepPasses||event==='Copper moon')?.94:event==='Meteor shower'||event==='Aurora'?.8:event==='Eclipse'?.95*Math.exp(-(((t-11)*.37)**2)):.08
-      const flash=striking?impactFlash(t):event==='Meteor shower'?Math.max(...[2.52,8.3,14.6,19.3].map(x=>Math.exp(-(((t-x)*4.8)**2)))):0
+      u.night.value=striking?.67:(event in deepPasses||event in sharedPasses)?.94:event==='Meteor shower'||event==='Aurora'?.8:event==='Eclipse'?.95*Math.exp(-(((t-11)*.37)**2)):.08
+      const flash=striking?impactFlash(t):event==='Kilonova'?.52*Math.exp(-(((t-12.2)*1.8)**2))
+        :event==='Meteor shower'?Math.max(...[2.52,8.3,14.6,19.3].map(x=>Math.exp(-(((t-x)*4.8)**2)))):0
       u.flash.value=flash
       sun.color.set(site.terrain==='lava'?0xff763c:site.ice?0xffdfbc:0xffbd84)
       sun.intensity=3.48-1.25*u.night.value+.9*flash
