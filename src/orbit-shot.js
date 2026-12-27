@@ -20,12 +20,12 @@ export function viewAt(t,aspect,x=0,y=0,clock=0){
   const shell=1-ease((time-.18)/1.21)
   const end=ease((time-7.93)/1.63)
   const bloom=ease((time-8.86)/1.14)
-  const radius=mix(.256,Math.min(.159,.29*aspect),tall)
+  const radius=mix(Math.min(.247,.166*aspect),Math.min(.124,.277*aspect),tall)
   const cx=mix(mix(.721,.5,tall),.5,release)
-  const cy=mix(mix(.48,.299,tall),.5,release)
+  const cy=mix(mix(.48,.295,tall),.5,release)
   const wing=ease((time-3.23)/2.13)*(1-ease((time-6.88)/1.3))
   return {
-    lens:[cx+x*.021,cy+y*.017,radius*(1+.39*release)],
+    lens:[cx+x*mix(.014,.021,tall),cy+y*mix(.017,.009,tall),radius*(1+.39*release)],
     orbit:[x,y,tall,wing],time,clock,shell,end,
     flower:[.5+.218*(1-tall)*(1-bloom)+.016*x,.55-(.012+.049*tall)*bloom+.012*y,Math.min(.353,.391*aspect)]
   }

@@ -138,7 +138,7 @@ vec2 edge(float v,bool lower){
 
 // Fold the surface along fluid parallels. A second population winds
 // around the sphere and breaks free on the way to the work index.
-vec2 planet(float a,float b,float c,float d,float f,float g,float h,float side,out vec3 colour){
+vec2 planet(float i,float a,float b,float c,float d,float f,float h,float side,out vec3 colour){
   float phi=pi*(side*a+1.)+.059*clock+orbit.x*.38+time*1.51;
   float y=b*2.-1.;
   float band=floor(b*51.);
@@ -159,17 +159,30 @@ vec2 planet(float a,float b,float c,float d,float f,float g,float h,float side,o
   if(mod(band,9.)<.99&&c<.46)colour=vec3(1.,.661,.516);
   colour*=mix(.28,.96,light)*(.25+.78*seam)*(c<.46?1.52:1.);
   float mask=smoothstep(-.04,.13,p.z);
-  if(g<.315){
-    float lane=floor(c*7.);
-    float u=mix(f,.5,.86*step(.23,g));
-    float radius=1.13+.079*lane+.055*(u-.5)+.102*sin(3.*phi+.27*lane);
-    p=vec3(radius*cos(phi),.14*sin(3.*phi+lane*.42+time)+.21*sin(phi*2.+.13*clock)+.053*(u-.5),radius*sin(phi));
-    p.yz=turn(.27+orbit.y*.18+lane*.018)*p.yz;
-    p.xy=turn(.45+.42*time+.14*orbit.x+.018*lane)*p.xy;
+  // Seven of every 22 pairs trace closed circular orbits. A golden-ratio
+  // step fills both halves evenly, even at the smaller software point count.
+  float lane=mod(i,22.);
+  if(lane<7.){
+    float radius=1.096+.064*lane;
+    float phase=pi*(1.+side*fract(floor(i/22.)*.61803399));
+    float spin=.22*clock/(radius*sqrt(radius))+.32*orbit.x+1.43*time;
+    float azimuth=phase+spin;
+    float dust=(f-.5)*(.009+.056*pow(b,3.));
+    p=vec3((radius+dust)*vec2(cos(azimuth),sin(azimuth)),.013*(h-.5));
+    // Face the viewer at rest. Gesture and scroll bank the entire system
+    // together, leaving a common centre and no cut at the angle seam.
+    float bank=smoothstep(.015,1.12,time);
+    p.yz=turn(-1.01*bank+.23*orbit.y)*p.yz;
+    p.xz=turn(.23*orbit.x)*p.xz;
+    p.xy=turn(.46+.32*time)*p.xy;
     mask=max(smoothstep(.97,1.014,length(p.xy)),step(0.,p.z));
-    colour=mix(vec3(.53,.348,.882),vec3(.22,.895,1.),.5+.5*sin(phi+lane*.51));
+    float blaze=pow(.5+.5*cos(phase+lane*2.4),32.);
+    float lightSide=.5+.5*sin(azimuth+lane*.39);
+    colour=mix(vec3(.43,.393,.91),vec3(.21,.925,.995),lightSide);
     if(lane==2.||lane==5.)colour=mix(honey,vec3(1.,.49,.511),f);
-    colour*=.37+.78*d;
+    colour=mix(colour,pearl,.53*blaze);
+    colour*=(.18+.62*d+.71*blaze)*(.91+.18*cos(lane*2.));
+    if(lane==6.)colour*=.78;
   }
   if(h>.963)colour+=pearl*.78;
   colour*=mix(.08+.92*mask,1.,1.-shell);
@@ -309,7 +322,7 @@ void main(){
   vec3 value=star*(.146+.36*g);
   if(trail<1.){
     vec3 grain;
-    vec2 globe=planet(a,b,c,d,f,g,h,side,grain);
+    vec2 globe=planet(i,a,b,c,d,f,h,side,grain);
     // A pleated ribbon through the middle. A tangent sweep at each
     // end avoids a cloud of points dissolving between silhouettes.
     float r=(b-.5)*1.76;

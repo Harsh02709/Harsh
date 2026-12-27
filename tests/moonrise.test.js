@@ -96,6 +96,20 @@ test('A continuous shell, galaxy, butterfly and flower at each aspect ratio',()=
   }
 })
 
+test('All seven orbital lanes clear the viewport at the limits of a drag',()=>{
+  for(const aspect of [.37,.46,.56,.75,1.2,1.21,1.4,1.78,2.4]){
+    for(const x of [-1.6,0,1.6]){
+      for(const y of [-1,0,1]){
+        const [cx,cy,r]=viewAt(0,aspect,x,y).lens
+        // Outermost lane plus full radial scatter, in viewport height units.
+        const outer=r*(1.096+6*.064+.033)
+        assert(outer<Math.min(cx,1-cx)*aspect)
+        assert(outer<Math.min(cy,1-cy))
+      }
+    }
+  }
+})
+
 test('Every first frame remains usable without GPU support',()=>{
   for(const name of ['thread-tall','thread-square','thread-wide','after-wings','thread-bloom']){
     const image=readFileSync('public/folio/'+name+'.webp')
