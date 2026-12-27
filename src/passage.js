@@ -1,3 +1,4 @@
+import {inkEye} from './iris.js'
 import {butterfly} from './guide.js'
 import {sectionTime,stops} from './orbit-shot.js'
 
@@ -13,6 +14,7 @@ export function journey(root){
   const sky=q('.universe'),canvas=q('.universe canvas'),header=q('header')
   const opening=q('.opening'),title=q('.title'),rail=q('.rail'),rows=title.querySelectorAll('g')
   const guide=butterfly(root)
+  const eye=inkEye(q('.work-link.novel'))
   const sections=stops.map(id=>q('#'+id))
   const index=q('.index')
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -129,6 +131,7 @@ export function journey(root){
     }
     position=scroll
     guideTime+=dt
+    eye?.(guideTime)
     if(now-guideFrame>=(scene?.soft?48:30)||!guideFrame){
       guide.draw(guideTime,width,height,tilt,touch,pose)
       guideFrame=now

@@ -16,6 +16,8 @@ The hash codec in `routes.js` restores Classic view, destinations and individual
 
 `guide.js` blends the small butterfly’s independent path into the centre of the wings and the space above the flower using the same view as the shader. Holding open sky attracts it without capturing the scroll gesture. Reduced motion and data saving skip the live renderers by default. Missing WebGL, failed map loads and context loss leave the planet, wing sculpture and flower available as stills. `screening.js` sets the film source only when the artwork intersects the viewport and pauses hidden media.
 
+The novel links directly to `?work=book`. Its ink illustration and live title render independently of the small canvas in `iris.js`. Deterministic strokes move along the frame and spiral around the eye using the existing homepage clock. Drawing stops offscreen, in hidden tabs, with reduced motion and when data saving is active. The link works even if canvas setup fails.
+
 `bloom.js` starts only on request. A single WebGL 2 draw uses a deterministic buffer of 12,320 points, a ten-letter atlas and two instances for the flower and its reflection. A shared clock drives the surface and the ripples. Interaction still updates the frame when animation is disabled. Losing the context restores the Python film.
 
 `Projects.jsx` shares the same cover component between the list and detail views. Art IDs belong in `data-cover` attributes. Using them as classes would apply full-scene rules such as `.moth` to a thumbnail. The list and story share one selection. At widths up to 760 pixels the story replaces the list and the back button restores focus to the active row.

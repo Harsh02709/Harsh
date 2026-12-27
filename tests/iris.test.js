@@ -1,0 +1,77 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {frameSize,inkEye} from '../src/iris.js'
+
+test('The ink frame caps density and backing memory at mobile and desktop sizes',()=>{
+  for(const [width,height] of [[310,140],[380,144],[737,209],[1000,248],[1000,420]]){
+    for(const ratio of [1,1.5,2,3,5]){
+      const [x,y]=frameSize(width,height,ratio)
+      assert(x<=width*2 && y<=height*2)
+      assert(x*y<=540000)
+      assert(Math.abs(x/width-y/height)<.01)
+    }
+  }
+})
+
+function fixture(t,fail=false){
+  let intersection,resize,frames=0,strokes=0
+  const previous=globalThis.window
+  const noop=()=>{}
+  const ctx={
+    stroke:()=>{strokes++},clearRect:()=>{frames++},beginPath:noop,
+    fillRect:noop,save:noop,restore:noop,translate:noop,rotate:noop,setTransform:noop,
+    moveTo:noop,lineTo:noop,arc:noop,bezierCurveTo:noop,
+    createRadialGradient:()=>({addColorStop:noop})
+  }
+  const canvas={clientWidth:370,getContext:()=>fail?null:ctx}
+  const link=Object.assign(new EventTarget(),{
+    clientWidth:346,clientHeight:116,
+    getBoundingClientRect:()=>({left:0,width:346}),
+    querySelector:selector=>selector==='canvas'?canvas:{clientWidth:128}
+  })
+  globalThis.window={
+    devicePixelRatio:3,
+    IntersectionObserver:class{constructor(cb){intersection=cb}observe(){}},
+    ResizeObserver:class{constructor(cb){resize=cb}observe(){}}
+  }
+  t.after(()=>{if(previous===undefined)delete globalThis.window;else globalThis.window=previous})
+  const tick=inkEye(link)
+  return {tick,canvas,link,show:visible=>intersection([{isIntersecting:visible}]),resize,
+    frames:()=>frames,strokes:()=>strokes}
+}
+
+test('Ink only draws in view, follows resizes and never consumes a press',t=>{
+  const f=fixture(t)
+  f.tick(1)
+  assert.equal(f.canvas.width,undefined)
+  f.show(true)
+  f.tick(1.1)
+  assert.equal(f.canvas.width,740)
+  assert(f.strokes()>100)
+  f.tick(1.11)
+  assert.equal(f.frames(),1)
+  const tap=Object.assign(new Event('pointerdown',{cancelable:true}),{clientX:40})
+  assert(f.link.dispatchEvent(tap))
+  f.tick(1.2)
+  assert.equal(f.frames(),2)
+  f.show(false)
+  f.tick(4)
+  assert.equal(f.frames(),2)
+  f.canvas.clientWidth=600
+  f.link.clientWidth=576
+  f.resize()
+  f.show(true)
+  f.tick(5)
+  assert.equal(f.canvas.width,1200)
+  assert.equal(f.frames(),3)
+  assert(!f.canvas.hidden)
+})
+
+test('A missing canvas leaves the artwork link usable',t=>{
+  const f=fixture(t,true)
+  f.show(true)
+  f.tick(1)
+  f.tick(2)
+  assert.equal(f.frames(),0)
+  assert(f.link.dispatchEvent(new Event('click',{cancelable:true})))
+})
