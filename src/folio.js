@@ -81,7 +81,6 @@ function render(){
           </div>
           <div class="rail">
             <a href="#work" class="descend"><i></i>Scroll to explore</a>
-            <button class="pace" aria-label="Pause motion"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M2 17Q13 2 25 11M4 22Q16 6 30 16M10 24Q20 15 29 21"/></svg><span>Motion on</span></button>
           </div>
         </div>
       </section>

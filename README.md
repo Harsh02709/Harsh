@@ -4,11 +4,11 @@ An interactive portfolio and an optional Three.js space explorer. Start with **V
 
 ## Browse the portfolio
 
-Scroll to unwind the planet’s rings. The threads carry through Work and gather into a blue butterfly. Drag across the wings to turn them. Below About, the same points form a bud that opens over Contact. Scrolling up runs the sequence in reverse. Press and hold open sky to draw the small butterfly toward you. The motion control pauses the camera and butterfly. Reduced motion and data saving start on stills.
+Scroll to unwind the planet’s rings. The threads carry through Work and gather into a blue butterfly. Drag across the wings to turn them. Below About, the same points form a bud that opens over Contact. Scrolling up runs the sequence in reverse. Press and hold open sky to draw the small butterfly toward you. Reduced motion and data saving start on stills.
 
 **Work** jumps to the index. Each piece opens in a new tab with its own address. Expand the artwork in place, close it with Escape or **Close**, then use **Previous**, **Next** or **All work**. The films are silent and load only on individual pages. [How the films were made](art/films.md).
 
-The Steam game appears under both its original name, Intergalacto-1, and its current title, ZERO: The Mystic Town. The novel section contains the premise of Empty Inside. In [Night Bloom](src/bloom.js), choose **Open sculpture** and drag horizontally or press the arrow keys. The plus and minus controls adjust the petals. Home restores the initial pose. Without WebGL 2 the original Python film stays available.
+The Steam game appears under both its original name, Intergalacto-1, and its current title, ZERO: The Mystic Town. The novel section contains the premise of Emptyness of the Darkness. In [Night Bloom](src/bloom.js), choose **Open sculpture** and drag horizontally or press the arrow keys. The plus and minus controls adjust the petals. Home restores the initial pose. Without WebGL 2 the original Python film stays available.
 
 Choose **Text portfolio** (`?play#classic`) for education, competencies and project links. **More Projects** (`?play#lab`) opens the terrain, Moth and globe studies. On a phone, tap a row for details, use the arrows to switch projects and choose **All projects** to return to the list.
 

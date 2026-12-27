@@ -11,7 +11,7 @@ const approach=(a,b,speed,dt)=>Math.abs(b-a)<.0003?b:mix(a,b,1-Math.exp(-speed*d
 export function journey(root){
   const q=s=>root.querySelector(s)
   const sky=q('.universe'),canvas=q('.universe canvas'),header=q('header')
-  const opening=q('.opening'),pace=q('.pace'),title=q('.title'),rail=q('.rail'),rows=title.querySelectorAll('g')
+  const opening=q('.opening'),title=q('.title'),rail=q('.rail'),rows=title.querySelectorAll('g')
   const guide=butterfly(root)
   const sections=stops.map(id=>q('#'+id))
   const index=q('.index')
@@ -138,9 +138,6 @@ export function journey(root){
   function sync(){
     root.classList.toggle('rest',paused)
     document.documentElement.classList.toggle('still',paused)
-    pace.setAttribute('aria-pressed',String(paused))
-    pace.setAttribute('aria-label',paused?'Resume motion':'Pause motion')
-    pace.querySelector('span').textContent=paused?'Motion off':'Motion on'
     if(paused){
       release()
       for(const el of [opening,title,rail,...rows,index,sky])el.removeAttribute('style')
@@ -170,10 +167,6 @@ export function journey(root){
     }
   }
   canvas.addEventListener('webglcontextlost',fallback)
-  pace.onclick=()=>{
-    paused=!paused
-    sync()
-  }
   function preferences(){
     paused=motion.matches||!!connection?.saveData
     sync()

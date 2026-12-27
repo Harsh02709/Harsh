@@ -3,7 +3,7 @@
 .piece main{margin-inline:var(--edge);padding-block:clamp(1.25rem,4vw,6rem)}
 .piece article{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:2rem 6vw;align-items:start}
 .piece-heading{grid-area:1/2}
-.piece h1{margin:.18em 0 0;font:540 clamp(3.3rem,6vw,8rem)/.99 Text,sans-serif;letter-spacing:-.073em;width:auto;overflow-wrap:anywhere}
+.piece h1{margin:.18em 0 0;font:540 clamp(3.3rem,6vw,8rem)/.99 Text,sans-serif;letter-spacing:-.073em;width:auto;overflow-wrap:anywhere;text-wrap:balance}
 .notes{grid-area:2/2;min-width:0}
 .holder{grid-area:1/1/3;align-self:start;position:sticky;top:5vh}
 .plate{position:relative;overflow:hidden;background:#090f17;aspect-ratio:1.2}
@@ -31,7 +31,7 @@
 .notes details p,.feedback{margin-bottom:1.5em}
 .notes .feedback{font-size:.94rem}
 .browse{display:flex;justify-content:space-between;align-items:stretch;gap:20px;margin-top:clamp(50px,10vh,160px);padding-top:2em}
-.browse a{flex-direction:column;align-items:start;gap:.58rem;width:49%;font-size:var(--size);letter-spacing:-.04em;line-height:1.2}
+.browse a{flex-direction:column;align-items:start;gap:.58rem;width:49%;font-size:var(--size);letter-spacing:-.04em;line-height:1.2;overflow-wrap:anywhere;text-wrap:balance}
 .browse a:last-child{align-items:end;text-align:right}
 .log-study{display:grid;align-content:center;width:min(83%,90svh);height:100%;margin:auto}
 .log-study svg{width:100%}
