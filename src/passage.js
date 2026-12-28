@@ -9,7 +9,7 @@ const approach=(a,b,speed,dt)=>Math.abs(b-a)<.0003?b:mix(a,b,1-Math.exp(-speed*d
 
 // Native document scroll remains the authority for history, selection, focus
 // and momentum. Only the virtual camera eases toward the scroll position.
-export function journey(root){
+export function journey(root,swiping){
   const q=s=>root.querySelector(s)
   const sky=q('.universe'),canvas=q('.universe canvas'),header=q('header')
   const opening=q('.opening'),title=q('.title'),rail=q('.rail'),rows=title.querySelectorAll('h1 > span')
@@ -21,6 +21,7 @@ export function journey(root){
   const connection=navigator.connection
   let paused=motion.matches||!!connection?.saveData
   let width,height,limit,offsets,centres,frame=0,previous=0,guideTime=0,guideFrame=0
+  let nextInk=0,coasting=false
   let position=-1,time=0,tilt=0,aim=[0,0],x=0,y=0,touch
   let scene,pose,attempted=false,failed=false,dirty=true,sceneTime=0,lastRender=0,settled=false
 
@@ -70,14 +71,14 @@ export function journey(root){
       request()
     }catch{fallback()}
   }
-  function camera(at,now,moving){
+  function camera(at,now,moving,busy){
     const read=ease((at-1.62)/.86)*(1-ease((at-3.64)/1.33))+ease((at-7.16)/1.14)*(1-ease((at-9)/.78))
     const shade=scene?read*(width<height?.56:.21):ease(at/2.1)*.84
     sky.style.setProperty('--shade',shade.toFixed(3))
     if(scene){
       try{
         sceneTime+=Math.min(.15,Math.max(0,now-lastRender)/1000)
-        pose=scene.draw(at,width,height,x,y,now,moving,sceneTime)
+        pose=scene.draw(at,width,height,x,y,now,moving,sceneTime,busy)
         root.classList.toggle('unfolded',pose.orbit[3]>=.74)
         root.classList.add('live')
       }catch{fallback()}
@@ -115,24 +116,33 @@ export function journey(root){
     x=approach(x,aim[0],8,dt)
     y=approach(y,aim[1]+.47*tilt,8,dt)
     const moving=time!==old||x!==px||y!==py||delta!==0
+    // Keep document motion and the ink at the fingertip on the display
+    // clock. The two background WebGL contexts can yield on a phone.
+    const busy=width<=1024&&swiping(now)
+    // Keep the lower resolution through the easing tail. Restore only
+    // once, rather than resizing twice right after the finger lifts.
+    coasting=busy||(coasting&&moving)
+    const interval=scene?.soft?47:coasting?31:0
     if(dirty||moving||!settled){
-      if(!scene?.soft||now-lastRender>46||!moving||dirty){
-        compose(scroll,time)
-        camera(time,now,moving)
+      compose(scroll,time)
+      if(dirty||now-lastRender>=interval||!moving){
+        camera(time,now,moving,coasting)
         lastRender=now
         settled=!moving
         dirty=false
-      }
-    }else if(scene&&now-lastRender>=(scene.soft?133:(time<.2||time>9.94?49:31))){
-      // The outer sculptures breathe at a lower cadence while idle.
-      // A scroll or pointer gesture immediately returns to frame updates.
-      camera(time,now,false)
+      }else settled=false
+    }else if(scene&&now-lastRender>=(scene.soft?133:busy?80:(time<.2||time>9.94?49:31))){
+      camera(time,now,false,busy)
       lastRender=now
     }
     position=scroll
     guideTime+=dt
-    for(const draw of frames)draw(guideTime)
-    if(now-guideFrame>=(scene?.soft?48:30)||!guideFrame){
+    // While moving, update at most one visible work frame per tick.
+    if(busy&&frames.length){
+      frames[nextInk](guideTime)
+      nextInk=(nextInk+1)%frames.length
+    }else for(const draw of frames)draw(guideTime)
+    if(now-guideFrame>=(busy?62:scene?.soft?48:30)||!guideFrame){
       guide.draw(guideTime,width,height,tilt,touch,pose)
       guideFrame=now
     }

@@ -38,8 +38,10 @@ export async function observatory(canvas,gl){
     const loc=name=>gl.getUniformLocation(program,name)
     const orbit=loc('orbit'),lens=loc('lens'),time=loc('time'),viewport=loc('viewport')
     const clock=loc('clock'),shell=loc('shell'),end=loc('end'),flower=loc('flower')
-    return view=>{
+    const size=loc('particleScale')
+    return (view,scale)=>{
       gl.useProgram(program)
+      if(size!=null)gl.uniform1f(size,scale)
       gl.uniform4fv(orbit,view.orbit)
       gl.uniform3fv(lens,view.lens)
       gl.uniform1f(time,view.time)
@@ -76,24 +78,33 @@ export async function observatory(canvas,gl){
   }catch(error){dispose();throw error}
 
   let last=0,quality=soft?.7:1
-  function draw(time,width,height,x,y,now,moving,clock){
+  function draw(time,width,height,x,y,now,moving,clock,busy=false){
     const view=viewAt(time,width/height,x,y,clock)
     // Let the governor see repeated stalls during a swipe. The old 140 ms
     // cutoff hid every frame that could trigger its emergency downscale.
     if(moving&&last)quality=adapt(now-last)
     last=moving?now:0
-    const dpr=Math.min(devicePixelRatio,2,Math.sqrt(maxPixels/(width*height)))*(moving?quality:1)
+    const scale=moving||busy?Math.min(quality,busy?.72:1):1
+    const dpr=Math.min(devicePixelRatio,2,Math.sqrt(maxPixels/(width*height)))*scale
     const w=Math.round(width*dpr),h=Math.round(height*dpr)
-    if(canvas.width!==w||canvas.height!==h){
-      canvas.width=w;canvas.height=h
+    // Mobile toolbar changes can otherwise reallocate two WebGL buffers
+    // every frame. Keep the current height for small changes during a pan.
+    const resize=canvas.width!==w||canvas.height!==h&&(!busy||Math.abs(canvas.height-h)>h*.08)
+    if(resize){
+      if(canvas.width!==w)canvas.width=w
+      if(canvas.height!==h)canvas.height=h
       gl.viewport(0,0,w,h)
     }
-    trace(view)
+    trace(view,1)
     gl.drawArrays(gl.TRIANGLES,0,3)
-    particles(view)
+    // Use the same stable seed prefix and conserve the luminous area
+    // of the point sprites as we thin the field during fast movement.
+    const total=soft?56000:96000
+    const count=busy?(soft?28000:48000):total
+    particles(view,Math.sqrt(total/count))
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE,gl.ONE)
-    gl.drawArrays(gl.POINTS,0,soft?56000:96000)
+    gl.drawArrays(gl.POINTS,0,count)
     gl.disable(gl.BLEND)
     if(gl.isContextLost())throw Error('Graphics context lost')
     return view

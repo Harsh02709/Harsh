@@ -9,7 +9,7 @@ import {workIndex,workURL,lookup} from './collection.js'
 
 const explore=()=>/^#(world|land|rings|fly|launch|map|projects|lab|classic|about|contact)(\/|$)/.test(location.hash)
 const root=document.getElementById('root')
-installTouch()
+const swiping=installTouch()
 if(explore()){
   // Get the cover and the low-cost planet fallback moving while React loads.
   if(/^#(fly|launch)\//.test(location.hash)){
@@ -108,6 +108,6 @@ function render(){
     clearTimeout(clearStatus)
     clearStatus=setTimeout(()=>status.textContent='',3000)
   }
-  journey(root)
+  journey(root,swiping)
   document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'})
 }

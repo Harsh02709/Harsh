@@ -37,7 +37,8 @@ test('A slow phone swipe reduces the sky buffer after repeated stalls and restor
     Object.defineProperty(globalThis,key,{value,configurable:true})
     t.after(()=>{if(old)Object.defineProperty(globalThis,key,old);else delete globalThis[key]})
   }
-  const gl=new Proxy({NO_ERROR:0,getError:()=>0,getProgramParameter:()=>true,
+  const draws=[]
+  const gl=new Proxy({drawArrays:(mode,start,count)=>draws.push(count),NO_ERROR:0,getError:()=>0,getProgramParameter:()=>true,
     getExtension:()=>null,isContextLost:()=>false},{get:(obj,key)=>obj[key]??(()=>{})})
   const canvas={}
   const sky=await observatory(canvas,gl)
@@ -50,5 +51,16 @@ test('A slow phone swipe reduces the sky buffer after repeated stalls and restor
   assert.ok(canvas.width<full)
   frame(445,false)
   assert.equal(canvas.width,full)
+  const h=canvas.height
+  assert.equal(draws.at(-1),96000)
+  sky.draw(2,390,844,0,0,480,true,.48,true)
+  assert.ok(canvas.height<h)
+  assert.equal(draws.at(-1),48000)
+  const panHeight=canvas.height
+  sky.draw(2,390,872,0,0,514,true,.514,true)
+  assert.equal(canvas.height,panHeight)
+  frame(582,false)
+  assert.equal(draws.at(-1),96000)
+  assert.equal(canvas.height,h)
   sky.dispose()
 })

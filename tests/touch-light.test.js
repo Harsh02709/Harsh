@@ -57,8 +57,8 @@ function setup(t,missing=false){
     Object.defineProperty(globalThis,key,{configurable:true,value})
     t.after(()=>{if(old)Object.defineProperty(globalThis,key,old);else delete globalThis[key]})
   }
-  installTouch()
-  return {
+  const swiping=installTouch()
+  return {swiping,
     motion,contrast,connection,canvases,contact,label,stats,window,document,count:()=>count,pending:()=>callbacks.size,
     send(type,props={},selector='.opening'){
       window.closest=s=>s.split(',').includes(selector)?(selector==='.contact-water'?contact:window):null
@@ -345,10 +345,12 @@ test('Collapsing a mobile toolbar keeps the overlay buffer, rotating resizes it'
   const canvas=ui.canvases[0]
   const height=canvas.height
   ui.window.innerHeight+=47
+  ui.send('resize')
   ui.tick(50)
   assert.equal(canvas.height,height)
   ui.window.innerHeight=390
   ui.window.innerWidth=844
+  ui.send('resize')
   ui.tick(70)
   assert.ok(canvas.width>canvas.height)
   assert.ok(canvas.width*canvas.height<=850000)
@@ -370,4 +372,21 @@ test('A straight flick makes three curved, changing colours even across a graphi
   ui.tick(42)
   assert.notEqual(segments.at(-1)[2],old)
   assert.deepEqual(tips.at(-1),[240,200])
+})
+
+test('A tap leaves the sky alone, swiping temporarily prioritizes input over background animation',t=>{
+  const ui=setup(t)
+  ui.send('pointerdown')
+  assert.equal(ui.swiping(10),false)
+  ui.send('pointermove',{clientY:185})
+  assert.equal(ui.swiping(18),true)
+  ui.send('pointercancel')
+  ui.tick(120)
+  ui.window.scrollY=35
+  ui.send('scroll')
+  assert.equal(ui.swiping(200),true)
+  assert.equal(ui.swiping(300),false)
+  ui.send('touchmove',{touches:[{clientX:110,clientY:176}]})
+  ui.send('touchcancel')
+  assert.equal(ui.swiping(120),false)
 })

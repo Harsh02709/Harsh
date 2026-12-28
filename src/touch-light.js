@@ -12,12 +12,19 @@ export function installTouch(){
   const passive={passive:true,capture:true}
   const strokes=[]
   let layer,ctx,host,active,water,frame=0
+  let busyUntil=0
+  let w=window.innerWidth,h=window.innerHeight
+  // Avoid forcing layout after the background has updated its CSS.
+  window.addEventListener('resize',()=>{
+    w=window.innerWidth
+    h=window.innerHeight
+  },passive)
   let top=0,armedUntil=0,shift=0,speed=0,lastScroll=0
 
   function clear(){
     cancelAnimationFrame(frame)
     frame=0
-    armedUntil=lastScroll=speed=0
+    busyUntil=armedUntil=lastScroll=speed=0
     active=null
     strokes.length=0
     if(layer)layer.hidden=true
@@ -29,7 +36,7 @@ export function installTouch(){
       layer=document.createElement('canvas')
       layer.className='touch-light'
       layer.setAttribute('aria-hidden','true')
-      try{ctx=layer.getContext('2d')}catch{}
+      try{ctx=layer.getContext('2d',{desynchronized:true})}catch{}
     }
     if(!ctx)return
     if(layer.parentNode!==host)host.appendChild(layer)
@@ -38,9 +45,8 @@ export function installTouch(){
   }
   function draw(now){
     frame=0
-    const w=window.innerWidth,h=window.innerHeight
     if(disabled()||!host.isConnected||host.open===false||!w||!h){clear();return}
-    const density=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(850000/(w*h)))
+    const density=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(600000/(w*h)))
     const width=Math.floor(w*density),height=Math.floor(h*density)
     // Browser chrome changes the viewport repeatedly during a mobile pan.
     // Scale the existing buffer through small changes instead of clearing
@@ -76,6 +82,7 @@ export function installTouch(){
     const dt=lastScroll?Math.max(8,Math.min(64,now-lastScroll)):16
     const next=Math.max(-2.8,Math.min(2.8,delta/dt))
     speed=now-lastScroll>100||next*speed<=0?next:.46*speed+.54*next
+    busyUntil=now+155
     lastScroll=now
     shift+=delta
     armedUntil=now+250
@@ -108,6 +115,7 @@ export function installTouch(){
     const {last,path}=active
     const next=extend(path,last,x,y,now)
     if(next===last)return
+    if(active.touch)busyUntil=now+155
     active.last=next
     if(!strokes.includes(active)){
       if(strokes.length===3)strokes.shift()
@@ -160,4 +168,7 @@ export function installTouch(){
   for(const name of ['touchcancel','pagehide','blur'])window.addEventListener(name,clear)
   document.addEventListener('visibilitychange',clear)
   for(const pref of [motion,contrast,connection])pref?.addEventListener?.('change',clear)
+  // Tell the background when a drag or momentum scroll needs the frame.
+  // End this before the tail finishes fading. A tap never changes quality.
+  return now=>now<busyUntil
 }

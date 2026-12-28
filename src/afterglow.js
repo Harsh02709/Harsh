@@ -122,6 +122,7 @@ void main(){
 // Each pair of vertices shares a seed across the midline. The same grains
 // carry the orbital threads through Work into the two pairs of wings.
 export const dustVertex=common+`
+uniform float particleScale;
 out vec3 tint;
 vec2 arc(vec2 a,vec2 b,vec2 c,vec2 d,float v){
   float u=1.-v;
@@ -364,7 +365,7 @@ void main(){
   float factor=clamp(min(viewport.x,viewport.y)/550.,.53,1.85);
   tint=value*pulse*factor;
   gl_Position=vec4(2.*xy/vec2(width,1.),0.,1.);
-  gl_PointSize=clamp((1.29+pow(d,12.)*2.3+1.32*pow(h,18.))*sqrt(min(viewport.x,viewport.y)/472.),1.32,7.);
+  gl_PointSize=particleScale*clamp((1.29+pow(d,12.)*2.3+1.32*pow(h,18.))*sqrt(min(viewport.x,viewport.y)/472.),1.32,7.);
 }`
 export const dustFragment=`#version 300 es
 precision highp float;
