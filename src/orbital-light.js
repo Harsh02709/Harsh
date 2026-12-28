@@ -10,7 +10,7 @@ export function palette(node){
   return star
 }
 
-const {sin,cos,PI,max}=Math
+const {sin,cos,PI,min,max}=Math
 const turn=PI*2
 
 function glow(ctx,x,y,r,tint,alpha){
@@ -74,5 +74,47 @@ export function trail(ctx,path,now,colors){
   const shine=1-max(0,now-head.at)/life
   glow(ctx,head.x,head.y,32,colors[0],.77*shine)
   glint(ctx,head.x,head.y,8,colors[4],shine)
+  ctx.restore()
+}
+
+const fract=n=>n-Math.floor(n)
+// The same depth, arc and starting position survive a reversal.
+let points
+function field(){
+  return points??=Array.from({length:210},(_,j)=>({
+    a:turn*fract(j*.618033989),b:fract(j*.38471+.54),c:fract(j*.732051+.27),d:fract(j*.12959+.82)
+  }))
+}
+
+// Scroll distance advances the field. Faster, closer particles draw longer
+// arcs around the two margins, leaving the reading column clear.
+export function slipstream(ctx,width,height,shift,velocity){
+  const speed=min(1,Math.abs(velocity)/1.3)
+  const light=Math.sqrt(speed)
+  const dots=field()
+  const widthAt=min(width*.255,200)
+  ctx.save()
+  ctx.globalCompositeOperation='lighter'
+  ctx.lineCap='round'
+  for(let i=0;i<dots.length;i++){
+    const {a,b,c,d}=dots[i]
+    const depth=.35+d*d*1.09
+    const t=fract(b-shift*depth/height)
+    const y=t*(height+100)-50
+    const right=i%2===0
+    const span=right?-widthAt:widthAt
+    const angle=t*7.6+2.7*right+shift*.00063
+    const arc=.39+.19*sin(angle)
+    const x=(right?width:0)+span*(arc+(c-.5)*(.095+d*d*d*.92)+.054*sin(a+shift*.003))
+    const reach=velocity*depth*(4+13*c*c)
+    ctx.globalAlpha=light*(.17+d*.58)
+    ctx.lineWidth=.5+depth*.71
+    ctx.strokeStyle=star[i%5]
+    ctx.beginPath()
+    ctx.moveTo(x,y)
+    ctx.lineTo(x+span*.19*(sin(angle+7.6*reach/(height+100))-sin(angle)),y+reach)
+    ctx.stroke()
+    if(i%31===0)glow(ctx,x,y,3+depth*4,star[0],.34*light)
+  }
   ctx.restore()
 }

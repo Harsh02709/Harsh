@@ -6,7 +6,7 @@ An interactive portfolio and an optional Three.js space explorer. Start with **V
 
 Scroll to unwind the planet’s rings. The threads carry through Work and gather into a blue butterfly. Drag across the wings to turn them. Below About, the same points form a bud that opens over Contact. Scrolling up runs the sequence in reverse. Press and hold open sky to draw the small butterfly toward you. Reduced motion and data saving start on stills.
 
-Drag to draw three strands of light. Every swipe has the same brightness, even during native touch scrolling. Only the area from the Contact heading to the bottom of the page responds to taps with a small ripple. The H and flight surfaces stay clear.
+Drag to draw three strands of light. Scroll by touch or wheel to send streaks of starlight along both edges. Only the area from the Contact heading to the bottom of the page responds to taps with a small ripple. The H and flight surfaces stay clear.
 
 **Work** jumps to the index. Each piece has its own address. All five pieces open in new tabs. The Steam game appears under both its original name, Intergalacto-1, and its current title, ZERO: The Mystic Town. Use **Expand artwork** on any piece, then Escape or **Close** to return.
 

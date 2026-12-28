@@ -1,4 +1,4 @@
-import {palette,trail} from './orbital-light.js'
+import {palette,slipstream,trail} from './orbital-light.js'
 import {contactWater} from './contact-water.js'
 
 const ignore='.signet,.logo,.stick,.boost,.engine-panel,.plate canvas,input,textarea,select,[contenteditable],[inert],:disabled'
@@ -12,14 +12,29 @@ export function installTouch(){
   const passive={passive:true,capture:true}
   const path=[]
   let layer,ctx,host,colors,active,water,frame=0
+  let top=0,armedUntil=0,shift=0,speed=0,lastScroll=0
 
   function clear(){
     cancelAnimationFrame(frame)
     frame=0
+    armedUntil=lastScroll=speed=0
     active=null
     path.length=0
     if(layer)layer.hidden=true
     water?.reset()
+  }
+  function wake(){
+    if(frame)return
+    if(!layer){
+      layer=document.createElement('canvas')
+      layer.className='touch-light'
+      layer.setAttribute('aria-hidden','true')
+      try{ctx=layer.getContext('2d')}catch{}
+    }
+    if(!ctx)return
+    if(layer.parentNode!==host)host.appendChild(layer)
+    layer.hidden=false
+    frame=requestAnimationFrame(draw)
   }
   function draw(now){
     frame=0
@@ -33,17 +48,41 @@ export function installTouch(){
     }
     ctx.setTransform(width/w,0,0,height/h,0,0)
     ctx.clearRect(0,0,w,h)
-    trail(ctx,path,now,colors)
-    if(path.length>1)frame=requestAnimationFrame(draw)
+    const velocity=speed*Math.exp(-Math.max(0,now-lastScroll)/124)
+    const scrolling=Math.abs(velocity)>.018
+    if(scrolling)slipstream(ctx,w,h,shift,velocity)
+    if(path.length>1)trail(ctx,path,now,colors)
+    if(scrolling||path.length>1)frame=requestAnimationFrame(draw)
     else layer.hidden=true
+  }
+  // Only user-driven document motion supplies streaks. Measuring the actual
+  // scroll includes momentum and keeps both edges in sync through reversals.
+  function arm(){
+    top=window.scrollY
+    armedUntil=performance.now()+420
+  }
+  function scroll(e){
+    if(e.target!==document||disabled())return
+    const now=performance.now(),delta=window.scrollY-top
+    top=window.scrollY
+    if(!delta||host!==document.body||!armedUntil||now>armedUntil)return
+    const dt=lastScroll?Math.max(8,Math.min(64,now-lastScroll)):16
+    const next=Math.max(-2.8,Math.min(2.8,delta/dt))
+    speed=now-lastScroll>100||next*speed<=0?next:.46*speed+.54*next
+    lastScroll=now
+    shift+=delta
+    armedUntil=now+250
+    wake()
   }
   function press(e){
     const target=e.target
     if(disabled()||e.button!==0||!target.closest)return
     if(!e.isPrimary){clear();return}
+    armedUntil=0
     if(target.closest(ignore)||target.closest('.scene')&&!target.closest(action))return
     const parent=target.closest('dialog[open]')||document.body
     if(host!==parent){clear();host=parent}
+    top=window.scrollY
     const contact=target.closest('.contact-water')
     if(contact){
       water??=contactWater(contact)
@@ -61,21 +100,11 @@ export function installTouch(){
     const step=last?Math.hypot(x-last.x,y-last.y):0
     if(last&&step<2)return
     if(active.contact)water.drag(point)
+    if(active.touch&&host===document.body)armedUntil=now+420
     if(last&&now-last.at>130)path.length=0
     path.push({x,y,at:now,distance:(last?.distance||0)+step})
     if(path.length>34)path.shift()
-    if(frame||path.length<2)return
-    // Allocate only on movement. A plain tap never paints over the page.
-    if(!layer){
-      layer=document.createElement('canvas')
-      layer.className='touch-light'
-      layer.setAttribute('aria-hidden','true')
-      try{ctx=layer.getContext('2d')}catch{}
-    }
-    if(!ctx)return
-    if(layer.parentNode!==host)host.appendChild(layer)
-    layer.hidden=false
-    frame=requestAnimationFrame(draw)
+    if(path.length>1)wake()
   }
   function release(e){
     if(active?.id!==e.pointerId)return
@@ -84,6 +113,16 @@ export function installTouch(){
     active=null
   }
   window.addEventListener('pointerdown',press,passive)
+  window.addEventListener('wheel',e=>{
+    if(e.ctrlKey||disabled()||!e.target.closest||e.target.closest(ignore+',.scene,dialog[open]')){
+      armedUntil=0
+      return
+    }
+    if(host!==document.body){clear();host=document.body}
+    if(performance.now()>=armedUntil)arm()
+    else armedUntil=performance.now()+420
+  },passive)
+  document.addEventListener('scroll',scroll,passive)
   window.addEventListener('pointermove',e=>{
     if(active?.id===e.pointerId)follow(e)
   },passive)

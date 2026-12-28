@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {installTouch} from '../src/touch-light.js'
-import {palette,trail} from '../src/orbital-light.js'
+import {palette,slipstream,trail} from '../src/orbital-light.js'
 import {pool} from '../src/contact-water.js'
 
 function scene(){
@@ -66,18 +66,56 @@ function setup(t,missing=false){
   }
 }
 
-test('A tap, wheel scroll or idle pointer never paints the sky or the flower',t=>{
+test('A tap, idle pointer or anchor jump never paints the sky or the flower',t=>{
   const ui=setup(t)
   for(const target of ['.opening','#write','button','a','.work-link']){
     ui.send('pointerdown',{},target)
     ui.send('pointermove',{clientY:212},target)
     ui.send('pointerup',{},target)
-    ui.send('wheel')
     ui.window.scrollY+=80
     ui.send('scroll')
     ui.tick(ui.window.scrollY)
   }
   assert.equal(ui.count(),0)
+  assert.equal(ui.pending(),0)
+})
+
+test('The old curved streaks stay on both sides and reverse with the page',()=>{
+  const {ctx}=scene()
+  let x,y
+  ctx.moveTo=(a,b)=>{x=a;y=b}
+  for(const v of [2,-2]){
+    const sides=[0,0]
+    ctx.lineTo=(a,b)=>{
+      assert.ok(Math.sign(b-y)===Math.sign(v))
+      assert.ok((x<120&&a<120)||(x>270&&a>270))
+      sides[Number(x>195)]++
+    }
+    slipstream(ctx,390,844,215,v)
+    assert.deepEqual(sides,[105,105])
+  }
+})
+
+test('Wheel motion drives the edges only during real scrolling, then fades to idle',t=>{
+  const ui=setup(t)
+  ui.send('wheel',{ctrlKey:true})
+  ui.window.scrollY=52
+  ui.send('scroll')
+  ui.send('wheel')
+  ui.send('scroll')
+  assert.equal(ui.count(),0)
+  ui.window.scrollY=92
+  ui.send('scroll')
+  ui.tick(26)
+  assert.equal(ui.stats.strokes,210)
+  const bright=ui.stats.alpha
+  ui.tick(150)
+  assert.ok(ui.stats.alpha<bright)
+  ui.tick(1000)
+  assert.equal(ui.pending(),0)
+  assert.equal(ui.canvases[0].hidden,true)
+  ui.window.scrollY=0
+  ui.send('scroll')
   assert.equal(ui.pending(),0)
 })
 
@@ -127,7 +165,7 @@ test('Touch follows native pan after pointercancel and caps the backing store',t
   ui.window.scrollY=100
   ui.send('scroll')
   ui.tick(55)
-  assert.equal(ui.stats.strokes,3)
+  assert.equal(ui.stats.strokes,213)
   const canvas=ui.canvases[0]
   assert.equal(canvas.parentNode,ui.document.body)
   assert.ok(canvas.width*canvas.height<=1250000)
