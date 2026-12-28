@@ -40,10 +40,22 @@ test('A slow phone swipe reduces the sky buffer after repeated stalls and restor
   const draws=[]
   const gl=new Proxy({drawArrays:(mode,start,count)=>draws.push(count),NO_ERROR:0,getError:()=>0,getProgramParameter:()=>true,
     getExtension:()=>null,isContextLost:()=>false},{get:(obj,key)=>obj[key]??(()=>{})})
+  const released=[]
+  let completed=false
+  Object.assign(gl,{TIMEOUT_EXPIRED:7,CONDITION_SATISFIED:8,fenceSync:()=>({}),
+    clientWaitSync:(_,flags,timeout)=>{
+      assert.equal(timeout,0)
+      assert.equal(flags,0)
+      return completed?8:7
+    },deleteSync:sync=>released.push(sync)})
   const canvas={}
   const sky=await observatory(canvas,gl)
   const frame=(now,moving=true)=>sky.draw(2,390,844,0,0,now,moving,now/1000)
   frame(20)
+  assert.equal(sky.ready(),false,'Yield to the trail while the sky is still on the GPU')
+  completed=true
+  assert.equal(sky.ready(),true)
+  assert.equal(released.length,1)
   const full=canvas.width
   frame(205)
   assert.equal(canvas.width,full)
@@ -55,8 +67,8 @@ test('A slow phone swipe reduces the sky buffer after repeated stalls and restor
   assert.equal(draws.at(-1),96000)
   sky.draw(2,390,844,0,0,480,true,.48,true)
   assert.ok(canvas.height<h)
-  assert.equal(draws.at(-1),36000)
-  assert.ok(canvas.width*canvas.height<=.4*full*h)
+  assert.equal(draws.at(-1),20000)
+  assert.ok(canvas.width*canvas.height<=.25*full*h)
   const panHeight=canvas.height
   sky.draw(2,390,872,0,0,514,true,.514,true)
   assert.equal(canvas.height,panHeight)
@@ -64,4 +76,5 @@ test('A slow phone swipe reduces the sky buffer after repeated stalls and restor
   assert.equal(draws.at(-1),96000)
   assert.equal(canvas.height,h)
   sky.dispose()
+  assert.equal(released.length,2,'Release the last pending fence on context disposal')
 })

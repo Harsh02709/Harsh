@@ -21,7 +21,7 @@ export function journey(root,swiping){
   const connection=navigator.connection
   let paused=motion.matches||!!connection?.saveData
   let width,height,limit,offsets,centres,frame=0,previous=0,guideTime=0,guideFrame=0
-  let nextInk=0,coasting=false,inkTime=0,priorEntry,priorScroll
+  let nextInk=0,coasting=false,inkTime=0,priorEntry,priorScroll,wingFrame=0
   let position=-1,time=0,tilt=0,aim=[0,0],x=0,y=0,touch
   let scene,pose,attempted=false,failed=false,dirty=true,sceneTime=0,lastRender=0,settled=false
 
@@ -80,7 +80,7 @@ export function journey(root,swiping){
         sceneTime+=Math.min(.15,Math.max(0,now-lastRender)/1000)
         pose=scene.draw(at,width,height,x,y,now,moving,sceneTime,busy)
         root.classList.toggle('unfolded',pose.orbit[3]>=.74)
-        root.classList.add('live')
+        if(!root.classList.contains('live'))root.classList.add('live')
       }catch{fallback()}
     }else{
       sky.style.setProperty('--crop',(1+.56*ease(at/2.3)-.33*ease((at-3)/7)).toFixed(3))
@@ -89,8 +89,8 @@ export function journey(root,swiping){
   function composeOpening(scroll){
     const p=clamp(scroll/height)
     const leave=ease((p-.07)/.55)
+    const focus=opening.contains(document.activeElement)&&document.activeElement.matches(':focus-visible')
     opening.style.setProperty('--veil',String(1-leave))
-    const focus=!!q('.opening :focus-visible')
     title.style.transform=focus?'none':'translate3d('+(-7*leave)+'%,'+(-16*leave)+'%,0) scale('+(1+leave*.56)+')'
     title.style.opacity=focus?'1':1-ease((p-.075)/.425)
     rail.style.opacity=focus?'1':1-ease(p/.2)
@@ -127,42 +127,50 @@ export function journey(root,swiping){
     const moving=time!==old||x!==px||y!==py||delta!==0
     // Keep document motion and the ink at the fingertip on the display
     // clock. The two background WebGL contexts can yield on a phone.
-    const busy=width<=1024&&swiping(now)
+    const mobile=width<=1024
+    const busy=mobile&&(delta!==0||swiping(now))
     // Keep the lower resolution through the easing tail. Restore only
     // once, rather than resizing twice right after the finger lifts.
     coasting=busy||(coasting&&moving)
     let rendered=false
     const interval=scene?.soft?47:coasting?31:0
+    const available=scene?.ready()!==false
     if(dirty||moving||!settled){
       compose(scroll,time)
-      if(dirty||now-lastRender>=interval||!moving){
+      if(available&&(dirty||now-lastRender>=interval||!moving)){
         camera(time,now,moving,coasting)
         rendered=!!scene
         lastRender=now
         settled=!moving
         dirty=false
       }else settled=false
-    }else if(scene&&now-lastRender>=(scene.soft?133:busy?80:(time<.2||time>9.94?49:31))){
-      camera(time,now,false,busy)
+    }else if(available&&scene&&!busy&&now-lastRender>=(scene.soft?133:(time<.2||time>9.94?49:31))){
+      camera(time,now,false,false)
       rendered=true
       lastRender=now
     }
     position=scroll
     guideTime+=dt
-    // Spread the card canvases and the butterfly across the gaps between
-    // sky draws. Bound deferral if a slower display has no spare frames.
-    if(coasting&&frames.length){
-      if(!rendered||now-inkTime>=48){
-        frames[nextInk](guideTime)
-        nextInk=(nextInk+1)%frames.length
+    // Reuse the previous wing pose between 3D draws. Moving the butterfly
+    // still follows the display clock, even when a sky frame is pending.
+    const wings=!coasting||available&&(!rendered||now-wingFrame>=96)&&now-wingFrame>=60
+    if(now-guideFrame>=(coasting?0:scene?.soft?48:30)||!guideFrame){
+      guide.draw(guideTime,width,height,tilt,touch,pose,wings)
+      guideFrame=now
+      if(wings)wingFrame=now
+    }
+    // Keep each border's last bitmap during a swipe. Newly visible links
+    // can still get a first paint. Stagger the return to animated borders.
+    if(mobile&&frames.length){
+      if(!coasting||(!rendered&&!wings)||now-inkTime>=84){
+        const count=coasting?1:2
+        for(let i=0;i<Math.min(count,frames.length);i++){
+          frames[nextInk](guideTime,coasting)
+          nextInk=(nextInk+1)%frames.length
+        }
         inkTime=now
       }
     }else for(const draw of frames)draw(guideTime)
-    const guideInterval=coasting?(rendered?85:46):scene?.soft?48:30
-    if(now-guideFrame>=guideInterval||!guideFrame){
-      guide.draw(guideTime,width,height,tilt,touch,pose)
-      guideFrame=now
-    }
     request()
   }
   function sync(){

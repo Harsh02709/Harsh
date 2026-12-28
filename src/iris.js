@@ -182,10 +182,10 @@ export function inkFrame(link,index=0){
   link.addEventListener('pointerleave',()=>{hover=false})
   link.addEventListener('focus',()=>{focus=true;point=.18})
   link.addEventListener('blur',()=>{focus=false})
-  return time=>{
+  return (time,still=false)=>{
     // Stagger the quieter frames and reserve the original cadence for
     // the eye and active links. No extra animation loops or timers.
-    if(!visible||failed)return
+    if(!visible||failed||still&&!dirty)return
     if(!dirty && !novel && !hover && !focus && heat<.1){
       if(Math.floor(time*18+index*.25)===Math.floor(previous*18+index*.25))return
     }else if(time-previous<.033)return

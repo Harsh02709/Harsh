@@ -16,7 +16,19 @@ export async function observatory(canvas,gl){
   const adapt=governor(.56,soft?.7:1)
   const maxPixels=soft?624000:2073600
   const textures=[],programs=[]
+  // Don't queue more full-screen work behind a slow mobile GPU. A zero
+  // timeout polls once, allowing the page and input overlay to keep going.
+  let fence
+  function ready(){
+    if(!fence)return true
+    if(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)return false
+    gl.deleteSync(fence)
+    fence=null
+    return true
+  }
   function dispose(){
+    if(fence)gl.deleteSync(fence)
+    fence=null
     textures.forEach(t=>gl.deleteTexture(t))
     programs.forEach(p=>gl.deleteProgram(p))
   }
@@ -85,12 +97,14 @@ export async function observatory(canvas,gl){
     if(moving&&last)quality=adapt(now-last)
     last=moving?now:0
     // During a drag, reserve more of the frame for the live trail.
-    const scale=moving||busy?Math.min(quality,busy?.62:1):1
+    const scale=busy?.48:moving?quality:1
     const dpr=Math.min(devicePixelRatio,2,Math.sqrt(maxPixels/(width*height)))*scale
     const w=Math.round(width*dpr),h=Math.round(height*dpr)
     // Mobile toolbar changes can otherwise reallocate two WebGL buffers
-    // every frame. Keep the current height for small changes during a pan.
-    const resize=canvas.width!==w||canvas.height!==h&&(!busy||Math.abs(canvas.height-h)>h*.08)
+    // every frame. Pixel caps can also change width as the toolbar moves.
+    const resize=busy&&canvas.width&&canvas.height
+      ?Math.abs(canvas.width-w)>w*.08||Math.abs(canvas.height-h)>h*.08
+      :canvas.width!==w||canvas.height!==h
     if(resize){
       if(canvas.width!==w)canvas.width=w
       if(canvas.height!==h)canvas.height=h
@@ -101,14 +115,15 @@ export async function observatory(canvas,gl){
     // Use the same stable seed prefix and conserve the luminous area
     // of the point sprites as we thin the field during fast movement.
     const total=soft?56000:96000
-    const count=busy?(soft?24000:36000):total
+    const count=busy?(soft?12000:20000):total
     particles(view,Math.sqrt(total/count))
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE,gl.ONE)
     gl.drawArrays(gl.POINTS,0,count)
     gl.disable(gl.BLEND)
     if(gl.isContextLost())throw Error('Graphics context lost')
+    if(width<=1024&&!fence)fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     return view
   }
-  return {draw,dispose,soft}
+  return {draw,dispose,soft,ready}
 }

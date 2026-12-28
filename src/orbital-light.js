@@ -88,6 +88,11 @@ const gradient=spectrum.flatMap((a,i)=>{
   })
 })
 
+// One geometry pass per frame, shared by all three strands. The two
+// remaining sine/cosine pairs are 120 degree rotations of the first.
+const curl=new Float32Array(72*6)
+const cosLane=[1,-.5,-.5],sinLane=[0,Math.sqrt(.75),-Math.sqrt(.75)]
+
 // Work in arc length so we keep the curl through a fast or batched swipe.
 // The newest point is always exact. Only the fading tail is smoothed.
 export function trail(ctx,path,now,colors){
@@ -99,23 +104,33 @@ export function trail(ctx,path,now,colors){
   const origin=(phases[inks.indexOf(colors)]??0)*32
   const hue=origin+head.distance*.36+max(0,now-head.at)*.064
   const tail=path[0]
+  for(let i=1;i<path.length;i++){
+    const a=path[i-1],b=path[i],c=path[i+1]||b
+    const dx=c.x-a.x,dy=c.y-a.y
+    const behind=head.distance-b.distance
+    const age=min(1,max(0,(now-b.at)/life,behind/400))
+    const phase=b.distance*.034-age*2.4
+    const spread=(1-Math.exp(-behind/38))*(9+age*10)/max(1,Math.sqrt(dx*dx+dy*dy))
+    const k=i*6
+    curl[k]=dy*spread
+    curl[k+1]=dx*spread
+    curl[k+2]=sin(phase)
+    curl[k+3]=cos(phase)
+    curl[k+4]=age
+    curl[k+5]=behind
+  }
   ctx.save()
-  ctx.globalCompositeOperation='lighter'
   ctx.lineCap='round'
   ctx.lineJoin='round'
   for(let lane=0;lane<3;lane++){
     let x=tail.x,y=tail.y,px=x,py=y
+    const s=sinLane[lane],c=cosLane[lane]
     ctx.beginPath()
     ctx.moveTo(x,y)
     for(let i=1;i<path.length;i++){
-      const a=path[i-1],b=path[i],c=path[i+1]||b
-      const dx=c.x-a.x,dy=c.y-a.y
-      const behind=head.distance-b.distance
-      const age=min(1,max(0,(now-b.at)/life,behind/400))
-      const phase=b.distance*.034-age*2.4+lane*turn/3
-      const spread=(1-Math.exp(-behind/38))*(9+age*10)
-      const offset=sin(phase)*spread/max(1,Math.hypot(dx,dy))
-      const u=b.x-dy*offset,v=b.y+dx*offset
+      const b=path[i],k=i*6
+      const offset=curl[k+2]*c+curl[k+3]*s
+      const u=b.x-curl[k]*offset,v=b.y+curl[k+1]*offset
       x=b===head?u:(px+u)*.5
       y=b===head?v:(py+v)*.5
       ctx.quadraticCurveTo(px,py,x,y)
@@ -123,7 +138,8 @@ export function trail(ctx,path,now,colors){
       // A single curved stroke covers several samples. Avoid hundreds of
       // separate draw calls and bright joins at every interpolated vertex.
       if(i%5&&b!==head)continue
-      const depth=.76+.24*cos(phase)
+      const age=curl[k+4],behind=curl[k+5]
+      const depth=.76+.24*(curl[k+3]*c-curl[k+2]*s)
       const light=(1-age)**1.23*depth
       const tint=gradient[Math.floor(hue+lane*79-behind*.45)&255]
       ctx.strokeStyle=tint
@@ -138,6 +154,8 @@ export function trail(ctx,path,now,colors){
       }
     }
   }
+  // Only the small halo needs additive blending.
+  ctx.globalCompositeOperation='lighter'
   glow(ctx,head.x,head.y,32,gradient[Math.floor(hue)&255],.88*shine)
   glint(ctx,head.x,head.y,7,colors[4],shine)
   ctx.restore()
@@ -166,7 +184,6 @@ export function slipstream(ctx,width,height,shift,velocity){
   const light=Math.sqrt(min(1,Math.abs(velocity)/1.3))
   const widthAt=min(width*.255,200)
   ctx.save()
-  ctx.globalCompositeOperation='lighter'
   ctx.lineCap='round'
   for(const band of field()){
     ctx.beginPath()
@@ -175,11 +192,12 @@ export function slipstream(ctx,width,height,shift,velocity){
       const y=t*(height+100)-50
       const span=right?-widthAt:widthAt
       const angle=t*7.6+2.7*right+shift*.00063
-      const arc=.39+.19*sin(angle)
+      const bend=sin(angle)
+      const arc=.39+.19*bend
       const x=(right?width:0)+span*(arc+(c-.5)*spread+.054*sin(a+shift*.003))
       const reach=velocity*depth*(4+13*c*c)
       ctx.moveTo(x,y)
-      ctx.lineTo(x+span*.19*(sin(angle+7.6*reach/(height+100))-sin(angle)),y+reach)
+      ctx.lineTo(x+span*.19*(sin(angle+7.6*reach/(height+100))-bend),y+reach)
       if(flare)glow(ctx,x,y,3+depth*4,star[0],.34*light)
     }
     ctx.globalAlpha=light*(.17+band.depth*.58)

@@ -71,7 +71,7 @@ export function butterfly(root){
   // Holding open sky attracts the guide. Damping, rather than snapping
   // to the finger, lets it glide back to its own path on release.
   let drawX,drawY,lastT=0
-  function draw(t,width,height,tilt,target,view){
+  function draw(t,width,height,tilt,target,view,animate=true){
     const path=guidePose(t,width/height,view)
     if(path.scale===0){
       drawX=drawY=.5
@@ -90,7 +90,7 @@ export function butterfly(root){
     drawX=drawX===undefined?u:drawX+(u-drawX)*follow
     drawY=drawY===undefined?v:drawY+(v-drawY)*follow
     const x=drawX*width,y=drawY*height
-    if(t-checked>.13){
+    if(animate&&t-checked>.13){
       checked=t
       const el=document.elementFromPoint?.(x,y)
       behind=!!el?.closest('a,button,header,h1,h2,p,small,summary,.links,.actions')
@@ -103,7 +103,7 @@ export function butterfly(root){
     const angle=bank*38+10*Math.sin(t*1.8)-tilt*11
     guide.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%) rotate('+angle+'deg) scale('+path.scale*near+')'
     guide.classList.add('flying')
-    if(model){
+    if(model&&animate){
       try{
         model.frame(t*2.27+.24*Math.sin(t*3.),bank,.49*Math.cos(t*2.2),Math.abs(bank))
         guide.classList.add('wings')
