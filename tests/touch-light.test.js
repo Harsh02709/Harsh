@@ -1,15 +1,20 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {installTouch} from '../src/touch-light.js'
-import {palette,slipstream,trail} from '../src/orbital-light.js'
+import {extend,palette,slipstream,trail} from '../src/orbital-light.js'
 import {pool} from '../src/contact-water.js'
 
 function scene(){
-  const stats={strokes:0,points:0}
+  const stats={strokes:0,points:0,tips:[],segments:[]}
   const ctx=new Proxy({
     createLinearGradient(){return {addColorStop(){}}},
-    createRadialGradient(){return {addColorStop(){}}},
-    stroke(){stats.strokes++;stats.alpha=this.globalAlpha},
+    createRadialGradient(x,y,r,X,Y,radius){
+      if(radius===32)stats.tips.push([x,y])
+      return {addColorStop(){}}
+    },
+    moveTo(x,y){this.start=[x,y]},
+    lineTo(x,y){this.end=[x,y]},
+    stroke(){stats.strokes++;stats.alpha=this.globalAlpha;stats.segments.push([this.start,this.end,this.strokeStyle])},
     createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},
     putImageData(image){stats.image=image.data},
     fillRect(...v){assert.ok(v.every(Number.isFinite));stats.points++}
@@ -128,9 +133,10 @@ test('All swipes get three full strength strands, across many taps and long paus
     ui.send('pointerup')
     ui.send('pointerdown')
     ui.send('pointermove',{clientX:155})
-    ui.send('pointerup')
+    ui.send('pointerup',{clientX:155})
     ui.tick(i*5000+20)
-    assert.equal(ui.stats.strokes,(i+1)*3)
+    assert.equal(ui.stats.strokes,(i+1)*3*8)
+    assert.deepEqual(ui.stats.tips.at(-1),[155,211])
     alpha??=ui.stats.alpha
     assert.ok(alpha>0)
     assert.equal(ui.stats.alpha,alpha)
@@ -165,10 +171,11 @@ test('Touch follows native pan after pointercancel and caps the backing store',t
   ui.window.scrollY=100
   ui.send('scroll')
   ui.tick(55)
-  assert.equal(ui.stats.strokes,213)
+  assert.equal(ui.stats.strokes,210+3*32)
+  assert.deepEqual(ui.stats.tips,[[290,51]])
   const canvas=ui.canvases[0]
   assert.equal(canvas.parentNode,ui.document.body)
-  assert.ok(canvas.width*canvas.height<=1250000)
+  assert.ok(canvas.width*canvas.height<=850000)
   assert.equal(canvas.hidden,false)
   ui.send('touchend')
   ui.tick(700)
@@ -203,7 +210,7 @@ test('Crossing the Contact boundary draws a trail without seeding water outside'
   ui.send('pointermove',{clientY:45})
   ui.tick(120)
   assert.equal(ui.count(),2)
-  assert.equal(ui.stats.strokes,3)
+  assert.equal(ui.stats.strokes,3*21)
   ui.tick(1411)
   assert.equal(ui.pending(),0)
   assert.ok(ui.canvases.every(c=>c.hidden))
@@ -264,4 +271,62 @@ test('A missing 2D canvas never blocks native actions or starts a render loop',t
   ui.send('pointermove',{clientY:240})
   ui.send('pointerup')
   assert.equal(ui.pending(),0)
+})
+
+test('A delayed Android pan stays connected through cancellation, a frame stall and release',t=>{
+  const ui=setup(t)
+  ui.send('pointerdown',{clientX:310,clientY:570})
+  ui.send('pointermove',{clientX:311,clientY:558})
+  ui.send('pointercancel',{clientX:0,clientY:0})
+  ui.tick(190)
+  ui.send('touchmove',{touches:[{clientX:314,clientY:395}]})
+  ui.tick(205)
+  assert.deepEqual(ui.stats.tips.at(-1),[314,395])
+  ui.send('touchend',{changedTouches:[{clientX:315,clientY:343}]})
+  ui.tick(222)
+  assert.deepEqual(ui.stats.tips.at(-1),[315,343])
+  assert.ok(ui.stats.segments.every(([[x,y],[u,v]])=>Math.hypot(u-x,v-y)<20))
+  ui.tick(720)
+  assert.equal(ui.pending(),0)
+})
+
+test('A second touch during momentum works without pointerdown and leaves separate tails',t=>{
+  const ui=setup(t)
+  ui.send('pointerdown',{clientX:12})
+  ui.send('pointerup',{clientX:65})
+  ui.tick(35)
+  ui.send('touchstart',{touches:[{clientX:340,clientY:535}]})
+  ui.send('touchend',{changedTouches:[{clientX:305,clientY:422}]})
+  ui.tick(65)
+  assert.deepEqual(ui.stats.tips.slice(-2),[[305,422],[65,211]])
+  assert.ok(ui.stats.segments.every(([[x],[u]])=>Math.abs(u-x)<25))
+  ui.tick(720)
+  assert.equal(ui.pending(),0)
+})
+
+test('A held finger can move again after the light fades, with a bounded path',t=>{
+  const ui=setup(t)
+  ui.send('pointerdown')
+  ui.send('pointermove',{clientX:125})
+  ui.tick(600)
+  assert.equal(ui.pending(),0)
+  ui.send('pointermove',{clientX:180})
+  ui.tick(616)
+  assert.deepEqual(ui.stats.tips.at(-1),[180,211])
+  const path=[]
+  let last={x:5,y:135,at:0,distance:0}
+  for(let i=1;i<500;i++)last=extend(path,last,i*6,150+Math.sin(i/5)*80,i*4)
+  assert.ok(path.length<=72)
+  assert.equal(path.at(-1).x,499*6)
+})
+
+test('Batched pointer samples preserve curves without a second tip',t=>{
+  const ui=setup(t)
+  ui.send('pointerdown',{clientX:51,clientY:128})
+  ui.send('pointermove',{clientX:210,clientY:128,getCoalescedEvents:()=>[
+    {clientX:85,clientY:178},{clientX:138,clientY:201},{clientX:210,clientY:128}
+  ]})
+  ui.tick(27)
+  assert.deepEqual(ui.stats.tips,[[210,128]])
+  assert.ok(ui.stats.segments.some(([,end])=>end[1]>196))
 })

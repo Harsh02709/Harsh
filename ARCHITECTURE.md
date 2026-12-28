@@ -12,7 +12,7 @@ The hash codec in `routes.js` restores Classic view, destinations and individual
 
 `passage.js` maps the measured positions of Start, Work, About and Contact to the camera in `orbit-shot.js`. Native scrolling controls position in both directions, including after the visitor expands More work. Horizontal gestures rotate the sculpture independently of scroll.
 
-`touch-light.js` passively follows a single drag through the handoff from pointer to native touch scrolling. `orbital-light.js` draws three strands at a consistent intensity. Its input-transparent canvas is created on movement, capped at 1.25 million pixels and hidden as the last samples expire.
+`touch-light.js` follows one finger through native scrolling and accepts a new touch during momentum. It keeps up to three fading paths separate. `orbital-light.js` fills gaps between samples, places the tip at the latest position and draws three strands. Document scroll distance moves the two bands of starlight independently. They share an input-transparent canvas, allocated on movement, capped at 850,000 pixels and hidden after both effects settle.
 
 `contact-water.js` runs only inside `.contact-water`, below the flower in the footer. A damped grid propagates fingertip pressure, shades the local canvas and bends the visible text while links keep their hit areas. After 1.4 seconds without input the grid is released and text transforms are cleared. Both effects stop for reduced motion, forced colors, data saving or a hidden page.
 

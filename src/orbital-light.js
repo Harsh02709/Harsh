@@ -39,11 +39,33 @@ function glint(ctx,x,y,r,tint,alpha){
   ctx.fill()
 }
 
-// Three fine strands twist around the swipe path. Reuse the last projected
-// endpoint so fast, unevenly spaced touch samples never separate the lines.
+const life=426
+// Android can deliver an entire flick in a couple of samples. Space the
+// intermediate vertices by distance, but keep the tip on the newest sample.
+export function extend(path,from,x,y,now){
+  const dx=x-from.x,dy=y-from.y
+  const length=Math.hypot(dx,dy)
+  if(length<2)return from
+  const start=Math.max(from.at,now-160)
+  if(!path.length||from.at<now-life){
+    path.length=0
+    path.push({...from,at:start})
+  }
+  const count=Math.min(48,Math.ceil(length/8))
+  for(let i=1;i<=count;i++){
+    const t=i/count
+    path.push({x:from.x+dx*t,y:from.y+dy*t,at:start+(now-start)*t,distance:from.distance+length*t})
+  }
+  if(path.length>72)path.splice(0,path.length-72)
+  return path.at(-1)
+}
+
+// A short flick needs some separation between the strands even if the
+// phone batches every sample into the same animation frame.
 export function trail(ctx,path,now,colors){
-  const life=426
-  while(path.length&&now-path[0].at>life)path.shift()
+  const head=path.at(-1)
+  if(!head||now-head.at>=life){path.length=0;return}
+  while(path.length>2&&(now-path[1].at>=life||head.distance-path[1].distance>400))path.shift()
   if(path.length<2)return
   ctx.save()
   ctx.globalCompositeOperation='lighter'
@@ -51,9 +73,9 @@ export function trail(ctx,path,now,colors){
   for(let lane=0;lane<3;lane++){
     let x=path[0].x,y=path[0].y
     for(let i=1;i<path.length;i++){
-      const a=path[i-1],b=path[i]
-      const dx=b.x-a.x,dy=b.y-a.y
-      const age=max(0,now-b.at)/life
+      const a=path[i-1],b=path[i],c=path[i+1]||b
+      const dx=c.x-a.x,dy=c.y-a.y
+      const age=min(1,max(0,(now-b.at)/life,(head.distance-b.distance)/400))
       const phase=b.distance*.032+age*5+lane*turn/3
       const depth=.68+.32*cos(phase)
       const offset=sin(phase)*(1+age*23)/max(1,Math.hypot(dx,dy))
@@ -70,7 +92,6 @@ export function trail(ctx,path,now,colors){
       x=px;y=py
     }
   }
-  const head=path.at(-1)
   const shine=1-max(0,now-head.at)/life
   glow(ctx,head.x,head.y,32,colors[0],.77*shine)
   glint(ctx,head.x,head.y,8,colors[4],shine)

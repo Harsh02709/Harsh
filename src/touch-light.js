@@ -1,4 +1,4 @@
-import {palette,slipstream,trail} from './orbital-light.js'
+import {extend,palette,slipstream,trail} from './orbital-light.js'
 import {contactWater} from './contact-water.js'
 
 const ignore='.signet,.logo,.stick,.boost,.engine-panel,.plate canvas,input,textarea,select,[contenteditable],[inert],:disabled'
@@ -10,8 +10,8 @@ export function installTouch(){
   const connection=navigator.connection
   const disabled=()=>document.hidden||motion.matches||contrast.matches||connection?.saveData
   const passive={passive:true,capture:true}
-  const path=[]
-  let layer,ctx,host,colors,active,water,frame=0
+  const strokes=[]
+  let layer,ctx,host,active,water,frame=0
   let top=0,armedUntil=0,shift=0,speed=0,lastScroll=0
 
   function clear(){
@@ -19,7 +19,7 @@ export function installTouch(){
     frame=0
     armedUntil=lastScroll=speed=0
     active=null
-    path.length=0
+    strokes.length=0
     if(layer)layer.hidden=true
     water?.reset()
   }
@@ -40,7 +40,7 @@ export function installTouch(){
     frame=0
     const w=window.innerWidth,h=window.innerHeight
     if(disabled()||!host.isConnected||host.open===false||!w||!h){clear();return}
-    const density=Math.min(window.devicePixelRatio||1,2,Math.sqrt(1250000/(w*h)))
+    const density=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(850000/(w*h)))
     const width=Math.floor(w*density),height=Math.floor(h*density)
     if(layer.width!==width||layer.height!==height){
       layer.width=width
@@ -51,8 +51,12 @@ export function installTouch(){
     const velocity=speed*Math.exp(-Math.max(0,now-lastScroll)/124)
     const scrolling=Math.abs(velocity)>.018
     if(scrolling)slipstream(ctx,w,h,shift,velocity)
-    if(path.length>1)trail(ctx,path,now,colors)
-    if(scrolling||path.length>1)frame=requestAnimationFrame(draw)
+    for(let i=strokes.length-1;i>=0;i--){
+      const {path,colors}=strokes[i]
+      trail(ctx,path,now,colors)
+      if(!path.length)strokes.splice(i,1)
+    }
+    if(scrolling||strokes.length)frame=requestAnimationFrame(draw)
     else layer.hidden=true
   }
   // Only user-driven document motion supplies streaks. Measuring the actual
@@ -74,10 +78,13 @@ export function installTouch(){
     armedUntil=now+250
     wake()
   }
-  function press(e){
+  function press(e,point=e){
     const target=e.target
-    if(disabled()||e.button!==0||!target.closest)return
-    if(!e.isPrimary){clear();return}
+    if(disabled()||!target.closest)return
+    if(point===e){
+      if(!e.isPrimary){clear();return}
+      if(e.button!==0)return
+    }
     armedUntil=0
     if(target.closest(ignore)||target.closest('.scene')&&!target.closest(action))return
     const parent=target.closest('dialog[open]')||document.body
@@ -86,33 +93,41 @@ export function installTouch(){
     const contact=target.closest('.contact-water')
     if(contact){
       water??=contactWater(contact)
-      water.press(e)
+      water.press(point)
     }
-    colors=palette(target)
-    active={id:e.pointerId,touch:e.pointerType==='touch',contact}
-    path.length=0
-    path.push({x:e.clientX,y:e.clientY,at:performance.now(),distance:0})
+    active={id:e.pointerId,touch:point!==e||e.pointerType==='touch',contact,
+      path:[],colors:palette(target),
+      last:{x:point.clientX,y:point.clientY,at:performance.now(),distance:0}}
   }
   function follow(point){
-    if(disabled()){clear();return}
+    if(!active||disabled()){clear();return}
     const x=point.clientX,y=point.clientY,now=performance.now()
-    const last=path.at(-1)
-    const step=last?Math.hypot(x-last.x,y-last.y):0
-    if(last&&step<2)return
+    const {last,path}=active
+    const next=extend(path,last,x,y,now)
+    if(next===last)return
+    active.last=next
+    if(!strokes.includes(active)){
+      if(strokes.length===3)strokes.shift()
+      strokes.push(active)
+    }
     if(active.contact)water.drag(point)
     if(active.touch&&host===document.body)armedUntil=now+420
-    if(last&&now-last.at>130)path.length=0
-    path.push({x,y,at:now,distance:(last?.distance||0)+step})
-    if(path.length>34)path.shift()
-    if(path.length>1)wake()
+    wake()
   }
   function release(e){
-    if(active?.id!==e.pointerId)return
+    if(!active||active.id!==e.pointerId)return
     // Native panning cancels the pointer stream but continues sending touches.
     if(e.type==='pointercancel'&&active.touch)return
+    if(e.type==='pointerup')follow(e)
     active=null
   }
   window.addEventListener('pointerdown',press,passive)
+  // A second swipe can interrupt kinetic scrolling before the browser
+  // delivers another pointerdown. Start from the real touch in that case.
+  window.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1){clear();return}
+    if(!active?.touch)press(e,e.touches[0])
+  },passive)
   window.addEventListener('wheel',e=>{
     if(e.ctrlKey||disabled()||!e.target.closest||e.target.closest(ignore+',.scene,dialog[open]')){
       armedUntil=0
@@ -124,7 +139,9 @@ export function installTouch(){
   },passive)
   document.addEventListener('scroll',scroll,passive)
   window.addEventListener('pointermove',e=>{
-    if(active?.id===e.pointerId)follow(e)
+    if(!active||active.id!==e.pointerId)return
+    for(const point of e.getCoalescedEvents?.()||[])follow(point)
+    follow(e)
   },passive)
   window.addEventListener('pointerup',release,passive)
   window.addEventListener('pointercancel',release,passive)
@@ -132,7 +149,11 @@ export function installTouch(){
     if(e.touches.length!==1){clear();return}
     if(active?.touch)follow(e.touches[0])
   },passive)
-  window.addEventListener('touchend',()=>{if(active?.touch)active=null},passive)
+  window.addEventListener('touchend',e=>{
+    if(!active?.touch)return
+    if(e.changedTouches?.length===1)follow(e.changedTouches[0])
+    active=null
+  },passive)
   for(const name of ['touchcancel','pagehide','blur'])window.addEventListener(name,clear)
   document.addEventListener('visibilitychange',clear)
   for(const pref of [motion,contrast,connection])pref?.addEventListener?.('change',clear)
