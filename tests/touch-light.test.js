@@ -1,98 +1,46 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {tapCycle,installTouch,wavesAt} from '../src/touch-light.js'
-import {orbit,palette,trail,waterAt} from '../src/orbital-light.js'
-
-test('Five taps ease to a visible floor, five recover, and every cycle repeats',()=>{
-  const cycle=tapCycle()
-  const taps=Array.from({length:30},()=>{
-    const power=cycle.next()
-    assert.equal(cycle.next(),power)
-    cycle.complete()
-    assert.equal(cycle.current(),power)
-    return power
-  })
-  assert.equal(taps[0],1)
-  for(let i=1;i<5;i++)assert.ok(taps[i]<taps[i-1])
-  assert.equal(taps[4],.62)
-  for(let i=5;i<10;i++)assert.ok(taps[i]>taps[i-1])
-  assert.equal(taps[9],1)
-  assert.deepEqual(taps.slice(0,20),taps.slice(10))
-})
-
-test('A project remembers its tap phase with storage and still cycles without it',()=>{
-  let data
-  const storage={getItem:()=>data,setItem:(_,v)=>data=v,removeItem:()=>{data=null}}
-  const cycle=tapCycle(storage)
-  for(let i=0;i<5;i++)cycle.complete()
-  assert.equal(tapCycle(storage).current(),.62)
-  assert.equal(tapCycle(storage,true).next(),1)
-  const denied=()=>{throw new Error('Storage disabled')}
-  const local=tapCycle({getItem:denied,setItem:denied})
-  local.complete()
-  assert.ok(local.next()<1)
-})
-
-test('A ripple spreads, loses energy and outlasts the orbit. Controls get a shorter ripple',()=>{
-  const hit={at:10,strength:1}
-  const phases=[100,350,700,1200,1450].map(t=>waterAt(hit,t))
-  for(let i=1;i<phases.length;i++){
-    assert.ok(phases[i].radius>phases[i-1].radius)
-    assert.ok(phases[i].amplitude<phases[i-1].amplitude)
-  }
-  assert.ok(waterAt({...hit,compact:true},350).radius<phases[1].radius)
-  assert.equal(waterAt({...hit,compact:true},1100),undefined)
-  assert.equal(waterAt(hit,1470),undefined)
-})
+import {installTouch} from '../src/touch-light.js'
+import {palette,trail} from '../src/orbital-light.js'
+import {pool} from '../src/contact-water.js'
 
 function scene(){
   const stats={strokes:0,points:0}
   const ctx=new Proxy({
     createLinearGradient(){return {addColorStop(){}}},
     createRadialGradient(){return {addColorStop(){}}},
-    stroke(){stats.strokes++},
+    stroke(){stats.strokes++;stats.alpha=this.globalAlpha},
+    createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},
+    putImageData(image){stats.image=image.data},
     fillRect(...v){assert.ok(v.every(Number.isFinite));stats.points++}
   },{get(target,k){return target[k]||(()=>{})}})
   return {stats,ctx}
 }
 
-test('Near dust, the swipe and project palettes work without WebGL and decay to rest',()=>{
-  const color=name=>palette({closest:s=>s.split(',').includes(name)})
-  const colors=color('.opening')
-  assert.notDeepEqual(colors,color('.work-link'))
-  assert.notDeepEqual(colors,color('.novel'))
-  assert.equal(color('.novel'),color('.piece[data-work="book"]'))
-  const {stats,ctx}=scene()
-  const hit={at:0,x:155,y:205,strength:1,colors}
-  assert.equal(orbit(ctx,hit,150),true)
-  assert.ok(stats.points>=300)
-  assert.equal(orbit(ctx,hit,1100),true)
-  assert.equal(orbit(ctx,hit,1500),false)
-  stats.points=0
-  orbit(ctx,{...hit,strength:.62},150)
-  assert.ok(stats.points>200&&stats.points<300)
-  const path=[{x:5,y:90,at:0,distance:0},{x:27,y:10,at:45,distance:83}]
-  const before=stats.strokes
-  trail(ctx,path,69,1,colors)
-  assert.equal(stats.strokes-before,3)
-  trail(ctx,path,500,1,colors)
-  assert.equal(path.length,0)
-})
-
 function setup(t,missing=false){
   const {ctx,stats}=scene()
   const callbacks=new Map()
-  const canvas={setAttribute(){},getContext:()=>missing?null:ctx}
-  let count=0,now=10
+  const canvases=[]
+  const label={style:{},getBoundingClientRect:()=>({left:87.5,top:201,width:20,height:20})}
+  let count=0,now=10,id=0
   const body={isConnected:true,appendChild(child){child.parentNode=body}}
-  const document=Object.assign(new EventTarget(),{body,createElement(){count++;return canvas}})
+  const document=Object.assign(new EventTarget(),{body,createElement(){
+    count++
+    const canvas={setAttribute(){},getContext:()=>missing?null:ctx}
+    canvases.push(canvas)
+    return canvas
+  }})
   const window=Object.assign(new EventTarget(),{innerWidth:390,innerHeight:844,devicePixelRatio:3,scrollY:0})
+  const contact={
+    isConnected:true,querySelectorAll:()=>[label],appendChild(child){child.parentNode=contact},
+    getBoundingClientRect:()=>({left:0,top:120,width:390,height:245})
+  }
   const motion=new EventTarget(),contrast=new EventTarget(),connection=new EventTarget()
   t.after(()=>window.dispatchEvent(new Event('blur')))
   for(const [key,value] of Object.entries({
     document,window,navigator:{connection},performance:{timeOrigin:0,now:()=>now},
     matchMedia:q=>q.includes('reduced-motion')?motion:contrast,
-    requestAnimationFrame:fn=>{callbacks.set(1,fn);return 1},
+    requestAnimationFrame:fn=>{callbacks.set(++id,fn);return id},
     cancelAnimationFrame:id=>callbacks.delete(id)
   })){
     const old=Object.getOwnPropertyDescriptor(globalThis,key)
@@ -101,9 +49,9 @@ function setup(t,missing=false){
   }
   installTouch()
   return {
-    motion,contrast,connection,canvas,stats,window,document,count:()=>count,pending:()=>callbacks.size,
+    motion,contrast,connection,canvases,contact,label,stats,window,document,count:()=>count,pending:()=>callbacks.size,
     send(type,props={},selector='.opening'){
-      window.closest=s=>s.split(',').includes(selector)?window:null
+      window.closest=s=>s.split(',').includes(selector)?(selector==='.contact-water'?contact:window):null
       const event=Object.assign(new Event(type,{cancelable:true}),
         {pointerId:5,isPrimary:true,button:0,pointerType:'touch',clientX:97.5,clientY:211},props)
       const target=type==='scroll'?document:window
@@ -118,115 +66,164 @@ function setup(t,missing=false){
   }
 }
 
-test('Touch follows native pan after pointercancel, caps memory and idles when finished',t=>{
+test('A tap, wheel scroll or idle pointer never paints the sky or the flower',t=>{
   const ui=setup(t)
+  for(const target of ['.opening','#write','button','a','.work-link']){
+    ui.send('pointerdown',{},target)
+    ui.send('pointermove',{clientY:212},target)
+    ui.send('pointerup',{},target)
+    ui.send('wheel')
+    ui.window.scrollY+=80
+    ui.send('scroll')
+    ui.tick(ui.window.scrollY)
+  }
   assert.equal(ui.count(),0)
+  assert.equal(ui.pending(),0)
+})
+
+test('All swipes get three full strength strands, across many taps and long pauses',t=>{
+  const ui=setup(t)
+  let alpha
+  for(let i=0;i<16;i++){
+    ui.tick(i*5000)
+    ui.send('pointerdown')
+    ui.send('pointerup')
+    ui.send('pointerdown')
+    ui.send('pointermove',{clientX:155})
+    ui.send('pointerup')
+    ui.tick(i*5000+20)
+    assert.equal(ui.stats.strokes,(i+1)*3)
+    alpha??=ui.stats.alpha
+    assert.ok(alpha>0)
+    assert.equal(ui.stats.alpha,alpha)
+    ui.tick(i*5000+520)
+    assert.equal(ui.canvases[0].hidden,true)
+    assert.equal(ui.pending(),0)
+  }
+  assert.equal(ui.count(),1)
+})
+
+test('Each artwork keeps its own trail palette and stale samples expire',()=>{
+  const color=name=>palette({closest:s=>s.split(',').includes(name)})
+  const colors=color('.opening')
+  assert.notDeepEqual(colors,color('.work-link'))
+  assert.notDeepEqual(colors,color('.novel'))
+  assert.equal(color('.novel'),color('.piece[data-work="book"]'))
+  assert.equal(color('#write'),color('.piece[data-work="bloom"]'))
+  const {stats,ctx}=scene()
+  const path=[{x:5,y:90,at:0,distance:0},{x:27,y:10,at:45,distance:83}]
+  trail(ctx,path,125,colors)
+  assert.equal(stats.strokes,3)
+  trail(ctx,path,480,colors)
+  assert.equal(path.length,0)
+  assert.equal(stats.strokes,3)
+})
+
+test('Touch follows native pan after pointercancel and caps the backing store',t=>{
+  const ui=setup(t)
   ui.send('pointerdown')
-  assert.deepEqual([...wavesAt(10,390,844).slice(0,4)],[.25,.75,Math.fround(3/844),1])
-  ui.tick(33)
-  assert.ok(ui.canvas.width*ui.canvas.height<=1250000)
-  assert.equal(ui.canvas.hidden,false)
-  const before=ui.stats.strokes
   ui.send('pointercancel')
   ui.send('touchmove',{touches:[{clientX:290,clientY:51}]})
   ui.window.scrollY=100
   ui.send('scroll')
   ui.tick(55)
-  assert.ok(ui.stats.strokes>before+100)
+  assert.equal(ui.stats.strokes,3)
+  const canvas=ui.canvases[0]
+  assert.equal(canvas.parentNode,ui.document.body)
+  assert.ok(canvas.width*canvas.height<=1250000)
+  assert.equal(canvas.hidden,false)
   ui.send('touchend')
-  for(let i=80;i<1600;i+=32)ui.tick(i)
-  assert.equal(ui.canvas.hidden,true)
-  assert.equal(ui.pending(),0)
-  assert.equal(wavesAt(1600,390,844),undefined)
-  ui.send('wheel')
-  ui.window.scrollY=30
-  ui.send('scroll')
-  ui.tick(1632)
-  assert.equal(ui.canvas.hidden,false)
-  assert.equal(ui.count(),1)
-  ui.send('blur')
+  ui.tick(700)
+  ui.send('touchmove',{touches:[{clientX:240,clientY:80}]})
+  assert.equal(canvas.hidden,true)
   assert.equal(ui.pending(),0)
 })
 
-test('The H, flight controls, pinch zoom, reduced motion and saving data leave no overlay',t=>{
+test('Contact-only ripple bends nearby text, springs back and releases the surface',t=>{
+  const ui=setup(t)
+  ui.send('pointerdown',{},'.contact-water')
+  ui.send('pointerup')
+  ui.tick(18)
+  const canvas=ui.canvases[0]
+  assert.equal(canvas.parentNode,ui.contact)
+  assert.equal(canvas.hidden,false)
+  assert.equal(ui.count(),1)
+  assert.ok(ui.stats.image.some((c,i)=>i%4===3&&c>0))
+  assert.match(ui.label.style.transform,/translate\([^,]+,[0-9.]+px\)/)
+  for(let t=30;t<=220;t+=10)ui.tick(t)
+  assert.match(ui.label.style.transform,/translate\([^,]+,-/)
+  ui.tick(1420)
+  assert.equal(ui.label.style.transform,'')
+  assert.equal(canvas.hidden,true)
+  assert.equal(ui.pending(),0)
+})
+
+test('Crossing the Contact boundary draws a trail without seeding water outside',t=>{
+  const ui=setup(t)
+  ui.send('pointerdown',{},'.contact-water')
+  ui.tick(60)
+  ui.send('pointermove',{clientY:45})
+  ui.tick(120)
+  assert.equal(ui.count(),2)
+  assert.equal(ui.stats.strokes,3)
+  ui.tick(1411)
+  assert.equal(ui.pending(),0)
+  assert.ok(ui.canvases.every(c=>c.hidden))
+  ui.send('pointerdown',{clientY:119},'.contact-water')
+  assert.equal(ui.pending(),0)
+})
+
+test('Water pushes out, interferes and dissipates within the grid',()=>{
+  const p=pool(390,252),q=pool(390,252)
+  p.drop(135,-1)
+  assert.equal(p.sample(135,0),0)
+  p.drop(135,124)
+  q.drop(135,124)
+  q.drop(205,124)
+  assert.ok(p.sample(135,124)<-.7)
+  for(let n=0;n<33;n++){p.step();q.step()}
+  const h=p.sample(170,124)
+  assert.ok(Math.abs(h)>.025)
+  assert.ok(Math.abs(q.sample(170,124)-2*h)<.008)
+  assert.equal(q.sample(170,-1),0)
+  for(let n=0;n<100;n++)q.step()
+  assert.ok(Math.abs(q.sample(170,124))<.004)
+  const wide=pool(4096,1152)
+  assert.ok(wide.cols<=480&&wide.rows<=192)
+})
+
+test('The logo, flight controls, pinch zoom and accessibility preferences stay clear',t=>{
   const ui=setup(t)
   for(const selector of ['.logo','.signet','.scene','.stick','.boost','input','.plate canvas']){
     ui.send('pointerdown',{},selector)
+    ui.send('pointermove',{clientY:240},selector)
   }
   assert.equal(ui.count(),0)
-  ui.send('pointerdown')
+  ui.send('pointerdown',{},'.contact-water')
+  ui.send('pointermove',{clientY:240})
+  assert.equal(ui.pending(),2)
   ui.send('pointerdown',{isPrimary:false})
   assert.equal(ui.pending(),0)
   for(const [preference,key] of [[ui.motion,'matches'],[ui.contrast,'matches'],[ui.connection,'saveData']]){
-    ui.send('pointerdown')
-    assert.equal(ui.pending(),1)
+    ui.send('pointerdown',{},'.contact-water')
+    ui.send('pointermove',{clientY:240})
+    ui.tick(28)
+    assert.equal(ui.pending(),2)
     preference[key]=true
     preference.dispatchEvent(new Event('change'))
-    ui.send('pointerdown')
+    ui.send('pointerdown',{},'.contact-water')
+    ui.send('pointermove',{clientY:240})
     assert.equal(ui.pending(),0)
-    assert.equal(ui.canvas.hidden,true)
+    assert.ok(ui.canvases.every(c=>c.hidden))
+    assert.equal(ui.label.style.transform,'')
     preference[key]=false
   }
 })
 
-test('An unavailable drawing context leaves native input intact',t=>{
+test('A missing 2D canvas never blocks native actions or starts a render loop',t=>{
   const ui=setup(t,true)
-  ui.send('pointerdown')
+  ui.send('pointerdown',{},'.contact-water')
+  ui.send('pointermove',{clientY:240})
   ui.send('pointerup')
-  ui.send('pointerdown')
-  assert.equal(ui.count(),1)
-  assert.equal(ui.pending(),0)
-  assert.equal(ui.canvas.parentNode,undefined)
-})
-
-test('Rapid taps cross in the shader with at most three active fronts',t=>{
-  const ui=setup(t)
-  for(let i=0;i<4;i++){
-    ui.tick(50+i*60)
-    ui.send('pointerdown',{clientX:40+i*20})
-    ui.send('pointerup',{clientX:40+i*20})
-  }
-  const fronts=wavesAt(290,390,844)
-  assert.equal(fronts.length,12)
-  assert.equal(fronts[0],Math.fround(60/390))
-  assert.ok(fronts[2]>fronts[6]&&fronts[6]>fronts[10])
-  assert.ok(fronts[3]>0&&fronts[7]>0&&fronts[11]>0)
-  ui.tick(1600)
-  const remaining=wavesAt(1600,390,844)
-  assert.equal(remaining[0],Math.fround(80/390))
-  assert.ok(remaining.subarray(8).every(x=>x===0))
-  ui.tick(1800)
-  assert.equal(wavesAt(1800,390,844),undefined)
-  assert.equal(ui.pending(),0)
-})
-
-test('Waiting, a drag, a native pan and wheel scroll leave the next tap intact',t=>{
-  const ui=setup(t)
-  ui.send('pointerdown')
-  ui.send('pointermove',{clientX:155})
-  ui.send('pointerup')
-  ui.send('pointerdown')
-  ui.send('pointercancel')
-  ui.send('touchend')
-  ui.send('wheel')
-  ui.window.scrollY=50
-  ui.send('scroll')
-  ui.tick(81000)
-  ui.send('pointerdown')
-  assert.equal(wavesAt(81000,390,844)[3],1)
-  ui.send('pointerup')
-  ui.tick(181000)
-  ui.send('pointerdown')
-  assert.ok(wavesAt(181000,390,844)[3]>.9&&wavesAt(181000,390,844)[3]<1)
-})
-
-test('Buttons have a compact response without launching a wave behind the text',t=>{
-  const ui=setup(t)
-  ui.send('pointerdown',{},'button')
-  ui.send('pointerup',{},'button')
-  ui.tick(110)
-  assert.ok(ui.stats.points>0)
-  assert.equal(wavesAt(110,390,844),undefined)
-  ui.tick(1000)
   assert.equal(ui.pending(),0)
 })

@@ -1,7 +1,6 @@
 import {inkFrame} from './iris.js'
 import {butterfly} from './guide.js'
 import {sectionTime,stops} from './orbit-shot.js'
-import {wavesAt} from './touch-light.js'
 
 const clamp=x=>Math.max(0,Math.min(1,x))
 const ease=x=>clamp(x)**2*(3-2*clamp(x))
@@ -71,14 +70,14 @@ export function journey(root){
       request()
     }catch{fallback()}
   }
-  function camera(at,now,moving,waves){
+  function camera(at,now,moving){
     const read=ease((at-1.62)/.86)*(1-ease((at-3.64)/1.33))+ease((at-7.16)/1.14)*(1-ease((at-9)/.78))
     const shade=scene?read*(width<height?.56:.21):ease(at/2.1)*.84
     sky.style.setProperty('--shade',shade.toFixed(3))
     if(scene){
       try{
         sceneTime+=Math.min(.15,Math.max(0,now-lastRender)/1000)
-        pose=scene.draw(at,width,height,x,y,now,moving,sceneTime,waves)
+        pose=scene.draw(at,width,height,x,y,now,moving,sceneTime)
         root.classList.toggle('unfolded',pose.orbit[3]>=.74)
         root.classList.add('live')
       }catch{fallback()}
@@ -116,20 +115,18 @@ export function journey(root){
     x=approach(x,aim[0],8,dt)
     y=approach(y,aim[1]+.47*tilt,8,dt)
     const moving=time!==old||x!==px||y!==py||delta!==0
-    const waves=scene&&wavesAt(now,width,height)
-    const cadence=waves?(scene.soft?48:15):scene?.soft?133:(time<.2||time>9.94?49:31)
     if(dirty||moving||!settled){
       if(!scene?.soft||now-lastRender>46||!moving||dirty){
         compose(scroll,time)
-        camera(time,now,moving,waves)
+        camera(time,now,moving)
         lastRender=now
         settled=!moving
         dirty=false
       }
-    }else if(scene&&now-lastRender>=cadence){
+    }else if(scene&&now-lastRender>=(scene.soft?133:(time<.2||time>9.94?49:31))){
       // The outer sculptures breathe at a lower cadence while idle.
       // A scroll or pointer gesture immediately returns to frame updates.
-      camera(time,now,false,waves)
+      camera(time,now,false)
       lastRender=now
     }
     position=scroll
