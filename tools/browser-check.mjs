@@ -35,6 +35,7 @@ async function run(url,fallback){
   try{
     const desktop=await create()
     await desktop.goto(url)
+    assert.equal(await desktop.locator('#first-light').count(),0)
     const button=name=>desktop.getByRole('button',{name,exact:true}).first()
     const cv=await desktop.locator('header .cv').getAttribute('href')
     const pdf=await desktop.request.get(new URL(cv,url).href)
@@ -165,6 +166,8 @@ async function run(url,fallback){
     const touch=await create(true,'no-preference')
     await touch.goto(url)
     await touch.locator('#start').waitFor()
+    await touch.locator('#first-light').waitFor({state:'detached',timeout:11000})
+    assert.equal(await touch.locator('#root[inert]').count(),0)
     await touch.locator('#root.live .blue-guide.wings').waitFor()
     await capture(touch,'afterglow-home-mobile')
     await touch.locator('header a[href="#work"]').tap()

@@ -2,6 +2,7 @@ import './touch-light.css'
 import {installTouch} from './touch-light.js'
 import './press.js'
 import './type.css'
+import {firstLight} from './first-light.js'
 import {journey} from './passage.js'
 import {atlasURL} from './atlas.js'
 import {person} from './showcase.js'
@@ -108,6 +109,8 @@ function render(){
     clearTimeout(clearStatus)
     clearStatus=setTimeout(()=>status.textContent='',3000)
   }
-  journey(root,swiping)
+  const ready=journey(root,swiping)
+  const loader=document.getElementById('first-light')
+  if(loader)firstLight(loader,root,ready)
   document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'})
 }

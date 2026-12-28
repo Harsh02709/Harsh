@@ -8,7 +8,9 @@ The hash codec in `routes.js` restores Classic view, destinations and individual
 
 ## Homepage and projects
 
-`folio.js` uses two live lines of text for the name so each line can move independently. The portfolio and Orbit share one locally hosted variable Buenard font in `type.css`. A responsive still renders first. Project links, contact actions and the résumé work before the graphics modules load. `collection.js` supplies both the index and the standalone `?work=` pages. Legacy hashes like `#orvyn` resolve to the matching page. Only the selected piece loads `piece.js` and its media. The expand button moves the same figure into a native dialog and restores focus to the button on close.
+On an ordinary home visit `index.html` starts a ten-second timer before the entry module runs. It releases the page even if a module fails. `first-light.js` waits for the font, hero, guide, covers and first sky frame or fallback. The percentage combines completed preparation tasks and the four-second minimum. `passage.js` holds the settled sky frame while the loader is visible. Its three moving layers are baked in C++ with `node tools/approach.mjs` using g++, ImageMagick and FFmpeg. Direct links, history returns, reduced motion, forced colors and data saving bypass the wait.
+
+`folio.js` uses two live lines of text for the name so each line can move independently. The portfolio and Orbit share one locally hosted variable Buenard font in `type.css`. A responsive still renders first. `collection.js` supplies both the index and the standalone `?work=` pages. Legacy hashes like `#orvyn` resolve to the matching page. Only the selected piece loads `piece.js` and its media. The expand button moves the same figure into a native dialog and restores focus to the button on close.
 
 `passage.js` maps the measured positions of Start, Work, About and Contact to the camera in `orbit-shot.js`. Native scrolling controls position in both directions, including after the visitor expands More work. Horizontal gestures rotate the sculpture independently of scroll.
 

@@ -12,6 +12,7 @@
   <title>Harsh Khatri | Developer, artist &amp; writer</title>
   <meta name="description" content="Explore Harsh Khatri's projects, from C++ simulations in a browser to an independently published Unreal Engine game." />
   <link rel="preload" href="./type/buenard.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/src/first-light.css" />
   <link rel="icon" href="./signet.svg" />
   <meta property="og:type" content="website"/>
   <meta property="og:title" content="Harsh Khatri · Developer, artist &amp; writer"/>
@@ -22,7 +23,59 @@
   <meta name="author" content="Harsh Khatri"/>
 </head>
 <body style="margin:0;background:#050b13;color:white">
+  <template id="entry-backup">
+    <main style="padding:10vmin;line-height:1.7;color:#fff4e4">
+      <h1>Harsh Khatri</h1>
+      <p>Developer, artist and writer</p>
+      <a style="color:inherit" href="./Harsh-Khatri.pdf">Resume</a> ·
+      <a style="color:inherit" href="mailto:harshhh027@gmail.com">Contact</a> ·
+      <a style="color:inherit" href="./#start">Open portfolio</a>
+    </main>
+  </template>
   <div id="root"></div>
+  <div id="first-light" hidden>
+    <div class="deep-field" aria-hidden="true"></div>
+    <div class="jove" aria-hidden="true"><i></i></div>
+    <div class="flypast" aria-hidden="true"></div>
+    <div class="load-meter" role="status">
+      Loading <span aria-hidden="true">0%</span>
+      <div class="load-track" aria-hidden="true"><i></i></div>
+    </div>
+  </div>
+  <script>
+    // The deadline starts in the HTML, including time spent fetching modules.
+    // Even a stalled entry script must leave a usable page.
+    (function(){
+      const loader=document.getElementById('first-light'), root=document.getElementById('root')
+      const query=new URLSearchParams(location.search)
+      const nav=performance.getEntriesByType?.('navigation')[0]?.type
+      if(location.hash||query.has('work')||query.has('play')||nav==='back_forward'||
+        (nav==='navigate'&&document.referrer.startsWith(location.origin+location.pathname+'?play'))||
+        matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)').matches||navigator.connection?.saveData){
+        loader.remove()
+        return
+      }
+      loader.dataset.start=performance.now()
+      loader.hidden=false
+      root.inert=true
+      document.documentElement.classList.add('home-loading')
+      function finish(){
+        clearTimeout(deadline)
+        document.documentElement.classList.remove('home-loading')
+        root.inert=false
+        loader.removeEventListener('reveal',finish)
+        loader.remove()
+        loader.dispatchEvent(new Event('closed'))
+        removeEventListener('hashchange',finish)
+        removeEventListener('pagehide',finish)
+        if(!root.firstElementChild)root.append(document.getElementById('entry-backup').content.cloneNode(true))
+      }
+      const deadline=setTimeout(finish,10000)
+      loader.addEventListener('reveal',finish,{once:true})
+      addEventListener('hashchange',finish)
+      addEventListener('pagehide',finish)
+    })()
+  </script>
   <noscript><main style="max-width:650px;padding:8%;font:18px/1.6 Georgia,serif"><h1>Harsh Khatri</h1>
   <p>Software developer. I build web applications and interactive 3D worlds with C++ and JavaScript. I published Intergalacto-1 on Steam in 2024.</p>
   <a style="color:white" href="./Harsh-Khatri.pdf">Resume</a> · <a style="color:white" href="https://github.com/Harsh02709">GitHub</a> · <a style="color:white" href="mailto:harshhh027@gmail.com">Email</a> · <a style="color:white" href="https://store.steampowered.com/app/2990800/">Steam</a></main></noscript>

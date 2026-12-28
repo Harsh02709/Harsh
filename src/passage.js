@@ -14,6 +14,16 @@ export function journey(root,swiping){
   const sky=q('.universe'),canvas=q('.universe canvas'),header=q('header')
   const opening=q('.opening'),title=q('.title'),rail=q('.rail'),rows=title.querySelectorAll('h1 > span')
   const guide=butterfly(root)
+  const loader=document.getElementById('first-light')
+  let onSky,guideReady
+  const firstSky=new Promise(resolve=>{onSky=resolve})
+  // Keep one fully painted frame behind the loader. Resume on the same clock.
+  let covered=!!loader
+  loader?.addEventListener('closed',()=>{
+    covered=false
+    previous=0
+    request()
+  },{once:true})
   const frames=Array.from(root.querySelectorAll('.work-link'),inkFrame).filter(Boolean)
   const sections=stops.map(id=>q('#'+id))
   const index=q('.index')
@@ -43,6 +53,7 @@ export function journey(root,swiping){
     request()
   }
   function fallback(){
+    onSky()
     failed=true
     root.classList.add('postcard')
     root.classList.remove('live','unfolded')
@@ -63,7 +74,7 @@ export function journey(root,swiping){
       const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,powerPreference:'low-power'})
       if(!gl)return fallback()
       // The butterfly remains independent if a map fails to decode.
-      guide.open()
+      guideReady=guide.open().then(()=>{dirty=true;request()})
       const {observatory}=await import('./observatory.js')
       scene=await observatory(canvas,gl)
       if(failed)return fallback()
@@ -80,7 +91,10 @@ export function journey(root,swiping){
         sceneTime+=Math.min(.15,Math.max(0,now-lastRender)/1000)
         pose=scene.draw(at,width,height,x,y,sceneTime,busy)
         root.classList.toggle('unfolded',pose.orbit[3]>=.74)
-        if(!root.classList.contains('live'))root.classList.add('live')
+        if(!root.classList.contains('live')){
+          root.classList.add('live')
+          onSky()
+        }
       }catch{fallback()}
     }else{
       sky.style.setProperty('--crop',width<=1024?'1':(1+.56*ease(at/2.3)-.33*ease((at-3)/7)).toFixed(3))
@@ -164,6 +178,7 @@ export function journey(root,swiping){
       guideFrame=now
       if(wings)wingFrame=now
     }
+    if(covered&&settled&&!dirty)return
     // Keep each border's last bitmap during a swipe. Newly visible links
     // can still get a first paint. Stagger the return to animated borders.
     if(mobile&&frames.length){
@@ -201,7 +216,7 @@ export function journey(root,swiping){
     aim=[0,0]
   }
   function move(e){
-    if(paused||!e.isPrimary)return
+    if(covered||paused||!e.isPrimary)return
     if(touch){touch.x=e.clientX;touch.y=e.clientY}
     if(e.pointerType==='mouse'){
       aim=[e.clientX/width*2-1,e.clientY/height*2-1]
@@ -234,4 +249,6 @@ export function journey(root,swiping){
   if(window.ResizeObserver)new ResizeObserver(measure).observe(root)
   sync()
   scroll()
+  if(paused)onSky()
+  return firstSky.then(()=>guideReady)
 }

@@ -1,7 +1,7 @@
 import {ribbon,sample,paintRibbon,paintEdges,edgeThreshold} from './orbital-light.js'
 
 const passive={capture:true,passive:true}
-const outside='.signet,.logo,.stick,.boost,.engine-panel,.plate canvas,input,textarea,select,[contenteditable],[inert],:disabled'
+const outside='#first-light,.signet,.logo,.stick,.boost,.engine-panel,.plate canvas,input,textarea,select,[contenteditable],[inert],:disabled'
 function eligible(node){
   if(!node?.closest||node.closest(outside))return false
   return !node.closest('.scene')||!!node.closest('a,button,summary,[role="button"]')
