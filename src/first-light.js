@@ -1,7 +1,9 @@
+import {dust} from './clock-dust.js'
+
 // Only home awaits this set. The HTML owns an independent ten-second cutoff
 // in case even the entry module or animation clock never starts.
 // Leave headroom for frame quantisation before the independent cutoff.
-const minimum=4000,fade=380,deadline=9850
+const minimum=2800,fade=380,deadline=9850
 const unit=x=>Math.max(0,Math.min(1,x))
 export function exposure(ms,ready){
   return {
@@ -33,7 +35,7 @@ async function prepare(root,ready,signal,report){
   }
   await stage([...hero.map(decode),document.fonts?.load('500 1em Buenard'),loadImage('luna')])
   if(signal.aborted)return
-  await stage([ready,...covers.map(img=>{
+  await stage([ready,pageReady(document,signal),...covers.map(img=>{
     img.loading='eager'
     return decode(img)
   })])
@@ -53,24 +55,22 @@ async function prepare(root,ready,signal,report){
   }
 }
 
-// Camera roll is about the Great Red Spot. A nearer, faster satellite
-// crosses the line of sight as we close in on the atmosphere.
-function approach(loader){
-  const stars=loader.querySelector('.deep-field')
-  const planet=loader.querySelector('.jove')
-  const glint=planet.querySelector('i')
-  const moon=loader.querySelector('.flypast')
-  return (p,dwell)=>{
-    const travel=p+.12*dwell
-    const scale=.34+travel*(.65+travel*1.39)
-    const tilt=-26+16*travel
-    stars.style.transform='scale('+(1+.17*travel)+') rotate('+(-2*travel)+'deg)'
-    planet.style.transform='translate('+(-5+4*travel)+'vmin,'+(-5*travel)+'vmin) rotate('+tilt+'deg) scale('+scale+')'
-    glint.style.transform='rotate('+(-tilt)+'deg)'
-    glint.style.opacity=.12+.85*unit(1-Math.abs(travel-.46)*2.7)**2
-    const near=travel*(.52+travel*1.2)
-    moon.style.transform='translate('+(28-near*65)+'vmin,'+(-12+near*33)+'vmin) scale('+(.29+near*1.4)+')'
+// A delayed stylesheet, font or document resource must not expose an
+// unfinished first frame. The independent HTML timer handles broken loads.
+export async function pageReady(page,signal){
+  if(page.readyState!=='complete'){
+    await new Promise(resolve=>{
+      const finish=()=>{
+        page.defaultView.removeEventListener('load',finish)
+        signal.removeEventListener('abort',finish)
+        resolve()
+      }
+      if(signal.aborted)return resolve()
+      page.defaultView.addEventListener('load',finish,{once:true})
+      signal.addEventListener('abort',finish,{once:true})
+    })
   }
+  if(!signal.aborted)await page.fonts?.ready
 }
 
 export function firstLight(loader,root,ready){
@@ -79,8 +79,9 @@ export function firstLight(loader,root,ready){
   const number=loader.querySelector('.load-meter span')
   const motion=matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)')
   const controller=new AbortController()
-  const draw=approach(loader)
-  const total=root.querySelectorAll('img').length+3 // font, guide, first paint
+  let draw
+  try{draw=dust(loader,controller.signal)}catch{/* The clock also runs without canvas. */}
+  const total=root.querySelectorAll('img').length+4 // font, guide, first paint, document
   let frame,done=0,loaded=false,progress=0,previous=-1,exitAt=0,last=start
   const finish=()=>loader.dispatchEvent(new Event('reveal'))
   function update(now){
@@ -102,8 +103,7 @@ export function firstLight(loader,root,ready){
     const pct=Math.floor(100*progress)
     if(pct!==previous){number.textContent=pct+'%';previous=pct}
     bar.style.transform='scaleX('+progress+')'
-    // Keep the camera continuous when the last decode finishes late.
-    draw(duration,unit((ms-minimum)/(deadline-minimum)))
+    draw?.(ms,exitAt?unit((now-exitAt)/fade):0)
     frame=requestAnimationFrame(update)
   }
   loader.addEventListener('closed',()=>{

@@ -4,7 +4,7 @@ An interactive portfolio and an optional Three.js space explorer. Start with **V
 
 ## Browse the portfolio
 
-The homepage loads during a four-second approach to Jupiter. It opens automatically within ten seconds, including when a download stalls. Direct project, section and Orbit links, history returns, reduced motion, forced colors and data saving bypass the loading screen.
+A silver pocket watch winds up for 2.8 seconds, then keeps ticking until the homepage is ready. It opens automatically within ten seconds, including when a download stalls. Direct project, section and Orbit links, history returns, reduced motion, forced colors and data saving bypass the loading screen.
 
 Scroll to unwind the planet’s rings. The threads carry through Work and gather into a blue butterfly. Drag across the wings to turn them. Below About, the same points form a bud that opens over Contact. Scrolling up runs the sequence in reverse. Press and hold open sky to draw the small butterfly toward you. Reduced motion and data saving start on stills.
 
