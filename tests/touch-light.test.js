@@ -401,3 +401,56 @@ test('The contact tip follows every move without reading or uploading pixels',t=
   assert.equal(ui.pending(),0)
   assert.ok(ui.canvases.every(c=>c.hidden))
 })
+
+test('A pan fills silent touch frames from native scroll, then stops at lift',t=>{
+  const ui=setup(t)
+  ui.send('pointerdown',{clientX:124,clientY:570})
+  ui.send('pointermove',{clientX:125,clientY:551})
+  ui.send('pointercancel',{clientX:0,clientY:0})
+  ui.tick(20)
+  for(const y of [30,63,80,73]){
+    ui.window.scrollY=y
+    ui.send('scroll')
+    ui.tick(36+ui.stats.tips.length*16)
+    assert.deepEqual(ui.stats.tips.at(-1),[125,551-y])
+  }
+  ui.send('touchend',{changedTouches:[{clientX:126,clientY:472}]})
+  ui.window.scrollY+=60
+  ui.send('scroll')
+  ui.tick(145)
+  assert.deepEqual(ui.stats.tips.at(-1),[126,472])
+  ui.tick(780)
+  assert.equal(ui.pending(),0)
+})
+
+test('Touch positions win over scroll in either order with no double travel',t=>{
+  const ui=setup(t)
+  ui.send('pointerdown',{clientX:200,clientY:590})
+  ui.send('pointercancel')
+  const move=y=>ui.send('touchmove',{touches:[{clientX:205,clientY:y}]})
+  const pan=y=>{ui.window.scrollY=y;ui.send('scroll')}
+  move(566);pan(24);ui.tick(33)
+  pan(53);move(537);ui.tick(50)
+  pan(75);pan(88);ui.tick(66)
+  move(495);ui.tick(83)
+  assert.deepEqual(ui.stats.tips,[[205,566],[205,537],[205,502],[205,495]])
+  assert.ok(ui.canvases[0].width*ui.canvases[0].height<=390*844)
+})
+
+test('A second stroke can start while browser momentum suppresses pointer events',t=>{
+  const ui=setup(t)
+  ui.send('touchstart',{touches:[{clientX:230,clientY:430}]})
+  ui.window.scrollY=30
+  ui.send('scroll');ui.tick(17)
+  assert.deepEqual(ui.stats.tips,[[230,400]])
+  ui.send('touchend')
+  ui.window.scrollY=60
+  ui.send('scroll');ui.tick(33)
+  assert.deepEqual(ui.stats.tips.at(-1),[230,400])
+  ui.send('touchstart',{touches:[{clientX:111,clientY:610}]})
+  ui.send('touchmove',{touches:[{clientX:116,clientY:553}]})
+  ui.tick(50)
+  assert.deepEqual(ui.stats.tips.slice(-2),[[116,553],[230,400]])
+  ui.send('touchcancel')
+  assert.equal(ui.pending(),0)
+})

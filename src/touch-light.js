@@ -46,7 +46,18 @@ export function installTouch(){
   function draw(now){
     frame=0
     if(disabled()||!host.isConnected||host.open===false||!w||!h){clear();return}
-    const density=Math.min(window.devicePixelRatio||1,w<=1024?1.25:1.5,Math.sqrt(600000/(w*h)))
+    // Android can keep scrolling while touchmove is silent, then deliver
+    // one large batch. Use only the unmatched document travel while held.
+    // A real sample in the same frame always wins, whichever arrived first.
+    if(active?.pan){
+      if(!active.fresh&&active.travel){
+        const {x,y}=active.last
+        trace(x,Math.max(0,Math.min(h,y-active.travel)),performance.now())
+      }
+      active.travel=0
+      active.fresh=false
+    }
+    const density=Math.min(window.devicePixelRatio||1,w<=1024?1:1.5,Math.sqrt(600000/(w*h)))
     const width=Math.floor(w*density),height=Math.floor(h*density)
     // Browser chrome changes the viewport repeatedly during a mobile pan.
     // Scale the existing buffer through small changes instead of clearing
@@ -78,9 +89,12 @@ export function installTouch(){
   }
   function scroll(e){
     if(e.target!==document||disabled())return
-    const now=performance.now(),delta=window.scrollY-top
-    top=window.scrollY
-    if(!delta||host!==document.body||!armedUntil||now>armedUntil)return
+    const now=performance.now(),y=window.scrollY,delta=y-top
+    top=y
+    if(!delta||host!==document.body)return
+    if(active?.pan&&Math.abs(delta)<h*.8){
+      active.travel+=delta
+    }else if(!armedUntil||now>armedUntil)return
     const dt=lastScroll?Math.max(8,Math.min(64,now-lastScroll)):16
     const next=Math.max(-2.8,Math.min(2.8,delta/dt))
     speed=now-lastScroll>100||next*speed<=0?next:.46*speed+.54*next
@@ -102,13 +116,18 @@ export function installTouch(){
     const parent=target.closest('dialog[open]')||document.body
     if(host!==parent){clear();host=parent}
     top=window.scrollY
-    active={id:e.pointerId,touch:point!==e||e.pointerType==='touch',
+    active={id:e.pointerId,touch:point!==e||e.pointerType==='touch',pan:point!==e,travel:0,fresh:false,
       path:[],colors:palette(target),
       last:{x:point.clientX,y:point.clientY,at:performance.now(),distance:0}}
   }
   function follow(point){
     if(!active||disabled()){clear();return}
-    const x=point.clientX,y=point.clientY,now=performance.now()
+    active.fresh=true
+    active.travel=0
+    if(!trace(point.clientX,point.clientY,performance.now()))return
+    wake()
+  }
+  function trace(x,y,now){
     const {last,path}=active
     const next=extend(path,last,x,y,now)
     if(next===last)return
@@ -119,12 +138,16 @@ export function installTouch(){
       strokes.push(active)
     }
     if(active.touch&&host===document.body)armedUntil=now+420
-    wake()
+    return true
   }
   function release(e){
     if(!active||active.id!==e.pointerId)return
     // Native panning cancels the pointer stream but continues sending touches.
-    if(e.type==='pointercancel'&&active.touch)return
+    if(e.type==='pointercancel'&&active.touch){
+      active.pan=true
+      active.fresh=false
+      return
+    }
     if(e.type==='pointerup')follow(e)
     active=null
   }
@@ -133,7 +156,7 @@ export function installTouch(){
   // delivers another pointerdown. Start from the real touch in that case.
   window.addEventListener('touchstart',e=>{
     if(e.touches.length!==1){clear();return}
-    if(!active?.touch)press(e,e.touches[0])
+    if(!active?.touch||active.pan)press(e,e.touches[0])
   },passive)
   window.addEventListener('wheel',e=>{
     if(e.ctrlKey||disabled()||!e.target.closest||e.target.closest(ignore+',.scene,dialog[open]')){
