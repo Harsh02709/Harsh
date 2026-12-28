@@ -1,38 +1,54 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {introduction,installTouch,waveAt} from '../src/touch-light.js'
-import {orbit,palette,trail} from '../src/orbital-light.js'
+import {tapCycle,installTouch,wavesAt} from '../src/touch-light.js'
+import {orbit,palette,trail,waterAt} from '../src/orbital-light.js'
 
-test('The first real gesture starts a seven-second fade, even if the page sat idle',()=>{
-  const power=introduction()
-  assert.equal(power(81000),1)
-  assert.equal(power(84500),.5)
-  assert.equal(power(88000),0)
-  assert.equal(power(98000,true),0)
+test('Five taps ease to a visible floor, five recover, and every cycle repeats',()=>{
+  const cycle=tapCycle()
+  const taps=Array.from({length:30},()=>{
+    const power=cycle.next()
+    assert.equal(cycle.next(),power)
+    cycle.complete()
+    assert.equal(cycle.current(),power)
+    return power
+  })
+  assert.equal(taps[0],1)
+  for(let i=1;i<5;i++)assert.ok(taps[i]<taps[i-1])
+  assert.equal(taps[4],.62)
+  for(let i=5;i<10;i++)assert.ok(taps[i]>taps[i-1])
+  assert.equal(taps[9],1)
+  assert.deepEqual(taps.slice(0,20),taps.slice(10))
 })
 
-test('Six separate presses quiet the effects across visits to pieces, refresh replays them',()=>{
+test('A project remembers its tap phase with storage and still cycles without it',()=>{
   let data
   const storage={getItem:()=>data,setItem:(_,v)=>data=v,removeItem:()=>{data=null}}
-  let power=introduction(storage)
-  let last=2
-  for(let i=0;i<6;i++){
-    if(i===3)power=introduction(storage)
-    const value=power(50*i,true)
-    assert.ok(value<last)
-    if(!i)assert.equal(value,1)
-    last=value
-  }
-  assert.equal(last,0)
-  assert.equal(introduction(storage)(400),0)
-  assert.equal(introduction(storage,true)(400,true),1)
+  const cycle=tapCycle(storage)
+  for(let i=0;i<5;i++)cycle.complete()
+  assert.equal(tapCycle(storage).current(),.62)
+  assert.equal(tapCycle(storage,true).next(),1)
   const denied=()=>{throw new Error('Storage disabled')}
-  assert.equal(introduction({getItem:denied,setItem:denied})(0,true),1)
+  const local=tapCycle({getItem:denied,setItem:denied})
+  local.complete()
+  assert.ok(local.next()<1)
+})
+
+test('A ripple spreads, loses energy and outlasts the orbit. Controls get a shorter ripple',()=>{
+  const hit={at:10,strength:1}
+  const phases=[100,350,700,1200,1450].map(t=>waterAt(hit,t))
+  for(let i=1;i<phases.length;i++){
+    assert.ok(phases[i].radius>phases[i-1].radius)
+    assert.ok(phases[i].amplitude<phases[i-1].amplitude)
+  }
+  assert.ok(waterAt({...hit,compact:true},350).radius<phases[1].radius)
+  assert.equal(waterAt({...hit,compact:true},1100),undefined)
+  assert.equal(waterAt(hit,1470),undefined)
 })
 
 function scene(){
   const stats={strokes:0,points:0}
   const ctx=new Proxy({
+    createLinearGradient(){return {addColorStop(){}}},
     createRadialGradient(){return {addColorStop(){}}},
     stroke(){stats.strokes++},
     fillRect(...v){assert.ok(v.every(Number.isFinite));stats.points++}
@@ -49,11 +65,12 @@ test('Near dust, the swipe and project palettes work without WebGL and decay to 
   const {stats,ctx}=scene()
   const hit={at:0,x:155,y:205,strength:1,colors}
   assert.equal(orbit(ctx,hit,150),true)
-  assert.ok(stats.points>=500)
-  assert.equal(orbit(ctx,hit,1100),false)
+  assert.ok(stats.points>=300)
+  assert.equal(orbit(ctx,hit,1100),true)
+  assert.equal(orbit(ctx,hit,1500),false)
   stats.points=0
-  orbit(ctx,{...hit,strength:0},150)
-  assert.ok(stats.points>0&&stats.points<60)
+  orbit(ctx,{...hit,strength:.62},150)
+  assert.ok(stats.points>200&&stats.points<300)
   const path=[{x:5,y:90,at:0,distance:0},{x:27,y:10,at:45,distance:83}]
   const before=stats.strokes
   trail(ctx,path,69,1,colors)
@@ -105,7 +122,7 @@ test('Touch follows native pan after pointercancel, caps memory and idles when f
   const ui=setup(t)
   assert.equal(ui.count(),0)
   ui.send('pointerdown')
-  assert.deepEqual(waveAt(10,390,844),[.25,.75,0,1])
+  assert.deepEqual([...wavesAt(10,390,844).slice(0,4)],[.25,.75,Math.fround(3/844),1])
   ui.tick(33)
   assert.ok(ui.canvas.width*ui.canvas.height<=1250000)
   assert.equal(ui.canvas.hidden,false)
@@ -120,7 +137,7 @@ test('Touch follows native pan after pointercancel, caps memory and idles when f
   for(let i=80;i<1600;i+=32)ui.tick(i)
   assert.equal(ui.canvas.hidden,true)
   assert.equal(ui.pending(),0)
-  assert.equal(waveAt(1600,390,844),undefined)
+  assert.equal(wavesAt(1600,390,844),undefined)
   ui.send('wheel')
   ui.window.scrollY=30
   ui.send('scroll')
@@ -160,4 +177,56 @@ test('An unavailable drawing context leaves native input intact',t=>{
   assert.equal(ui.count(),1)
   assert.equal(ui.pending(),0)
   assert.equal(ui.canvas.parentNode,undefined)
+})
+
+test('Rapid taps cross in the shader with at most three active fronts',t=>{
+  const ui=setup(t)
+  for(let i=0;i<4;i++){
+    ui.tick(50+i*60)
+    ui.send('pointerdown',{clientX:40+i*20})
+    ui.send('pointerup',{clientX:40+i*20})
+  }
+  const fronts=wavesAt(290,390,844)
+  assert.equal(fronts.length,12)
+  assert.equal(fronts[0],Math.fround(60/390))
+  assert.ok(fronts[2]>fronts[6]&&fronts[6]>fronts[10])
+  assert.ok(fronts[3]>0&&fronts[7]>0&&fronts[11]>0)
+  ui.tick(1600)
+  const remaining=wavesAt(1600,390,844)
+  assert.equal(remaining[0],Math.fround(80/390))
+  assert.ok(remaining.subarray(8).every(x=>x===0))
+  ui.tick(1800)
+  assert.equal(wavesAt(1800,390,844),undefined)
+  assert.equal(ui.pending(),0)
+})
+
+test('Waiting, a drag, a native pan and wheel scroll leave the next tap intact',t=>{
+  const ui=setup(t)
+  ui.send('pointerdown')
+  ui.send('pointermove',{clientX:155})
+  ui.send('pointerup')
+  ui.send('pointerdown')
+  ui.send('pointercancel')
+  ui.send('touchend')
+  ui.send('wheel')
+  ui.window.scrollY=50
+  ui.send('scroll')
+  ui.tick(81000)
+  ui.send('pointerdown')
+  assert.equal(wavesAt(81000,390,844)[3],1)
+  ui.send('pointerup')
+  ui.tick(181000)
+  ui.send('pointerdown')
+  assert.ok(wavesAt(181000,390,844)[3]>.9&&wavesAt(181000,390,844)[3]<1)
+})
+
+test('Buttons have a compact response without launching a wave behind the text',t=>{
+  const ui=setup(t)
+  ui.send('pointerdown',{},'button')
+  ui.send('pointerup',{},'button')
+  ui.tick(110)
+  assert.ok(ui.stats.points>0)
+  assert.equal(wavesAt(110,390,844),undefined)
+  ui.tick(1000)
+  assert.equal(ui.pending(),0)
 })

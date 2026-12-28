@@ -1,38 +1,50 @@
-import {orbit,palette,slipstream,trail} from './orbital-light.js'
+import {orbit,palette,slipstream,trail,waterAt} from './orbital-light.js'
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n))
-const key='orbit.first-gestures'
+const key='orbit.tap-phase'
 
-// Start on the first gesture. Keep a visit quiet across internal navigation,
-// but let a deliberate refresh replay the opening. Storage is optional.
-export function introduction(storage,replay=false){
-  let start,count=0
+// Preview the next beat on contact, commit on release. Scrolling, idle
+// time and cancelled touches never advance the ten-tap cycle.
+export function tapCycle(storage,replay=false){
+  let count=0
   try{
     if(replay)storage?.removeItem(key)
-    const saved=JSON.parse(storage?.getItem(key)??'null')
-    if(Number.isFinite(saved?.start)&&Number.isInteger(saved.count)){
-      start=saved.start
-      count=clamp(saved.count,0,6)
-    }
+    const saved=Number(storage?.getItem(key))
+    if(Number.isInteger(saved)&&saved>=0&&saved<10)count=saved
   }catch{}
-  return (now,press=false)=>{
-    if(start===undefined||press&&count<6){
-      start??=now
-      if(press)count++
-      try{storage?.setItem(key,JSON.stringify({start,count}))}catch{}
+  function strength(tap){
+    const t=tap<=5?(tap-1)/4:(10-tap)/5
+    return 1-.38*t*t*(3-2*t)
+  }
+  return {
+    next:()=>strength(count+1),
+    current:()=>strength(count||10),
+    complete(){
+      count=(count+1)%10
+      try{storage?.setItem(key,String(count))}catch{}
     }
-    const t=clamp(Math.max((now-start)/7000,(count-1)/5),0,1)
-    return 1-t*t*(3-2*t)
   }
 }
 
 const ignore='.signet,.logo,.stick,.boost,.engine-panel,.plate canvas,input,textarea,select,[contenteditable],[inert],:disabled'
 const action='button,a,summary,[role="button"]'
-const duration=1120
-let wave
-export function waveAt(now,w,h){
-  if(!wave||now-wave.at>=duration)return
-  return [wave.x/w,1-wave.y/h,Math.max(0,now-wave.at)/duration,wave.strength]
+// Share up to three ripples with the two sky passes. Positions are UVs,
+// radii are in viewport heights. The same timing drives the canvas fallback.
+const hits=[]
+const contacts=new Float32Array(3*4)
+export function wavesAt(now,w,h){
+  if(!hits.length)return
+  let n=0
+  for(const hit of hits){
+    if(!hit.sky)continue
+    const pulse=waterAt(hit,now)
+    if(!pulse)continue
+    contacts[n++]=hit.x/w
+    contacts[n++]=1-hit.y/h
+    contacts[n++]=pulse.radius/h
+    contacts[n++]=pulse.amplitude
+  }
+  if(n)return contacts.fill(0,n)
 }
 
 export function installTouch(){
@@ -42,10 +54,9 @@ export function installTouch(){
   const disabled=()=>document.hidden||motion.matches||contrast.matches||connection?.saveData
   let storage
   try{storage=window.sessionStorage}catch{}
-  const intensity=introduction(storage,performance.getEntriesByType?.('navigation')[0]?.type==='reload')
-  const strengthAt=(now,press)=>intensity(performance.timeOrigin+now,press)
+  const cycle=tapCycle(storage,performance.getEntriesByType?.('navigation')[0]?.type==='reload')
   const passive={passive:true,capture:true}
-  const hits=[],path=[]
+  const path=[]
   const tops=new WeakMap()
   let layer,ctx,active,frame=0,previous=0,shift=0,velocity=0,lastScroll=0,colors
   let armedUntil=0,host,failed=false
@@ -54,7 +65,7 @@ export function installTouch(){
     cancelAnimationFrame(frame)
     frame=previous=velocity=armedUntil=lastScroll=0
     path.length=hits.length=0
-    wave=active=null
+    active=null
     if(layer)layer.hidden=true
   }
   function arm(target,now){
@@ -94,7 +105,7 @@ export function installTouch(){
     }
     ctx.setTransform(width/w,0,0,height/h,0,0)
     ctx.clearRect(0,0,w,h)
-    const power=strengthAt(now)
+    const power=cycle.current()
     const dt=previous?Math.min(64,now-previous):0
     previous=now
     velocity*=Math.exp(-dt/124)
@@ -129,23 +140,33 @@ export function installTouch(){
     }
     const now=performance.now()
     arm(target,now)
-    const strength=strengthAt(now,true)
+    const strength=cycle.next()
     const control=target.closest(action)
-    const hit={x:e.clientX,y:e.clientY,at:now,strength:control?strength*.65:strength,colors}
+    const hit={x:e.clientX,y:e.clientY,at:now,strength,colors,compact:!!control,
+      sky:!control&&!target.closest('.piece,.shell')}
     // Leave the heading, HUD and artwork readable during consecutive taps.
     if(hits.length>=3)hits.shift()
     hits.push(hit)
-    wave=strength&&!control&&!target.closest('.piece,.shell')?hit:null
-    active={id:e.pointerId,touch:e.pointerType==='touch'}
+    active={id:e.pointerId,touch:e.pointerType==='touch',hit,tap:true}
     path.length=0
     track(e,now)
     wake()
   }
+  function follow(point){
+    const {x,y}=active.hit
+    if(Math.hypot(point.clientX-x,point.clientY-y)>10)active.tap=false
+    track(point,performance.now())
+  }
   function release(e){
-    if(active?.id!==e.pointerId)return
-    // The browser cancels pointer events once it takes over native panning.
-    // Touch events remain passive and supply the finger's actual path.
-    if(e.type==='pointercancel'&&active?.touch)return
+    if(!active||active.id!==e.pointerId)return
+    // Pointer cancellation hands panning to the browser. Continue following
+    // its passive touch samples without committing a tap.
+    if(e.type==='pointercancel'){
+      active.tap=false
+      if(active.touch)return
+    }else if(active.tap&&Math.hypot(e.clientX-active.hit.x,e.clientY-active.hit.y)<=10){
+      cycle.complete()
+    }
     active=null
   }
   function scroll(e){
@@ -155,6 +176,7 @@ export function installTouch(){
     tops.set(target,top)
     const now=performance.now()
     if(!Number.isFinite(delta)||!delta||disabled()||now>armedUntil||!host)return
+    if(active)active.tap=false
     lastScroll=lastScroll||now-16
     const speed=clamp(delta/clamp(now-lastScroll,8,40),-2.8,2.8)
     velocity=velocity*.46+speed*.54
@@ -165,16 +187,15 @@ export function installTouch(){
   }
   window.addEventListener('pointerdown',press,passive)
   window.addEventListener('pointermove',e=>{
-    if(active&&active.id===e.pointerId)track(e,performance.now())
+    if(active&&active.id===e.pointerId)follow(e)
   },passive)
   window.addEventListener('pointerup',release,passive)
   window.addEventListener('pointercancel',release,passive)
   window.addEventListener('touchmove',e=>{
     if(e.touches.length!==1){clear();return}
     if(active?.touch){
-      const now=performance.now()
-      armedUntil=now+1300
-      track(e.touches[0],now)
+      armedUntil=performance.now()+1300
+      follow(e.touches[0])
     }
   },passive)
   for(const name of ['touchend','touchcancel']){
