@@ -14,6 +14,7 @@ const common=`#version 300 es
 precision highp float;
 uniform vec2 viewport;
 uniform vec4 orbit;
+uniform vec4 contact;
 uniform vec3 lens;
 uniform float time,clock,shell,end;
 uniform vec3 flower;
@@ -32,6 +33,16 @@ const vec3 coral=vec3(1.,.24,.127);
 const vec3 honey=vec3(1.,.711,.345);
 vec2 centre(vec3 body){
   return vec2((body.x-.5)*viewport.x/viewport.y,.5-body.y);
+}
+// A pulse in viewport-height units, shared by the dust and its shadow.
+// The leading edge lifts the threads. The trough draws them back together.
+vec2 swellAt(vec2 p,out float crest){
+  vec2 delta=p-(contact.xy-.5)*vec2(viewport.x/viewport.y,1.);
+  float t=contact.z;
+  float r=length(delta);
+  float phase=(r-.022-.41*t*(1.46-.46*t))/(.016+.025*t);
+  crest=contact.w*sq(1.-t)*exp(-sq(phase)*.62);
+  return (delta-.14*vec2(delta.y,-delta.x))/max(.014,r)*(.016*crest*phase);
 }
 `
 export const vertex=`#version 300 es
@@ -100,6 +111,8 @@ vec3 umbra(vec3 sky,vec2 p){
 void main(){
   vec2 uv=gl_FragCoord.xy/viewport;
   vec2 xy=(uv-.5)*vec2(viewport.x/viewport.y,1.);
+  float echo=0.;
+  if(contact.w>0.)xy-=swellAt(xy,echo);
   vec2 field=turn(-.12*orbit.x-.063*time)*(xy+.04*orbit.xy);
   vec3 col=space(field*(1.-.26*orbit.w));
   float halo=exp(-length(field*vec2(1.5,2.31))*3.1);
@@ -114,6 +127,7 @@ void main(){
     col+=(vec3(.316,.033,.058)*exp(-hot*2.)+vec3(.53,.141,.044)*exp(-hot*6.))*end;
     col+=vec3(.23,.06,.127)*end*exp(-abs(q.y+.08)*16.-abs(q.x)*1.81);
   }
+  col+=mix(jade,honey,end)*echo*.057;
   col*=1.-.52*dot(uv-.5,uv-.5);
   col+=.009*(hash(gl_FragCoord.xy)-.5);
   outColor=vec4(col,1.);
@@ -362,6 +376,12 @@ void main(){
     value=mix(value,grain*.97,grow);
   }
   float factor=clamp(min(viewport.x,viewport.y)/550.,.53,1.85);
+  if(contact.w>0.){
+    float echo;
+    vec2 lift=swellAt(xy,echo);
+    xy+=lift*(.62+.93*f);
+    value*=1.+echo*1.88;
+  }
   tint=value*pulse*factor;
   gl_Position=vec4(2.*xy/vec2(width,1.),0.,1.);
   gl_PointSize=clamp((1.29+pow(d,12.)*2.3+1.32*pow(h,18.))*sqrt(min(viewport.x,viewport.y)/472.),1.32,7.);

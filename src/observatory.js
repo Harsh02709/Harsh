@@ -38,8 +38,11 @@ export async function observatory(canvas,gl){
     const loc=name=>gl.getUniformLocation(program,name)
     const orbit=loc('orbit'),lens=loc('lens'),time=loc('time'),viewport=loc('viewport')
     const clock=loc('clock'),shell=loc('shell'),end=loc('end'),flower=loc('flower')
-    return view=>{
+    const contact=loc('contact')
+    return (view,wave)=>{
       gl.useProgram(program)
+      if(wave)gl.uniform4fv(contact,wave)
+      else gl.uniform4f(contact,0,0,0,0)
       gl.uniform4fv(orbit,view.orbit)
       gl.uniform3fv(lens,view.lens)
       gl.uniform1f(time,view.time)
@@ -76,7 +79,7 @@ export async function observatory(canvas,gl){
   }catch(error){dispose();throw error}
 
   let last=0,quality=soft?.7:1
-  function draw(time,width,height,x,y,now,moving,clock){
+  function draw(time,width,height,x,y,now,moving,clock,wave){
     const view=viewAt(time,width/height,x,y,clock)
     if(moving&&last&&now-last<140)quality=adapt(now-last)
     last=moving?now:0
@@ -86,9 +89,9 @@ export async function observatory(canvas,gl){
       canvas.width=w;canvas.height=h
       gl.viewport(0,0,w,h)
     }
-    trace(view)
+    trace(view,wave)
     gl.drawArrays(gl.TRIANGLES,0,3)
-    particles(view)
+    particles(view,wave)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE,gl.ONE)
     gl.drawArrays(gl.POINTS,0,soft?56000:96000)

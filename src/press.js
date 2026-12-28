@@ -28,7 +28,7 @@ function release(id,cancel=false){
 
 function press(e,id){
   const node=e.target.closest?.('button:enabled,a[href],summary,[role="button"]')
-  if(!node?.animate||reduced.matches||node.closest('[inert],[aria-disabled="true"]'))return
+  if(!node?.animate||reduced.matches||node.closest('.signet,.logo,[inert],[aria-disabled="true"]'))return
   release(id,true)
   running.get(node)?.cancel()
   const box=node.getBoundingClientRect()

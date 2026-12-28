@@ -31,6 +31,7 @@ export function displayPiece(root,piece){
     return `<a href="${workURL(item.id)}"><small>${label}</small><span>${item.title}</span></a>`
   }
   root.className='piece'
+  root.dataset.work=piece.id
   root.innerHTML=`
     <header><a class="signet" href="./#start" aria-label="Harsh Khatri home"><img src="./signet.svg" width="56" height="49" alt=""></a>
     <a class="all-work" href="./#work">All work</a></header>

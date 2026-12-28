@@ -1,6 +1,7 @@
 import {inkFrame} from './iris.js'
 import {butterfly} from './guide.js'
 import {sectionTime,stops} from './orbit-shot.js'
+import {waveAt} from './touch-light.js'
 
 const clamp=x=>Math.max(0,Math.min(1,x))
 const ease=x=>clamp(x)**2*(3-2*clamp(x))
@@ -77,7 +78,7 @@ export function journey(root){
     if(scene){
       try{
         sceneTime+=Math.min(.15,Math.max(0,now-lastRender)/1000)
-        pose=scene.draw(at,width,height,x,y,now,moving,sceneTime)
+        pose=scene.draw(at,width,height,x,y,now,moving,sceneTime,waveAt(now,width,height))
         root.classList.toggle('unfolded',pose.orbit[3]>=.74)
         root.classList.add('live')
       }catch{fallback()}
@@ -123,7 +124,7 @@ export function journey(root){
         settled=!moving
         dirty=false
       }
-    }else if(scene&&now-lastRender>=(scene.soft?133:(time<.2||time>9.94?49:31))){
+    }else if(scene&&now-lastRender>=(waveAt(now,width,height)?(scene.soft?48:15):scene.soft?133:(time<.2||time>9.94?49:31))){
       // The outer sculptures breathe at a lower cadence while idle.
       // A scroll or pointer gesture immediately returns to frame updates.
       camera(time,now,false)
