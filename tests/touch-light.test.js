@@ -330,3 +330,20 @@ test('Batched pointer samples preserve curves without a second tip',t=>{
   assert.deepEqual(ui.stats.tips,[[210,128]])
   assert.ok(ui.stats.segments.some(([,end])=>end[1]>196))
 })
+
+test('Collapsing a mobile toolbar keeps the overlay buffer, rotating resizes it',t=>{
+  const ui=setup(t)
+  ui.send('pointerdown')
+  ui.send('pointermove',{clientY:156})
+  ui.tick(30)
+  const canvas=ui.canvases[0]
+  const height=canvas.height
+  ui.window.innerHeight+=47
+  ui.tick(50)
+  assert.equal(canvas.height,height)
+  ui.window.innerHeight=390
+  ui.window.innerWidth=844
+  ui.tick(70)
+  assert.ok(canvas.width>canvas.height)
+  assert.ok(canvas.width*canvas.height<=850000)
+})

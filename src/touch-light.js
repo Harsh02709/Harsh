@@ -42,11 +42,14 @@ export function installTouch(){
     if(disabled()||!host.isConnected||host.open===false||!w||!h){clear();return}
     const density=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(850000/(w*h)))
     const width=Math.floor(w*density),height=Math.floor(h*density)
-    if(layer.width!==width||layer.height!==height){
+    // Browser chrome changes the viewport repeatedly during a mobile pan.
+    // Scale the existing buffer through small changes instead of clearing
+    // and reallocating it on every step of the toolbar animation.
+    if(Math.abs(layer.width-width)>width*.08||Math.abs(layer.height-height)>height*.08||!layer.width||!layer.height){
       layer.width=width
       layer.height=height
     }
-    ctx.setTransform(width/w,0,0,height/h,0,0)
+    ctx.setTransform(layer.width/w,0,0,layer.height/h,0,0)
     ctx.clearRect(0,0,w,h)
     const velocity=speed*Math.exp(-Math.max(0,now-lastScroll)/124)
     const scrolling=Math.abs(velocity)>.018

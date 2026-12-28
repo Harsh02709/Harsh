@@ -78,7 +78,9 @@ export async function observatory(canvas,gl){
   let last=0,quality=soft?.7:1
   function draw(time,width,height,x,y,now,moving,clock){
     const view=viewAt(time,width/height,x,y,clock)
-    if(moving&&last&&now-last<140)quality=adapt(now-last)
+    // Let the governor see repeated stalls during a swipe. The old 140 ms
+    // cutoff hid every frame that could trigger its emergency downscale.
+    if(moving&&last)quality=adapt(now-last)
     last=moving?now:0
     const dpr=Math.min(devicePixelRatio,2,Math.sqrt(maxPixels/(width*height)))*(moving?quality:1)
     const w=Math.round(width*dpr),h=Math.round(height*dpr)

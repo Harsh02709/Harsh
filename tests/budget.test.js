@@ -29,3 +29,26 @@ test('Blender distance model retains expressive rig, cloth, colours and a bounde
   for(const n of ['Mouth','BrowL','BrowR'])assert.equal(scene.getObjectByName(n).morphTargetDictionary.Wistful,0)
   for(const n of ['Head','EyeL','EyeR','Coat','BootL','BootR','ArmL','ArmR','KneeL','KneeR','ElbowL','ElbowR','Ribbon','Lining'])assert.ok(scene.getObjectByName(n),n)
 })
+
+test('A slow phone swipe reduces the sky buffer after repeated stalls and restores it at rest',async t=>{
+  const {observatory}=await import('../src/observatory.js')
+  for(const [key,value] of Object.entries({Image:class{async decode(){}},devicePixelRatio:2})){
+    const old=Object.getOwnPropertyDescriptor(globalThis,key)
+    Object.defineProperty(globalThis,key,{value,configurable:true})
+    t.after(()=>{if(old)Object.defineProperty(globalThis,key,old);else delete globalThis[key]})
+  }
+  const gl=new Proxy({NO_ERROR:0,getError:()=>0,getProgramParameter:()=>true,
+    getExtension:()=>null,isContextLost:()=>false},{get:(obj,key)=>obj[key]??(()=>{})})
+  const canvas={}
+  const sky=await observatory(canvas,gl)
+  const frame=(now,moving=true)=>sky.draw(2,390,844,0,0,now,moving,now/1000)
+  frame(20)
+  const full=canvas.width
+  frame(205)
+  assert.equal(canvas.width,full)
+  frame(410)
+  assert.ok(canvas.width<full)
+  frame(445,false)
+  assert.equal(canvas.width,full)
+  sky.dispose()
+})
