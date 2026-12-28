@@ -209,7 +209,10 @@ test('One canvas and one frame callback serve an entire stroke across Contact',t
   assert.equal(ui.count(),1)
   assert.equal(ui.canvases[0].parentNode,ui.document.body)
   assert.equal(ui.pending(),1)
-  assert.deepEqual(ui.stats.tips,[[97.5,147],[97.5,45]])
+  assert.deepEqual(ui.stats.tips[0],[97.5,147])
+  assert.ok(ui.stats.tips[1][1]<147&&ui.stats.tips[1][1]>45)
+  ui.tick(100)
+  assert.deepEqual(ui.stats.tips.at(-1),[97.5,45])
   ui.tick(620)
   assert.equal(ui.pending(),0)
   assert.ok(ui.canvases[0].hidden)
@@ -258,13 +261,57 @@ test('A delayed Android pan stays connected through cancellation, a frame stall 
   ui.tick(190)
   ui.send('touchmove',{touches:[{clientX:314,clientY:395}]})
   ui.tick(205)
-  assert.deepEqual(ui.stats.tips.at(-1),[314,395])
+  assert.ok(ui.stats.tips.at(-1)[1]<558&&ui.stats.tips.at(-1)[1]>395)
   ui.send('touchend',{changedTouches:[{clientX:315,clientY:343}]})
   ui.tick(222)
+  ui.tick(239)
+  ui.tick(256)
   assert.deepEqual(ui.stats.tips.at(-1),[315,343])
+  ui.stats.tips.slice(1).forEach(([,y],i)=>{
+    const step=ui.stats.tips[i][1]-y
+    assert.ok(step>=0&&step<85)
+  })
   assert.ok(ui.stats.curves.every(([[x,y],[u,v]])=>Math.hypot(u-x,v-y)<20))
   ui.tick(720)
   assert.equal(ui.pending(),0)
+})
+
+test('A late turn traverses the recorded bend, including when released before the next paint',t=>{
+  const ui=setup(t)
+  const at=(clientX,clientY)=>({clientX,clientY})
+  ui.send('touchstart',{touches:[at(320,420)]})
+  ui.send('touchmove',{touches:[at(320,460)]})
+  ui.tick(26)
+  ui.tick(90)
+  ui.send('touchmove',{touches:[at(320,530)]})
+  ui.send('touchmove',{touches:[at(210,530)]})
+  ui.send('touchend',{changedTouches:[at(210,530)]})
+  for(const time of [106,122,138])ui.tick(time)
+  const [a,b,c]=ui.stats.tips.slice(-3)
+  assert.ok(a[0]>315&&a[1]>500)
+  assert.ok(b[0]<300&&b[0]>230&&b[1]>=530)
+  assert.deepEqual(c,[210,530])
+  ui.tick(650)
+  assert.equal(ui.pending(),0)
+})
+
+test('A delayed sideways correction starts at the visible scroll tip and catches up at 120 Hz',t=>{
+  const ui=setup(t)
+  ui.send('touchstart',{touches:[{clientX:287,clientY:490}]})
+  ui.window.scrollY=58
+  ui.send('scroll')
+  ui.tick(20)
+  ui.tick(84)
+  ui.send('touchmove',{touches:[{clientX:167,clientY:430}]})
+  for(let time=92;time<=132;time+=8)ui.tick(time)
+  const tips=ui.stats.tips.slice(-7)
+  assert.deepEqual(tips[0],[287,432])
+  for(let i=1;i<tips.length;i++){
+    const dx=tips[i-1][0]-tips[i][0]
+    assert.ok(dx>=0&&dx<35)
+    assert.ok(Math.abs(tips[i][1]-430)<12)
+  }
+  assert.deepEqual(tips.at(-1),[167,430])
 })
 
 test('A second touch during momentum works without pointerdown and leaves separate tails',t=>{

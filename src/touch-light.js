@@ -62,18 +62,8 @@ export function installTouch(){
     if(fast)paintEdges(ctx,w,h,distance,speed)
     let visible=fast
     if(gesture){
-      const {line,travel}=gesture
-      const p=line.knots,last=p.at(-1)
-      // During native panning some Android frames contain only a scroll.
-      // Extrapolate for display, never insert guessed corners into the path.
-      const estimate=!gesture.fresh&&Math.abs(travel)>=2
-      if(estimate){
-        const y=Math.max(0,Math.min(h,last.y-travel))
-        const d=Math.abs(y-last.y)
-        if(d>0)p.push({x:last.x,y,at:gesture.changed,s:last.s+d})
-      }
-      visible=paintRibbon(ctx,line,now)||visible
-      if(p.at(-1)!==last)p.pop()
+      followPan()
+      visible=paintRibbon(ctx,gesture.line,now)||visible
       gesture.fresh=false
     }
     for(let i=fading.length-1;i>=0;i--){
@@ -103,12 +93,18 @@ export function installTouch(){
     if(parent===document.body)armed=now+350
     schedule()
   }
+  // Consume each native delta once, only if no touch position arrived.
+  // Retain the displayed bend when the next real sample moves sideways.
+  function followPan(){
+    if(gesture.fresh||Math.abs(gesture.travel)<2)return
+    const {line,travel,changed}=gesture
+    gesture.travel=0
+    const last=line.knots.at(-1)
+    sample(line,last.x,Math.max(0,Math.min(h,last.y-travel)),changed)
+  }
   function end(point){
     if(point)input(point)
-    else if(gesture.travel){
-      const last=gesture.line.knots.at(-1)
-      sample(gesture.line,last.x,Math.max(0,Math.min(h,last.y-gesture.travel)),gesture.changed)
-    }
+    else followPan()
     if(gesture.line.knots.length>1){
       if(fading.length===2)fading.shift()
       fading.push(gesture.line)

@@ -21,7 +21,7 @@ export function journey(root,swiping){
   const connection=navigator.connection
   let paused=motion.matches||!!connection?.saveData
   let width,height,limit,offsets,centres,frame=0,previous=0,guideTime=0,guideFrame=0
-  let nextInk=0,coasting=false,inkTime=0,priorEntry,priorScroll,wingFrame=0
+  let nextInk=0,coasting=false,inkTime=0,priorEntry,priorScroll,wingFrame=0,yieldUntil=0
   let position=-1,time=0,tilt=0,aim=[0,0],x=0,y=0,touch
   let scene,pose,attempted=false,failed=false,dirty=true,sceneTime=0,lastRender=0,settled=false
 
@@ -134,7 +134,11 @@ export function journey(root,swiping){
     // Pace background frames through the easing tail. Never rescale on touch.
     coasting=busy||(coasting&&moving)
     let rendered=false
-    const interval=!scene?0:scene.soft?48:coasting?32:0
+    // A slow presentation during touch gets a short recovery window. Keep
+    // input at display cadence and avoid stacking both GL draws on one frame.
+    if(busy&&dt>.028)yieldUntil=now+240
+    const recovering=coasting&&now<yieldUntil
+    const interval=!scene?0:scene.soft||recovering?48:coasting?32:0
     const available=scene?.ready()!==false
     if(dirty||moving||!settled){
       compose(scroll,time)
@@ -154,7 +158,7 @@ export function journey(root,swiping){
     guideTime+=dt
     // Reuse the previous wing pose between 3D draws. Moving the butterfly
     // still follows the display clock, even when a sky frame is pending.
-    const wings=!coasting||available&&(!rendered||now-wingFrame>=96)&&now-wingFrame>=60
+    const wings=!coasting||available&&!rendered&&now-wingFrame>=(recovering?110:60)
     if(now-guideFrame>=(coasting?0:scene?.soft?48:30)||!guideFrame){
       guide.draw(guideTime,width,height,tilt,touch,pose,wings)
       guideFrame=now

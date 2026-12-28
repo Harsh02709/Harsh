@@ -27,6 +27,7 @@ export function sample(line,x,y,at){
   if(at-last.at>=duration){
     // Start again at the resting finger, without bringing back its old tail.
     p.length=0
+    line.cursor=null
     p.push({...last,at:at-16})
   }
   // Keep the latest tip exact, even during subpixel movement. Keep enough
@@ -39,6 +40,36 @@ export function sample(line,x,y,at){
   return true
 }
 
+// Android can deliver several turns together after a silent stretch. Reveal
+// that distance along the recorded curve, without cutting across the loop.
+// Ordinary samples stay direct. A burst has at most 48 ms of travel left.
+function playhead(line,now){
+  const end=line.knots.at(-1).s
+  const c=line.cursor
+  if(!c){
+    line.cursor={s:end,target:end,frame:now,changed:now,rate:0}
+    return end
+  }
+  const held=c.frame>c.changed
+  const dt=Math.min(20,Math.max(1,now-c.frame))
+  c.frame=now
+  if(c.target!==end){
+    const gap=now-c.changed
+    const distance=end-c.s
+    const burst=distance>96||distance>16&&(gap>=40||held&&gap>=24)
+    const span=burst?Math.min(48,Math.max(28,gap*.6,distance*.33)):0
+    // Don't build up a queue during a continuous high-speed flick.
+    const pace=c.s<c.target&&gap<32?(end-c.target)/dt:0
+    c.rate=span?Math.max(distance/span,pace):0
+    c.changed=now
+    c.target=end
+  }
+  c.s=c.rate?Math.min(end,c.s+c.rate*dt):end
+  // Discard anything outside the short visible history on very long flicks.
+  c.s=Math.max(c.s,end-reach,line.knots[0].s)
+  return c.s
+}
+
 // Cubic Hermite arcs with bisected tangents. Handles use the local chord,
 // so a long interval cannot throw a short turn off course. A reversal
 // naturally reduces the tangent to zero. All three colours share the fit.
@@ -47,12 +78,11 @@ const xs=new Float32Array(maxSteps),ys=new Float32Array(maxSteps)
 const waveX=new Float32Array(maxSteps),waveY=new Float32Array(maxSteps)
 const crossX=new Float32Array(maxSteps),crossY=new Float32Array(maxSteps)
 const opacity=new Float32Array(maxSteps),phase=new Float32Array(maxSteps)
-function fit(p,now){
-  const head=p.at(-1)
+function fit(p,now,tip){
   let n=0,ax=0,ay=0
   let first=1
-  while(first<p.length-1&&head.s-p[first].s>=reach)first++
-  for(let i=first;i<p.length;i++){
+  while(first<p.length-1&&tip-p[first].s>=reach)first++
+  for(let i=first;i<p.length&&p[i-1].s<tip;i++){
     const a=p[i-1],b=p[i],c=p[i+1]
     const d=b.s-a.s,dx=b.x-a.x,dy=b.y-a.y
     const u=dx/d,v=dy/d
@@ -66,15 +96,20 @@ function fit(p,now){
       bx*=gain;by*=gain
     }
     if(i===first){ax=u;ay=v}
+    // Shorten the handles on uneven samples. A delayed move following
+    // a short turn should not fling the tip outside that small corner.
+    const left=i===first||ax*u+ay*v>.91?d:Math.min(d,a.s-p[i-2].s)
+    const right=!c||bx*u+by*v>.91?d:Math.min(d,c.s-b.s)
     // Limit the chord to the visible tail, including after a cross-screen flick.
-    const start=Math.max(0,(head.s-reach-a.s)/d)
-    const steps=Math.max(1,Math.ceil((1-start)*d/10))
+    const start=Math.max(0,(tip-reach-a.s)/d)
+    const stop=Math.min(1,(tip-a.s)/d)
+    const steps=Math.max(1,Math.ceil((stop-start)*d/10))
     for(let j=i===first?0:1;j<=steps;j++){
-      const t=start+(1-start)*j/steps,m=1-t
-      const q=t*t*(3-2*t),l=t*m*m*d,r=-t*t*m*d
+      const t=start+(stop-start)*j/steps,m=1-t
+      const q=t*t*(3-2*t),l=t*m*m*left,r=-t*t*m*right
       xs[n]=a.x+q*dx+l*ax+r*bx
       ys[n]=a.y+q*dy+l*ay+r*by
-      const s=a.s+t*d,behind=head.s-s
+      const s=a.s+t*d,behind=tip-s
       const age=Math.min(1,Math.max(0,(now-(a.at+(b.at-a.at)*t))/duration,behind/reach))
       const width=Math.min(1,behind/38,(s-p[0].s)/32)*(9+age*3)
       const angle=s*.034-1.7*age
@@ -97,22 +132,25 @@ export function paintRibbon(ctx,line,now){
   const fade=1-Math.max(0,now-head.at)/duration
   if(fade<=0||p.length<2)return false
   while(p.length>2&&p[1].at<=now-duration)p.shift()
-  const n=fit(p,now),stride=Math.ceil((n-1)/8)
+  const tip=playhead(line,now)
+  const n=fit(p,now,tip),stride=Math.ceil((n-1)/8)
+  if(n<2)return true
+  const x=tip===head.s?head.x:xs[n-1],y=tip===head.s?head.y:ys[n-1]
   const hue=line.hue+Math.max(0,now-head.at)*.05
   ctx.save()
   ctx.lineCap='round'
   ctx.lineJoin='round'
   for(let lane=0;lane<3;lane++){
     const [s,c]=lanes[lane]
-    let x=xs[0],y=ys[0]
+    let prevX=xs[0],prevY=ys[0]
     ctx.beginPath()
-    ctx.moveTo(x,y)
+    ctx.moveTo(prevX,prevY)
     for(let i=1;i<n;i++){
       const u=xs[i]+s*waveX[i]+c*crossX[i],v=ys[i]+s*waveY[i]+c*crossY[i]
       const end=i===n-1
-      const a=end?head.x:(u+x)*.5,b=end?head.y:(v+y)*.5
-      ctx.quadraticCurveTo(x,y,a,b)
-      x=u;y=v
+      const a=end?x:(u+prevX)*.5,b=end?y:(v+prevY)*.5
+      ctx.quadraticCurveTo(prevX,prevY,a,b)
+      prevX=u;prevY=v
       if(!end&&i%stride)continue
       ctx.strokeStyle=hues[(hue+phase[i]+lane*80)&255]
       ctx.lineWidth=1.05+opacity[i]*(lane===0?1.15:.85)
@@ -126,7 +164,6 @@ export function paintRibbon(ctx,line,now){
   }
   // A single small halo and a four-point spark. No blend passes, filters,
   // particle allocations or full-screen pixel reads.
-  const {x,y}=head
   const glow=ctx.createRadialGradient(x,y,0,x,y,32)
   glow.addColorStop(0,'#fff')
   glow.addColorStop(.19,hues[(hue+phase[n-1])&255])
