@@ -18,6 +18,11 @@ src/afterglow.js with the NASA SVS star map credited below. The iridescent
 planet, spiral, folded wings and water lily are original particle sculptures.
 The earlier Saturn scene in folio/rings-*.webp relights Solar System Scope
 Saturn, Jupiter and ring maps against the same sky.
+For the loading screen, art/corona.cpp projects the credited Jupiter and
+Moon maps with new atmospheric detail, sunlight, shadow and storm filaments,
+and reframes the NASA SVS star map. The solar system scene is a rendering.
+Visual reference for the storm, JunoCam PIA23606, NASA/JPL-Caltech/SwRI/MSSS,
+image processing by Kevin M. Gill. https://science.nasa.gov/photojournal/the-great-red-spot/
 
 Daybreak, Caldera, Canopy, Tides, Halo, Polar and Crystal in field/ are
 original generated environment plates for Orbit. Ledge, Frost, Moss and
