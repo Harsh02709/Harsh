@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {installTouch} from '../src/touch-light.js'
-import {extend,palette,slipstream,trail} from '../src/orbital-light.js'
+import {ribbon,sample,paintEdges,paintRibbon} from '../src/orbital-light.js'
 
 function scene(){
   const stats={strokes:0,points:0,tips:[],segments:[],curves:[]}
@@ -87,7 +87,7 @@ test('A tap, idle pointer or anchor jump never paints the sky or the flower',t=>
   assert.equal(ui.pending(),0)
 })
 
-test('The old curved streaks stay on both sides and reverse with the page',()=>{
+test('Fast scroll streaks stay on both sides and reverse with the page',()=>{
   const {ctx}=scene()
   let x,y
   ctx.moveTo=(a,b)=>{x=a;y=b}
@@ -98,8 +98,8 @@ test('The old curved streaks stay on both sides and reverse with the page',()=>{
       assert.ok((x<120&&a<120)||(x>270&&a>270))
       sides[Number(x>195)]++
     }
-    slipstream(ctx,390,844,215,v)
-    assert.deepEqual(sides,[105,105])
+    paintEdges(ctx,390,844,215,v)
+    assert.deepEqual(sides,[48,48])
   }
 })
 
@@ -114,7 +114,7 @@ test('Wheel motion drives the edges only during real scrolling, then fades to id
   ui.window.scrollY=92
   ui.send('scroll')
   ui.tick(26)
-  assert.equal(ui.stats.strokes,25)
+  assert.equal(ui.stats.strokes,12)
   const bright=ui.stats.alpha
   ui.tick(150)
   assert.ok(ui.stats.alpha<bright)
@@ -137,7 +137,7 @@ test('All swipes get three full strength strands, across many taps and long paus
     ui.send('pointermove',{clientX:155})
     ui.send('pointerup',{clientX:155})
     ui.tick(i*5000+20)
-    assert.equal(ui.stats.curves.length,(i+1)*3*8)
+    assert.equal(ui.stats.curves.length,(i+1)*3*6)
     assert.deepEqual(ui.stats.tips.at(-1),[155,211])
     alpha??=ui.stats.alpha
     assert.ok(alpha>0)
@@ -150,19 +150,20 @@ test('All swipes get three full strength strands, across many taps and long paus
 })
 
 test('Each artwork keeps its own trail palette and stale samples expire',()=>{
-  const color=name=>palette({closest:s=>s.split(',').includes(name)})
+  const color=name=>ribbon({closest:s=>s.split(',').includes(name)},5,90,0).hue
   const colors=color('.opening')
   assert.notDeepEqual(colors,color('.work-link'))
   assert.notDeepEqual(colors,color('.novel'))
   assert.equal(color('.novel'),color('.piece[data-work="book"]'))
   assert.equal(color('#write'),color('.piece[data-work="bloom"]'))
   const {stats,ctx}=scene()
-  const path=[{x:5,y:90,at:0,distance:0},{x:27,y:10,at:45,distance:83}]
-  trail(ctx,path,125,colors)
-  assert.equal(stats.strokes,3)
-  trail(ctx,path,480,colors)
-  assert.equal(path.length,0)
-  assert.equal(stats.strokes,3)
+  const line=ribbon({closest:()=>false},5,90,0)
+  sample(line,27,10,45)
+  assert.ok(paintRibbon(ctx,line,125))
+  const strokes=stats.strokes
+  assert.ok(strokes>0)
+  assert.equal(paintRibbon(ctx,line,600),false)
+  assert.equal(stats.strokes,strokes)
 })
 
 test('Touch follows native pan after pointercancel and caps the backing store',t=>{
@@ -173,12 +174,12 @@ test('Touch follows native pan after pointercancel and caps the backing store',t
   ui.window.scrollY=100
   ui.send('scroll')
   ui.tick(55)
-  assert.equal(ui.stats.curves.length,3*32)
-  assert.ok(ui.stats.strokes<=25+3*7)
+  assert.equal(ui.stats.curves.length,3*26)
+  assert.ok(ui.stats.strokes<=12+3*8)
   assert.deepEqual(ui.stats.tips,[[290,51]])
   const canvas=ui.canvases[0]
   assert.equal(canvas.parentNode,ui.document.body)
-  assert.ok(canvas.width*canvas.height<=515000)
+  assert.ok(canvas.width*canvas.height<=320000)
   assert.equal(canvas.hidden,false)
   ui.send('touchend')
   ui.tick(700)
@@ -209,7 +210,7 @@ test('One canvas and one frame callback serve an entire stroke across Contact',t
   assert.equal(ui.canvases[0].parentNode,ui.document.body)
   assert.equal(ui.pending(),1)
   assert.deepEqual(ui.stats.tips,[[97.5,147],[97.5,45]])
-  ui.tick(520)
+  ui.tick(620)
   assert.equal(ui.pending(),0)
   assert.ok(ui.canvases[0].hidden)
 })
@@ -289,11 +290,10 @@ test('A held finger can move again after the light fades, with a bounded path',t
   ui.send('pointermove',{clientX:180})
   ui.tick(616)
   assert.deepEqual(ui.stats.tips.at(-1),[180,211])
-  const path=[]
-  let last={x:5,y:135,at:0,distance:0}
-  for(let i=1;i<500;i++)last=extend(path,last,i*6,150+Math.sin(i/5)*80,i*4)
-  assert.ok(path.length<=72)
-  assert.equal(path.at(-1).x,499*6)
+  const line=ribbon({closest:()=>null},5,135,0)
+  for(let i=1;i<500;i++)sample(line,i*6,150+Math.sin(i/5)*80,i*4)
+  assert.ok(line.knots.length<=96)
+  assert.equal(line.knots.at(-1).x,499*6)
 })
 
 test('Batched pointer samples preserve curves without a second tip',t=>{
@@ -323,7 +323,7 @@ test('Collapsing a mobile toolbar keeps the overlay buffer, rotating resizes it'
   ui.send('resize')
   ui.tick(70)
   assert.ok(canvas.width>canvas.height)
-  assert.ok(canvas.width*canvas.height<=515000)
+  assert.ok(canvas.width*canvas.height<=320000)
 })
 
 test('A straight flick makes three curved, changing colours even across a graphite card',t=>{
@@ -374,7 +374,7 @@ test('The swipe layer uses normal alpha compositing and only appears on a drawn 
   assert.ok(ui.stats.curves.length)
   ui.send('pointercancel')
   ui.send('touchend')
-  ui.tick(500)
+  ui.tick(600)
   assert.equal(layer.hidden,true)
   ui.send('wheel')
   ui.window.scrollY=123
@@ -453,4 +453,68 @@ test('A second stroke can start while browser momentum suppresses pointer events
   assert.deepEqual(ui.stats.tips.slice(-2),[[116,553],[230,400]])
   ui.send('touchcancel')
   assert.equal(ui.pending(),0)
+})
+
+test('Reading speed leaves both margins empty and a faster swipe lights them',t=>{
+  const ui=setup(t)
+  ui.send('wheel')
+  for(let step=1;step<=20;step++){
+    ui.window.scrollY+=6
+    ui.send('scroll')
+    ui.tick(10+step*16)
+  }
+  assert.equal(ui.count(),0)
+  ui.window.scrollY+=32
+  ui.send('scroll')
+  ui.tick(346)
+  assert.equal(ui.stats.strokes,12)
+  const lit=ui.stats.strokes
+  for(let step=1;step<=10;step++){
+    ui.window.scrollY+=4
+    ui.send('scroll')
+    ui.tick(346+step*16)
+  }
+  assert.equal(ui.stats.strokes,lit)
+  assert.equal(ui.canvases[0].hidden,true)
+  assert.equal(ui.pending(),0)
+})
+
+test('One loop stays round through sparse touch samples and native pointer cancellation',t=>{
+  const ui=setup(t)
+  const point=i=>({clientX:185+76*Math.cos(i*Math.PI/4),clientY:350+76*Math.sin(i*Math.PI/4)})
+  ui.send('pointerdown',point(0))
+  ui.send('touchstart',{touches:[point(0)]})
+  ui.send('pointercancel',{clientX:0,clientY:0})
+  for(let i=1;i<=8;i++)ui.send('touchmove',{touches:[point(i)]})
+  ui.tick(26)
+  assert.equal(ui.stats.tips.length,1)
+  const curves=ui.stats.curves,steps=curves.length/3
+  assert.ok(Number.isInteger(steps)&&steps>=40)
+  // The mean of three out-of-phase strands is the centre line. Measure
+  // the radius between samples, where a series of chords would cut across.
+  const at=(i,axis)=>[0,1,2].reduce((n,l)=>n+curves[i+steps*l][1][axis]/3,0)
+  for(let i=0;i<steps;i++){
+    const radius=Math.hypot(at(i,0)-185,at(i,1)-350)
+    assert.ok(Math.abs(radius-76)<4,'loop radius '+radius)
+  }
+  assert.ok(Math.abs(at(steps-1,0)-261)<.01)
+  assert.ok(Math.abs(at(steps-1,1)-350)<.01)
+  ui.send('touchend')
+  ui.tick(640)
+  assert.equal(ui.pending(),0)
+})
+
+test('Stroke and edge drawing stay bounded on long flicks and sharp turns',()=>{
+  const line=ribbon({closest:()=>false},3,50,0)
+  for(let i=1;i<210;i++){
+    sample(line,i%3===0?3820:80+i*3,i%2?160:160.05,i*2)
+  }
+  const {ctx,stats}=scene()
+  paintRibbon(ctx,line,445)
+  assert.ok(stats.strokes<=24)
+  assert.ok(stats.curves.length<=480)
+  assert.deepEqual(stats.tips,[[707,160]])
+  const count=stats.strokes
+  for(const speed of [.18,.6,0,-.7])paintEdges(ctx,390,844,500,speed)
+  assert.equal(stats.strokes,count)
 })

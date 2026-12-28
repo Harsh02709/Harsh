@@ -1,208 +1,186 @@
-// The same silver, teal and amber as the seven lanes of the opening planet.
-const star=['#80f9eb','#83beff','#b5a0ff','#ffc782','#e3fffe']
-const ink=['#818399','#bbc0ca','#9c9ca4','#fff0ce','#fffaf1']
-const eye=['#ff4729','#ff6b41','#b02021','#ffad71','#ffe4ce']
-const pollen=['#ffb46c','#ff805b','#ffa598','#ffc876','#fff6cc']
-export function palette(node){
-  if(node.closest('.novel,.piece[data-work="book"]'))return eye
-  if(node.closest('.work-link'))return ink
-  if(node.closest('#write,.piece[data-work="bloom"]'))return pollen
-  return star
-}
-
-const {sin,cos,PI,min,max}=Math
-const turn=PI*2
-
-function glow(ctx,x,y,r,tint,alpha){
-  const light=ctx.createRadialGradient(x,y,0,x,y,r)
-  light.addColorStop(0,tint)
-  light.addColorStop(.26,tint+'63')
-  light.addColorStop(1,tint+'00')
-  ctx.fillStyle=light
-  ctx.globalAlpha=alpha
-  ctx.fillRect(x-r,y-r,2*r,2*r)
-}
-
-function glint(ctx,x,y,r,tint,alpha){
-  glow(ctx,x,y,r*2,tint,alpha*.65)
-  ctx.fillStyle=tint
-  ctx.globalAlpha=alpha
-  ctx.beginPath()
-  ctx.moveTo(x-r*1.7,y)
-  ctx.lineTo(x-r*.13,y-r*.12)
-  ctx.lineTo(x,y-r)
-  ctx.lineTo(x+r*.13,y-r*.12)
-  ctx.lineTo(x+r*1.7,y)
-  ctx.lineTo(x+r*.13,y+r*.12)
-  ctx.lineTo(x,y+r)
-  ctx.lineTo(x-r*.13,y+r*.12)
-  ctx.fill()
-}
-
-const life=426
-// Android can deliver an entire flick in a couple of samples. Space the
-// intermediate vertices by distance, but keep the tip on the newest sample.
-export function extend(path,from,x,y,now){
-  const dx=x-from.x,dy=y-from.y
-  const length=Math.hypot(dx,dy)
-  if(length<2)return from
-  const start=Math.max(from.at,now-160)
-  if(!path.length||from.at<now-life){
-    path.length=0
-    path.push({...from,at:start})
-  }
-  // Round the start of each long chord in the incoming direction.
-  // Clamp its handle to avoid loops on a sudden change of direction.
-  const prev=path[path.length-2]||from
-  const vx=from.x-prev.x,vy=from.y-prev.y
-  const reach=min(28,length*.48)
-  const handle=reach/max(1,Math.hypot(vx,vy))
-  const forward=vx*dx+vy*dy>0
-  const bendX=forward?vx*handle-dx*reach/length:0
-  const bendY=forward?vy*handle-dy*reach/length:0
-  const count=Math.min(48,Math.ceil(length/8))
-  for(let i=1;i<=count;i++){
-    const t=i/count
-    const curve=t*(1-t)**2
-    path.push({x:from.x+dx*t+bendX*curve,y:from.y+dy*t+bendY*curve,
-      at:start+(now-start)*t,distance:from.distance+length*t})
-  }
-  if(path.length>72)path.splice(0,path.length-72)
-  return path.at(-1)
-}
-
-// Each scene starts the spectrum at a different colour. The sparks and
-// filaments then travel through the same spectrum, even on the graphite cards.
-const spectrum=['#51ffe0','#51cdff','#9093ff','#cd80ff','#ff75aa','#ffac58','#ffe58e','#56ffd5']
-const inks=[star,ink,eye,pollen]
-const phases=[0,1,4,5]
-const gradient=spectrum.flatMap((a,i)=>{
-  const b=spectrum[(i+1)%spectrum.length]
-  return Array.from({length:32},(_,step)=>{
-    let code='#'
-    for(let c=1;c<7;c+=2){
-      const start=parseInt(a.slice(c,c+2),16),end=parseInt(b.slice(c,c+2),16)
-      code+=Math.round(start+(end-start)*step/32).toString(16).padStart(2,'0')
-    }
-    return code
+// A stroke stores input knots, not pixels. The same short history works for a
+// pencil, a finger moving in a loop and a browser that batches long flicks.
+const duration=500, reach=640, limit=96
+export const edgeThreshold=.88 // CSS pixels per millisecond
+const tau=2*Math.PI
+const spectrum=['#53ffe2','#55d7ff','#979aff','#d994ff','#ff89ae','#ffb568','#ffe098','#76ffcf']
+const hues=spectrum.flatMap((from,i)=>{
+  const to=spectrum[(i+1)%spectrum.length]
+  return Array.from({length:32},(_,k)=>{
+    const rgb=[1,3,5].map(at=>{
+      const a=parseInt(from.slice(at,at+2),16),b=parseInt(to.slice(at,at+2),16)
+      return Math.round(a+(b-a)*k/32)
+    })
+    return 'rgb('+rgb.join(',')+')'
   })
 })
 
-// One geometry pass per frame, shared by all three strands. The two
-// remaining sine/cosine pairs are 120 degree rotations of the first.
-const curl=new Float32Array(72*6)
-const cosLane=[1,-.5,-.5],sinLane=[0,Math.sqrt(.75),-Math.sqrt(.75)]
+export function ribbon(target,x,y,at){
+  const hue=target.closest('.novel,.piece[data-work="book"]')?128:
+    target.closest('#write,.piece[data-work="bloom"]')?160:target.closest('.work-link')?32:0
+  return {hue,knots:[{x,y,at,s:0}]}
+}
 
-// Work in arc length so we keep the curl through a fast or batched swipe.
-// The newest point is always exact. Only the fading tail is smoothed.
-export function trail(ctx,path,now,colors){
-  const head=path.at(-1)
-  if(!head||now-head.at>=life){path.length=0;return}
-  while(path.length>2&&(now-path[1].at>=life||head.distance-path[1].distance>400))path.shift()
-  if(path.length<2)return
-  const shine=1-max(0,now-head.at)/life
-  const origin=(phases[inks.indexOf(colors)]??0)*32
-  const hue=origin+head.distance*.36+max(0,now-head.at)*.064
-  const tail=path[0]
-  for(let i=1;i<path.length;i++){
-    const a=path[i-1],b=path[i],c=path[i+1]||b
-    const dx=c.x-a.x,dy=c.y-a.y
-    const behind=head.distance-b.distance
-    const age=min(1,max(0,(now-b.at)/life,behind/400))
-    const phase=b.distance*.034-age*2.4
-    const spread=(1-Math.exp(-behind/38))*(9+age*10)/max(1,Math.sqrt(dx*dx+dy*dy))
-    const k=i*6
-    curl[k]=dy*spread
-    curl[k+1]=dx*spread
-    curl[k+2]=sin(phase)
-    curl[k+3]=cos(phase)
-    curl[k+4]=age
-    curl[k+5]=behind
+export function sample(line,x,y,at){
+  const p=line.knots,last=p.at(-1)
+  if(!Number.isFinite(x)||!Number.isFinite(y)||Math.hypot(x-last.x,y-last.y)<(p.length===1?2:.6))return false
+  if(at-last.at>=duration){
+    // Start again at the resting finger, without bringing back its old tail.
+    p.length=0
+    p.push({...last,at:at-16})
   }
+  // Keep the latest tip exact, even during subpixel movement. Keep enough
+  // space between interior knots for a stable tangent at high sample rates.
+  if(p.length>1&&last.s-p.at(-2).s<6)p.pop()
+  const a=p.at(-1),length=Math.hypot(x-a.x,y-a.y)
+  if(length<.01)return false
+  p.push({x,y,at,s:a.s+length})
+  while(p.length>limit||p.length>2&&(at-p[1].at>duration||a.s+length-p[1].s>reach))p.shift()
+  return true
+}
+
+// Cubic Hermite arcs with bisected tangents. Handles use the local chord,
+// so a long interval cannot throw a short turn off course. A reversal
+// naturally reduces the tangent to zero. All three colours share the fit.
+const maxSteps=limit+Math.ceil(reach/10)+1
+const xs=new Float32Array(maxSteps),ys=new Float32Array(maxSteps)
+const waveX=new Float32Array(maxSteps),waveY=new Float32Array(maxSteps)
+const crossX=new Float32Array(maxSteps),crossY=new Float32Array(maxSteps)
+const opacity=new Float32Array(maxSteps),phase=new Float32Array(maxSteps)
+function fit(p,now){
+  const head=p.at(-1)
+  let n=0,ax=0,ay=0
+  let first=1
+  while(first<p.length-1&&head.s-p[first].s>=reach)first++
+  for(let i=first;i<p.length;i++){
+    const a=p[i-1],b=p[i],c=p[i+1]
+    const d=b.s-a.s,dx=b.x-a.x,dy=b.y-a.y
+    const u=dx/d,v=dy/d
+    let bx=u,by=v
+    if(c){
+      bx=.5*(u+(c.x-b.x)/(c.s-b.s))
+      by=.5*(v+(c.y-b.y)/(c.s-b.s))
+      // Circular-arc handles on broad turns. Suppress loops at a hairpin.
+      const cosHalf=Math.sqrt(bx*bx+by*by)
+      const gain=Math.min(1.7,2/(1+cosHalf)/Math.max(.01,cosHalf))
+      bx*=gain;by*=gain
+    }
+    if(i===first){ax=u;ay=v}
+    // Limit the chord to the visible tail, including after a cross-screen flick.
+    const start=Math.max(0,(head.s-reach-a.s)/d)
+    const steps=Math.max(1,Math.ceil((1-start)*d/10))
+    for(let j=i===first?0:1;j<=steps;j++){
+      const t=start+(1-start)*j/steps,m=1-t
+      const q=t*t*(3-2*t),l=t*m*m*d,r=-t*t*m*d
+      xs[n]=a.x+q*dx+l*ax+r*bx
+      ys[n]=a.y+q*dy+l*ay+r*by
+      const s=a.s+t*d,behind=head.s-s
+      const age=Math.min(1,Math.max(0,(now-(a.at+(b.at-a.at)*t))/duration,behind/reach))
+      const width=Math.min(1,behind/38,(s-p[0].s)/32)*(9+age*3)
+      const angle=s*.034-1.7*age
+      const wave=width*Math.sin(angle),cross=width*Math.cos(angle)
+      const tx=ax*m+bx*t,ty=ay*m+by*t
+      waveX[n]=-ty*wave;waveY[n]=tx*wave
+      crossX[n]=-ty*cross;crossY[n]=tx*cross
+      opacity[n]=(1-age)*(1-.44*age)
+      phase[n]=s*.43
+      n++
+    }
+    ax=bx;ay=by
+  }
+  return n
+}
+
+const lanes=[[1,0],[-.5,Math.sqrt(.75)],[-.5,-Math.sqrt(.75)]]
+export function paintRibbon(ctx,line,now){
+  const p=line.knots,head=p.at(-1)
+  const fade=1-Math.max(0,now-head.at)/duration
+  if(fade<=0||p.length<2)return false
+  while(p.length>2&&p[1].at<=now-duration)p.shift()
+  const n=fit(p,now),stride=Math.ceil((n-1)/8)
+  const hue=line.hue+Math.max(0,now-head.at)*.05
   ctx.save()
   ctx.lineCap='round'
   ctx.lineJoin='round'
   for(let lane=0;lane<3;lane++){
-    let x=tail.x,y=tail.y,px=x,py=y
-    const s=sinLane[lane],c=cosLane[lane]
+    const [s,c]=lanes[lane]
+    let x=xs[0],y=ys[0]
     ctx.beginPath()
     ctx.moveTo(x,y)
-    for(let i=1;i<path.length;i++){
-      const b=path[i],k=i*6
-      const offset=curl[k+2]*c+curl[k+3]*s
-      const u=b.x-curl[k]*offset,v=b.y+curl[k+1]*offset
-      x=b===head?u:(px+u)*.5
-      y=b===head?v:(py+v)*.5
-      ctx.quadraticCurveTo(px,py,x,y)
-      px=u;py=v
-      // A single curved stroke covers several samples. Avoid hundreds of
-      // separate draw calls and bright joins at every interpolated vertex.
-      if(i%5&&b!==head)continue
-      const age=curl[k+4],behind=curl[k+5]
-      const depth=.76+.24*(curl[k+3]*c-curl[k+2]*s)
-      const light=(1-age)**1.23*depth
-      const tint=gradient[Math.floor(hue+lane*79-behind*.45)&255]
-      ctx.strokeStyle=tint
-      ctx.lineWidth=(1+1.12*depth)*(1-.48*age)
-      ctx.globalAlpha=light
+    for(let i=1;i<n;i++){
+      const u=xs[i]+s*waveX[i]+c*crossX[i],v=ys[i]+s*waveY[i]+c*crossY[i]
+      const end=i===n-1
+      const a=end?head.x:(u+x)*.5,b=end?head.y:(v+y)*.5
+      ctx.quadraticCurveTo(x,y,a,b)
+      x=u;y=v
+      if(!end&&i%stride)continue
+      ctx.strokeStyle=hues[(hue+phase[i]+lane*80)&255]
+      ctx.lineWidth=1.05+opacity[i]*(lane===0?1.15:.85)
+      ctx.globalAlpha=opacity[i]*(lane===0?1:.87)
       ctx.stroke()
-      ctx.fillStyle=tint
-      ctx.fillRect(px+sin(b.distance)*age*33,py+cos(b.distance*.3)*age*33,1.7,1.7)
-      if(b!==head){
+      if(!end){
         ctx.beginPath()
-        ctx.moveTo(x,y)
+        ctx.moveTo(a,b)
       }
     }
   }
-  // Only the small halo needs additive blending.
-  ctx.globalCompositeOperation='lighter'
-  glow(ctx,head.x,head.y,32,gradient[Math.floor(hue)&255],.88*shine)
-  glint(ctx,head.x,head.y,7,colors[4],shine)
+  // A single small halo and a four-point spark. No blend passes, filters,
+  // particle allocations or full-screen pixel reads.
+  const {x,y}=head
+  const glow=ctx.createRadialGradient(x,y,0,x,y,32)
+  glow.addColorStop(0,'#fff')
+  glow.addColorStop(.19,hues[(hue+phase[n-1])&255])
+  glow.addColorStop(1,'rgba(0,0,0,0)')
+  ctx.globalAlpha=fade*.52
+  ctx.fillStyle=glow
+  ctx.fillRect(x-32,y-32,64,64)
+  ctx.globalAlpha=fade
+  ctx.fillStyle='#f8fffe'
+  ctx.beginPath()
+  ctx.moveTo(x-11,y)
+  ctx.lineTo(x-1.6,y-1.4)
+  ctx.lineTo(x,y-8)
+  ctx.lineTo(x+1.6,y-1.4)
+  ctx.lineTo(x+11,y)
+  ctx.lineTo(x+1.6,y+1.4)
+  ctx.lineTo(x,y+8)
+  ctx.lineTo(x-1.6,y+1.4)
+  ctx.fill()
   ctx.restore()
+  return true
 }
 
-const fract=n=>n-Math.floor(n)
-// The same depth, arc and starting position survive a reversal.
-let bands
-function field(){
-  if(bands)return bands
-  // Sort once, keeping all 210 stars but submitting only 25 strokes.
-  bands=Array.from({length:25},(_,j)=>({color:star[j%5],depth:(Math.floor(j/5)+.5)/5,dots:[]}))
-  for(let i=0;i<210;i++){
-    const d=fract(i*.12959+.82)
-    bands[Math.floor(d*5)*5+i%5].dots.push({
-      a:turn*fract(i*.618033989),b:fract(i*.38471+.54),c:fract(i*.732051+.27),
-      depth:.35+d*d*1.09,spread:.095+d*d*d*.92,right:i%2===0,flare:i%31===0
-    })
-  }
-  return bands
-}
-
-// Scroll distance advances the field. Faster, closer particles draw longer
-// arcs around the two margins, leaving the reading column clear.
-export function slipstream(ctx,width,height,shift,velocity){
-  const light=Math.sqrt(min(1,Math.abs(velocity)/1.3))
-  const widthAt=min(width*.255,200)
+// Twelve batched strokes for both margins. Evaluate only during fast travel.
+const frac=x=>x-Math.floor(x)
+const bands=Array.from({length:12},(_,i)=>({
+  ink:['#70ebda','#9bc6ff','#c7baff','#ffd7a3'][i%4],
+  speed:.48+Math.floor(i/4)*.35,
+  stars:Array.from({length:8},(_,j)=>{
+    const k=i*8+j
+    return {right:j%2===0,y:frac(k*.618034),offset:frac(k*.754878),size:5+14*frac(k*.43573)}
+  })
+}))
+export function paintEdges(ctx,w,h,distance,speed){
+  const power=Math.min(1,(Math.abs(speed)-edgeThreshold)/1.45)
+  if(power<=0)return
+  const span=Math.min(145,w*.19)
   ctx.save()
   ctx.lineCap='round'
-  for(const band of field()){
+  for(const band of bands){
+    ctx.globalAlpha=power*(.22+.38*band.speed)
+    ctx.strokeStyle=band.ink
+    ctx.lineWidth=.85+.65*band.speed
     ctx.beginPath()
-    for(const {a,b,c,depth,spread,right,flare} of band.dots){
-      const t=fract(b-shift*depth/height)
-      const y=t*(height+100)-50
-      const span=right?-widthAt:widthAt
-      const angle=t*7.6+2.7*right+shift*.00063
-      const bend=sin(angle)
-      const arc=.39+.19*bend
-      const x=(right?width:0)+span*(arc+(c-.5)*spread+.054*sin(a+shift*.003))
-      const reach=velocity*depth*(4+13*c*c)
+    for(const point of band.stars){
+      const f=frac(point.y-distance*band.speed/(h+100))
+      const y=f*(h+100)-50
+      const k=(point.right?-1:1)*span
+      const arc=tau*f+(point.right?2:0)
+      const x=(point.right?w:0)+k*(.18+point.offset*.57+.16*Math.sin(arc))
+      const length=point.size*speed*band.speed
       ctx.moveTo(x,y)
-      ctx.lineTo(x+span*.19*(sin(angle+7.6*reach/(height+100))-bend),y+reach)
-      if(flare)glow(ctx,x,y,3+depth*4,star[0],.34*light)
+      ctx.lineTo(x+length*k*.16*tau*Math.cos(arc)/(h+100),y+length)
     }
-    ctx.globalAlpha=light*(.17+band.depth*.58)
-    ctx.lineWidth=.5+(.35+band.depth*band.depth*1.09)*.71
-    ctx.strokeStyle=band.color
     ctx.stroke()
   }
   ctx.restore()

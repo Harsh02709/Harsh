@@ -1,193 +1,188 @@
-import {extend,palette,slipstream,trail} from './orbital-light.js'
+import {ribbon,sample,paintRibbon,paintEdges,edgeThreshold} from './orbital-light.js'
 
-const ignore='.signet,.logo,.stick,.boost,.engine-panel,.plate canvas,input,textarea,select,[contenteditable],[inert],:disabled'
-const action='button,a,summary,[role="button"]'
+const passive={capture:true,passive:true}
+const outside='.signet,.logo,.stick,.boost,.engine-panel,.plate canvas,input,textarea,select,[contenteditable],[inert],:disabled'
+function eligible(node){
+  if(!node?.closest||node.closest(outside))return false
+  return !node.closest('.scene')||!!node.closest('a,button,summary,[role="button"]')
+}
+
+// One transparent, intentionally small drawing surface. Only this layer is
+// upscaled. The sky, typography and links never pass through it.
+function overlay(){
+  const canvas=document.createElement('canvas')
+  canvas.className='touch-light'
+  canvas.setAttribute('aria-hidden','true')
+  canvas.hidden=true
+  let ctx
+  try{ctx=canvas.getContext('2d',{alpha:true,desynchronized:false})}catch{}
+  if(!ctx)return null
+  function prepare(parent,w,h){
+    if(canvas.parentNode!==parent)parent.appendChild(canvas)
+    const ratio=Math.min(w<=1024 ? .8 : 1,Math.sqrt(320000/(w*h)))
+    const width=Math.floor(w*ratio),height=Math.floor(h*ratio)
+    if(!canvas.width||!canvas.height||Math.abs(width-canvas.width)>width*.1||Math.abs(height-canvas.height)>height*.1){
+      canvas.width=width
+      canvas.height=height
+    }
+    ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0)
+    ctx.clearRect(0,0,w,h)
+    return ctx
+  }
+  return {canvas,prepare}
+}
 
 export function installTouch(){
-  const motion=matchMedia('(prefers-reduced-motion: reduce)')
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   const contrast=matchMedia('(forced-colors: active)')
-  const connection=navigator.connection
-  const disabled=()=>document.hidden||motion.matches||contrast.matches||connection?.saveData
-  const passive={passive:true,capture:true}
-  const strokes=[]
-  let layer,ctx,host,active,frame=0
-  let busyUntil=0
+  const network=navigator.connection
+  const disabled=()=>document.hidden||reduce.matches||contrast.matches||network?.saveData
   let w=window.innerWidth,h=window.innerHeight
-  // Avoid forcing layout after the background has updated its CSS.
-  window.addEventListener('resize',()=>{
-    w=window.innerWidth
-    h=window.innerHeight
-  },passive)
-  let top=0,armedUntil=0,shift=0,speed=0,lastScroll=0
-
-  function clear(){
-    cancelAnimationFrame(frame)
-    frame=0
-    busyUntil=armedUntil=lastScroll=speed=0
-    active=null
-    strokes.length=0
-    if(layer)layer.hidden=true
+  let surface,parent,gesture,frame=0,busyUntil=0
+  let scrollTop=0,armed=0,lastScroll=0,velocity=0,distance=0
+  const fading=[]
+  function reset(){
+    if(frame)cancelAnimationFrame(frame)
+    frame=armed=busyUntil=lastScroll=velocity=0
+    gesture=null
+    fading.length=0
+    if(surface)surface.canvas.hidden=true
   }
-  function wake(){
+  function schedule(){
     if(frame)return
-    if(!layer){
-      layer=document.createElement('canvas')
-      layer.className='touch-light'
-      layer.hidden=true
-      layer.setAttribute('aria-hidden','true')
-      // Keep this transparent layer in the page compositor. The Android
-      // direct drawing path can cover the entire page in black while active.
-      try{ctx=layer.getContext('2d',{alpha:true,desynchronized:false})}catch{}
-    }
-    if(!ctx)return
-    if(layer.parentNode!==host)host.appendChild(layer)
-    frame=requestAnimationFrame(draw)
+    if(surface===undefined)surface=overlay()
+    if(surface)frame=requestAnimationFrame(draw)
   }
   function draw(now){
     frame=0
-    if(disabled()||!host.isConnected||host.open===false||!w||!h){clear();return}
-    // Android can keep scrolling while touchmove is silent, then deliver
-    // one large batch. Use only the unmatched document travel while held.
-    // A real sample in the same frame always wins, whichever arrived first.
-    if(active?.pan){
-      if(!active.fresh&&active.travel){
-        const {x,y}=active.last
-        trace(x,Math.max(0,Math.min(h,y-active.travel)),performance.now())
+    if(disabled()||!parent?.isConnected||parent.open===false||!w||!h)return reset()
+    const ctx=surface.prepare(parent,w,h)
+    const speed=velocity*Math.exp(-Math.max(0,now-lastScroll-18)/135)
+    const fast=Math.abs(speed)>edgeThreshold
+    if(fast)paintEdges(ctx,w,h,distance,speed)
+    let visible=fast
+    if(gesture){
+      const {line,travel}=gesture
+      const p=line.knots,last=p.at(-1)
+      // During native panning some Android frames contain only a scroll.
+      // Extrapolate for display, never insert guessed corners into the path.
+      const estimate=!gesture.fresh&&Math.abs(travel)>=2
+      if(estimate){
+        const y=Math.max(0,Math.min(h,last.y-travel))
+        const d=Math.abs(y-last.y)
+        if(d>0)p.push({x:last.x,y,at:gesture.changed,s:last.s+d})
       }
-      active.travel=0
-      active.fresh=false
+      visible=paintRibbon(ctx,line,now)||visible
+      if(p.at(-1)!==last)p.pop()
+      gesture.fresh=false
     }
-    const density=Math.min(window.devicePixelRatio||1,w<=1024?1:1.5,Math.sqrt(600000/(w*h)))
-    const width=Math.floor(w*density),height=Math.floor(h*density)
-    // Browser chrome changes the viewport repeatedly during a mobile pan.
-    // Scale the existing buffer through small changes instead of clearing
-    // and reallocating it on every step of the toolbar animation.
-    if(Math.abs(layer.width-width)>width*.08||Math.abs(layer.height-height)>height*.08||!layer.width||!layer.height){
-      layer.width=width
-      layer.height=height
+    for(let i=fading.length-1;i>=0;i--){
+      if(paintRibbon(ctx,fading[i],now))visible=true
+      else fading.splice(i,1)
     }
-    ctx.setTransform(layer.width/w,0,0,layer.height/h,0,0)
-    ctx.clearRect(0,0,w,h)
-    const velocity=speed*Math.exp(-Math.max(0,now-lastScroll)/124)
-    const scrolling=Math.abs(velocity)>.018
-    if(scrolling)slipstream(ctx,w,h,shift,velocity)
-    for(let i=strokes.length-1;i>=0;i--){
-      const {path,colors}=strokes[i]
-      trail(ctx,path,now,colors)
-      if(!path.length)strokes.splice(i,1)
-    }
-    if(scrolling||strokes.length){
-      if(layer.hidden)layer.hidden=false
-      frame=requestAnimationFrame(draw)
-    }else layer.hidden=true
+    if(surface.canvas.hidden===visible)surface.canvas.hidden=!visible
+    if(visible)schedule()
   }
-  // Only user-driven document motion supplies streaks. Measuring the actual
-  // scroll includes momentum and keeps both edges in sync through reversals.
-  function arm(){
-    top=window.scrollY
-    armedUntil=performance.now()+420
+
+  function begin(node,point,source,id){
+    if(disabled()||!eligible(node)){gesture=null;armed=0;return}
+    const host=node.closest('dialog[open]')||document.body
+    if(parent!==host){reset();parent=host}
+    const now=performance.now()
+    gesture={source,id,line:ribbon(node,point.clientX,point.clientY,now),pan:source==='touch',
+      travel:0,changed:now,fresh:false}
+    scrollTop=window.scrollY
+    armed=0
   }
-  function scroll(e){
-    if(e.target!==document||disabled())return
-    const now=performance.now(),y=window.scrollY,delta=y-top
-    top=y
-    if(!delta||host!==document.body)return
-    if(active?.pan&&Math.abs(delta)<h*.8){
-      active.travel+=delta
-    }else if(!armedUntil||now>armedUntil)return
-    const dt=lastScroll?Math.max(8,Math.min(64,now-lastScroll)):16
-    const next=Math.max(-2.8,Math.min(2.8,delta/dt))
-    speed=now-lastScroll>100||next*speed<=0?next:.46*speed+.54*next
-    busyUntil=now+155
+  function input(point){
+    const now=performance.now()
+    gesture.fresh=true
+    gesture.travel=0
+    if(!sample(gesture.line,point.clientX,point.clientY,now))return
+    if(gesture.source!=='mouse')busyUntil=now+135
+    if(parent===document.body)armed=now+350
+    schedule()
+  }
+  function end(point){
+    if(point)input(point)
+    else if(gesture.travel){
+      const last=gesture.line.knots.at(-1)
+      sample(gesture.line,last.x,Math.max(0,Math.min(h,last.y-gesture.travel)),gesture.changed)
+    }
+    if(gesture.line.knots.length>1){
+      if(fading.length===2)fading.shift()
+      fading.push(gesture.line)
+    }
+    gesture=null
+  }
+
+  // Touch events own the whole gesture on phones, including the period
+  // after Chrome cancels pointer events. Never consume scroll or pinch.
+  const listen=(type,fn)=>window.addEventListener(type,fn,passive)
+  listen('touchstart',e=>{
+    if(e.touches.length!==1)return reset()
+    begin(e.target,e.touches[0],'touch',e.touches[0].identifier)
+  })
+  listen('touchmove',e=>{
+    if(e.touches.length!==1)return reset()
+    if(gesture?.source==='touch'||gesture?.source==='pointer-touch')input(e.touches[0])
+  })
+  listen('touchend',e=>{
+    if(gesture?.source==='touch'||gesture?.source==='pointer-touch')end(e.changedTouches?.[0])
+  })
+  listen('pointerdown',e=>{
+    if(!e.isPrimary)return reset()
+    if(e.button!==0||gesture?.source==='touch')return
+    begin(e.target,e,e.pointerType==='touch'?'pointer-touch':e.pointerType,e.pointerId)
+  })
+  const matches=e=>gesture&&gesture.source!=='touch'&&gesture.id===e.pointerId
+  listen('pointermove',e=>{
+    if(!matches(e))return
+    for(const point of e.getCoalescedEvents?.()||[])input(point)
+    input(e)
+  })
+  listen('pointercancel',e=>{
+    if(!matches(e))return
+    if(gesture.source==='pointer-touch'){
+      gesture.pan=true
+      gesture.fresh=false
+    }else end()
+  })
+  listen('pointerup',e=>{if(matches(e))end(e)})
+
+  listen('wheel',e=>{
+    if(e.ctrlKey||disabled()||!eligible(e.target)||e.target.closest('.scene,dialog[open]')){
+      armed=0
+      return
+    }
+    if(parent!==document.body){reset();parent=document.body}
+    const now=performance.now()
+    if(now>=armed)scrollTop=window.scrollY
+    armed=now+300
+  })
+  document.addEventListener('scroll',e=>{
+    if(e.target!==document||parent!==document.body||disabled())return
+    const now=performance.now(),top=window.scrollY,dy=top-scrollTop
+    scrollTop=top
+    if(!dy||(!gesture?.pan&&(!armed||now>armed)))return
+    if(Math.abs(dy)>h*.8){velocity=armed=0;return}
+    const elapsed=now-lastScroll
+    const dt=!lastScroll||elapsed>100?16.67:Math.max(8,elapsed)
+    const rate=Math.max(-3,Math.min(3,dy/dt))
+    velocity=elapsed>100||velocity*rate<=0?rate:velocity*.36+rate*.64
+    distance+=dy
     lastScroll=now
-    shift+=delta
-    armedUntil=now+250
-    wake()
-  }
-  function press(e,point=e){
-    const target=e.target
-    if(disabled()||!target.closest)return
-    if(point===e){
-      if(!e.isPrimary){clear();return}
-      if(e.button!==0)return
+    armed=now+240
+    busyUntil=now+135
+    if(gesture?.pan&&!gesture.fresh){
+      gesture.travel+=dy
+      gesture.changed=now
     }
-    armedUntil=0
-    if(target.closest(ignore)||target.closest('.scene')&&!target.closest(action))return
-    const parent=target.closest('dialog[open]')||document.body
-    if(host!==parent){clear();host=parent}
-    top=window.scrollY
-    active={id:e.pointerId,touch:point!==e||e.pointerType==='touch',pan:point!==e,travel:0,fresh:false,
-      path:[],colors:palette(target),
-      last:{x:point.clientX,y:point.clientY,at:performance.now(),distance:0}}
-  }
-  function follow(point){
-    if(!active||disabled()){clear();return}
-    active.fresh=true
-    active.travel=0
-    if(!trace(point.clientX,point.clientY,performance.now()))return
-    wake()
-  }
-  function trace(x,y,now){
-    const {last,path}=active
-    const next=extend(path,last,x,y,now)
-    if(next===last)return
-    if(active.touch)busyUntil=now+155
-    active.last=next
-    if(!strokes.includes(active)){
-      if(strokes.length===3)strokes.shift()
-      strokes.push(active)
-    }
-    if(active.touch&&host===document.body)armedUntil=now+420
-    return true
-  }
-  function release(e){
-    if(!active||active.id!==e.pointerId)return
-    // Native panning cancels the pointer stream but continues sending touches.
-    if(e.type==='pointercancel'&&active.touch){
-      active.pan=true
-      active.fresh=false
-      return
-    }
-    if(e.type==='pointerup')follow(e)
-    active=null
-  }
-  window.addEventListener('pointerdown',press,passive)
-  // A second swipe can interrupt kinetic scrolling before the browser
-  // delivers another pointerdown. Start from the real touch in that case.
-  window.addEventListener('touchstart',e=>{
-    if(e.touches.length!==1){clear();return}
-    if(!active?.touch||active.pan)press(e,e.touches[0])
+    if(gesture?.pan||Math.abs(velocity)>edgeThreshold)schedule()
   },passive)
-  window.addEventListener('wheel',e=>{
-    if(e.ctrlKey||disabled()||!e.target.closest||e.target.closest(ignore+',.scene,dialog[open]')){
-      armedUntil=0
-      return
-    }
-    if(host!==document.body){clear();host=document.body}
-    if(performance.now()>=armedUntil)arm()
-    else armedUntil=performance.now()+420
-  },passive)
-  document.addEventListener('scroll',scroll,passive)
-  window.addEventListener('pointermove',e=>{
-    if(!active||active.id!==e.pointerId)return
-    for(const point of e.getCoalescedEvents?.()||[])follow(point)
-    follow(e)
-  },passive)
-  window.addEventListener('pointerup',release,passive)
-  window.addEventListener('pointercancel',release,passive)
-  window.addEventListener('touchmove',e=>{
-    if(e.touches.length!==1){clear();return}
-    if(active?.touch)follow(e.touches[0])
-  },passive)
-  window.addEventListener('touchend',e=>{
-    if(!active?.touch)return
-    if(e.changedTouches?.length===1)follow(e.changedTouches[0])
-    active=null
-  },passive)
-  for(const name of ['touchcancel','pagehide','blur'])window.addEventListener(name,clear)
-  document.addEventListener('visibilitychange',clear)
-  for(const pref of [motion,contrast,connection])pref?.addEventListener?.('change',clear)
-  // Tell the background when a drag or momentum scroll needs the frame.
-  // End this before the tail finishes fading. A tap never changes quality.
+  listen('resize',()=>{w=window.innerWidth;h=window.innerHeight})
+  for(const event of ['touchcancel','pagehide','blur'])listen(event,reset)
+  document.addEventListener('visibilitychange',reset)
+  for(const setting of [reduce,contrast,network])setting?.addEventListener('change',reset)
   return now=>now<busyUntil
 }
