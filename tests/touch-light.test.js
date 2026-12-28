@@ -5,15 +5,20 @@ import {extend,palette,slipstream,trail} from '../src/orbital-light.js'
 import {pool} from '../src/contact-water.js'
 
 function scene(){
-  const stats={strokes:0,points:0,tips:[],segments:[]}
+  const stats={strokes:0,points:0,tips:[],segments:[],curves:[]}
   const ctx=new Proxy({
     createLinearGradient(){return {addColorStop(){}}},
     createRadialGradient(x,y,r,X,Y,radius){
       if(radius===32)stats.tips.push([x,y])
       return {addColorStop(){}}
     },
-    moveTo(x,y){this.start=[x,y]},
+    moveTo(x,y){this.endPoint=this.start=[x,y]},
     lineTo(x,y){this.end=[x,y]},
+    quadraticCurveTo(cx,cy,x,y){
+      assert.ok([cx,cy,x,y].every(Number.isFinite))
+      stats.curves.push([this.endPoint||this.start,[x,y]])
+      this.endPoint=this.end=[x,y]
+    },
     stroke(){stats.strokes++;stats.alpha=this.globalAlpha;stats.segments.push([this.start,this.end,this.strokeStyle])},
     createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},
     putImageData(image){stats.image=image.data},
@@ -112,7 +117,7 @@ test('Wheel motion drives the edges only during real scrolling, then fades to id
   ui.window.scrollY=92
   ui.send('scroll')
   ui.tick(26)
-  assert.equal(ui.stats.strokes,210)
+  assert.equal(ui.stats.strokes,25)
   const bright=ui.stats.alpha
   ui.tick(150)
   assert.ok(ui.stats.alpha<bright)
@@ -135,7 +140,7 @@ test('All swipes get three full strength strands, across many taps and long paus
     ui.send('pointermove',{clientX:155})
     ui.send('pointerup',{clientX:155})
     ui.tick(i*5000+20)
-    assert.equal(ui.stats.strokes,(i+1)*3*8)
+    assert.equal(ui.stats.curves.length,(i+1)*3*8)
     assert.deepEqual(ui.stats.tips.at(-1),[155,211])
     alpha??=ui.stats.alpha
     assert.ok(alpha>0)
@@ -171,7 +176,8 @@ test('Touch follows native pan after pointercancel and caps the backing store',t
   ui.window.scrollY=100
   ui.send('scroll')
   ui.tick(55)
-  assert.equal(ui.stats.strokes,210+3*32)
+  assert.equal(ui.stats.curves.length,3*32)
+  assert.ok(ui.stats.strokes<=25+3*7)
   assert.deepEqual(ui.stats.tips,[[290,51]])
   const canvas=ui.canvases[0]
   assert.equal(canvas.parentNode,ui.document.body)
@@ -210,7 +216,7 @@ test('Crossing the Contact boundary draws a trail without seeding water outside'
   ui.send('pointermove',{clientY:45})
   ui.tick(120)
   assert.equal(ui.count(),2)
-  assert.equal(ui.stats.strokes,3*21)
+  assert.equal(ui.stats.curves.length,3*21)
   ui.tick(1411)
   assert.equal(ui.pending(),0)
   assert.ok(ui.canvases.every(c=>c.hidden))
@@ -285,7 +291,7 @@ test('A delayed Android pan stays connected through cancellation, a frame stall 
   ui.send('touchend',{changedTouches:[{clientX:315,clientY:343}]})
   ui.tick(222)
   assert.deepEqual(ui.stats.tips.at(-1),[315,343])
-  assert.ok(ui.stats.segments.every(([[x,y],[u,v]])=>Math.hypot(u-x,v-y)<20))
+  assert.ok(ui.stats.curves.every(([[x,y],[u,v]])=>Math.hypot(u-x,v-y)<20))
   ui.tick(720)
   assert.equal(ui.pending(),0)
 })
@@ -299,7 +305,7 @@ test('A second touch during momentum works without pointerdown and leaves separa
   ui.send('touchend',{changedTouches:[{clientX:305,clientY:422}]})
   ui.tick(65)
   assert.deepEqual(ui.stats.tips.slice(-2),[[305,422],[65,211]])
-  assert.ok(ui.stats.segments.every(([[x],[u]])=>Math.abs(u-x)<25))
+  assert.ok(ui.stats.curves.every(([[x],[u]])=>Math.abs(u-x)<25))
   ui.tick(720)
   assert.equal(ui.pending(),0)
 })
@@ -328,7 +334,7 @@ test('Batched pointer samples preserve curves without a second tip',t=>{
   ]})
   ui.tick(27)
   assert.deepEqual(ui.stats.tips,[[210,128]])
-  assert.ok(ui.stats.segments.some(([,end])=>end[1]>196))
+  assert.ok(ui.stats.curves.some(([,end])=>end[1]>196))
 })
 
 test('Collapsing a mobile toolbar keeps the overlay buffer, rotating resizes it',t=>{
@@ -346,4 +352,22 @@ test('Collapsing a mobile toolbar keeps the overlay buffer, rotating resizes it'
   ui.tick(70)
   assert.ok(canvas.width>canvas.height)
   assert.ok(canvas.width*canvas.height<=850000)
+})
+
+test('A straight flick makes three curved, changing colours even across a graphite card',t=>{
+  const ui=setup(t)
+  ui.send('pointerdown',{clientX:200,clientY:620},'.work-link')
+  ui.send('pointermove',{clientX:200,clientY:280})
+  ui.tick(26)
+  const {segments,curves,tips}=ui.stats
+  assert.ok(new Set(segments.map(s=>s[2])).size>=15)
+  assert.ok(curves.some(([,p])=>p[0]>207))
+  assert.ok(curves.some(([,p])=>p[0]<193))
+  assert.deepEqual(tips,[[200,280]])
+  assert.ok(segments.length<=30)
+  const old=segments.at(-1)[2]
+  ui.send('pointermove',{clientX:240,clientY:200})
+  ui.tick(42)
+  assert.notEqual(segments.at(-1)[2],old)
+  assert.deepEqual(tips.at(-1),[240,200])
 })

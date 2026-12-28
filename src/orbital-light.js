@@ -51,91 +51,141 @@ export function extend(path,from,x,y,now){
     path.length=0
     path.push({...from,at:start})
   }
+  // Round the start of each long chord in the incoming direction.
+  // Clamp its handle to avoid loops on a sudden change of direction.
+  const prev=path[path.length-2]||from
+  const vx=from.x-prev.x,vy=from.y-prev.y
+  const reach=min(28,length*.48)
+  const handle=reach/max(1,Math.hypot(vx,vy))
+  const forward=vx*dx+vy*dy>0
+  const bendX=forward?vx*handle-dx*reach/length:0
+  const bendY=forward?vy*handle-dy*reach/length:0
   const count=Math.min(48,Math.ceil(length/8))
   for(let i=1;i<=count;i++){
     const t=i/count
-    path.push({x:from.x+dx*t,y:from.y+dy*t,at:start+(now-start)*t,distance:from.distance+length*t})
+    const curve=t*(1-t)**2
+    path.push({x:from.x+dx*t+bendX*curve,y:from.y+dy*t+bendY*curve,
+      at:start+(now-start)*t,distance:from.distance+length*t})
   }
   if(path.length>72)path.splice(0,path.length-72)
   return path.at(-1)
 }
 
-// A short flick needs some separation between the strands even if the
-// phone batches every sample into the same animation frame.
+// Each scene starts the spectrum at a different colour. The sparks and
+// filaments then travel through the same spectrum, even on the graphite cards.
+const spectrum=['#51ffe0','#51cdff','#9093ff','#cd80ff','#ff75aa','#ffac58','#ffe58e','#56ffd5']
+const inks=[star,ink,eye,pollen]
+const phases=[0,1,4,5]
+const gradient=spectrum.flatMap((a,i)=>{
+  const b=spectrum[(i+1)%spectrum.length]
+  return Array.from({length:32},(_,step)=>{
+    let code='#'
+    for(let c=1;c<7;c+=2){
+      const start=parseInt(a.slice(c,c+2),16),end=parseInt(b.slice(c,c+2),16)
+      code+=Math.round(start+(end-start)*step/32).toString(16).padStart(2,'0')
+    }
+    return code
+  })
+})
+
+// Work in arc length so we keep the curl through a fast or batched swipe.
+// The newest point is always exact. Only the fading tail is smoothed.
 export function trail(ctx,path,now,colors){
   const head=path.at(-1)
   if(!head||now-head.at>=life){path.length=0;return}
   while(path.length>2&&(now-path[1].at>=life||head.distance-path[1].distance>400))path.shift()
   if(path.length<2)return
+  const shine=1-max(0,now-head.at)/life
+  const origin=(phases[inks.indexOf(colors)]??0)*32
+  const hue=origin+head.distance*.36+max(0,now-head.at)*.064
+  const tail=path[0]
   ctx.save()
   ctx.globalCompositeOperation='lighter'
   ctx.lineCap='round'
+  ctx.lineJoin='round'
   for(let lane=0;lane<3;lane++){
-    let x=path[0].x,y=path[0].y
+    let x=tail.x,y=tail.y,px=x,py=y
+    ctx.beginPath()
+    ctx.moveTo(x,y)
     for(let i=1;i<path.length;i++){
       const a=path[i-1],b=path[i],c=path[i+1]||b
       const dx=c.x-a.x,dy=c.y-a.y
-      const age=min(1,max(0,(now-b.at)/life,(head.distance-b.distance)/400))
-      const phase=b.distance*.032+age*5+lane*turn/3
-      const depth=.68+.32*cos(phase)
-      const offset=sin(phase)*(1+age*23)/max(1,Math.hypot(dx,dy))
-      const px=b.x-dy*offset,py=b.y+dx*offset
-      ctx.lineWidth=(.64+1.76*depth)*(1-.53*age)
-      ctx.globalAlpha=(1-age)**1.55*.97*depth
-      ctx.strokeStyle=colors[lane===2?3:lane]
-      ctx.beginPath()
-      ctx.moveTo(x,y)
-      ctx.lineTo(px,py)
+      const behind=head.distance-b.distance
+      const age=min(1,max(0,(now-b.at)/life,behind/400))
+      const phase=b.distance*.034-age*2.4+lane*turn/3
+      const spread=(1-Math.exp(-behind/38))*(9+age*10)
+      const offset=sin(phase)*spread/max(1,Math.hypot(dx,dy))
+      const u=b.x-dy*offset,v=b.y+dx*offset
+      x=b===head?u:(px+u)*.5
+      y=b===head?v:(py+v)*.5
+      ctx.quadraticCurveTo(px,py,x,y)
+      px=u;py=v
+      // A single curved stroke covers several samples. Avoid hundreds of
+      // separate draw calls and bright joins at every interpolated vertex.
+      if(i%5&&b!==head)continue
+      const depth=.76+.24*cos(phase)
+      const light=(1-age)**1.23*depth
+      const tint=gradient[Math.floor(hue+lane*79-behind*.45)&255]
+      ctx.strokeStyle=tint
+      ctx.lineWidth=(1+1.12*depth)*(1-.48*age)
+      ctx.globalAlpha=light
       ctx.stroke()
-      ctx.fillStyle=colors[4]
-      ctx.fillRect(px+sin(b.distance)*age*31,py+cos(b.distance*.3)*age*31,1.5,1.5)
-      x=px;y=py
+      ctx.fillStyle=tint
+      ctx.fillRect(px+sin(b.distance)*age*33,py+cos(b.distance*.3)*age*33,1.7,1.7)
+      if(b!==head){
+        ctx.beginPath()
+        ctx.moveTo(x,y)
+      }
     }
   }
-  const shine=1-max(0,now-head.at)/life
-  glow(ctx,head.x,head.y,32,colors[0],.77*shine)
-  glint(ctx,head.x,head.y,8,colors[4],shine)
+  glow(ctx,head.x,head.y,32,gradient[Math.floor(hue)&255],.88*shine)
+  glint(ctx,head.x,head.y,7,colors[4],shine)
   ctx.restore()
 }
 
 const fract=n=>n-Math.floor(n)
 // The same depth, arc and starting position survive a reversal.
-let points
+let bands
 function field(){
-  return points??=Array.from({length:210},(_,j)=>({
-    a:turn*fract(j*.618033989),b:fract(j*.38471+.54),c:fract(j*.732051+.27),d:fract(j*.12959+.82)
-  }))
+  if(bands)return bands
+  // Sort once, keeping all 210 stars but submitting only 25 strokes.
+  bands=Array.from({length:25},(_,j)=>({color:star[j%5],depth:(Math.floor(j/5)+.5)/5,dots:[]}))
+  for(let i=0;i<210;i++){
+    const d=fract(i*.12959+.82)
+    bands[Math.floor(d*5)*5+i%5].dots.push({
+      a:turn*fract(i*.618033989),b:fract(i*.38471+.54),c:fract(i*.732051+.27),
+      depth:.35+d*d*1.09,spread:.095+d*d*d*.92,right:i%2===0,flare:i%31===0
+    })
+  }
+  return bands
 }
 
 // Scroll distance advances the field. Faster, closer particles draw longer
 // arcs around the two margins, leaving the reading column clear.
 export function slipstream(ctx,width,height,shift,velocity){
-  const speed=min(1,Math.abs(velocity)/1.3)
-  const light=Math.sqrt(speed)
-  const dots=field()
+  const light=Math.sqrt(min(1,Math.abs(velocity)/1.3))
   const widthAt=min(width*.255,200)
   ctx.save()
   ctx.globalCompositeOperation='lighter'
   ctx.lineCap='round'
-  for(let i=0;i<dots.length;i++){
-    const {a,b,c,d}=dots[i]
-    const depth=.35+d*d*1.09
-    const t=fract(b-shift*depth/height)
-    const y=t*(height+100)-50
-    const right=i%2===0
-    const span=right?-widthAt:widthAt
-    const angle=t*7.6+2.7*right+shift*.00063
-    const arc=.39+.19*sin(angle)
-    const x=(right?width:0)+span*(arc+(c-.5)*(.095+d*d*d*.92)+.054*sin(a+shift*.003))
-    const reach=velocity*depth*(4+13*c*c)
-    ctx.globalAlpha=light*(.17+d*.58)
-    ctx.lineWidth=.5+depth*.71
-    ctx.strokeStyle=star[i%5]
+  for(const band of field()){
     ctx.beginPath()
-    ctx.moveTo(x,y)
-    ctx.lineTo(x+span*.19*(sin(angle+7.6*reach/(height+100))-sin(angle)),y+reach)
+    for(const {a,b,c,depth,spread,right,flare} of band.dots){
+      const t=fract(b-shift*depth/height)
+      const y=t*(height+100)-50
+      const span=right?-widthAt:widthAt
+      const angle=t*7.6+2.7*right+shift*.00063
+      const arc=.39+.19*sin(angle)
+      const x=(right?width:0)+span*(arc+(c-.5)*spread+.054*sin(a+shift*.003))
+      const reach=velocity*depth*(4+13*c*c)
+      ctx.moveTo(x,y)
+      ctx.lineTo(x+span*.19*(sin(angle+7.6*reach/(height+100))-sin(angle)),y+reach)
+      if(flare)glow(ctx,x,y,3+depth*4,star[0],.34*light)
+    }
+    ctx.globalAlpha=light*(.17+band.depth*.58)
+    ctx.lineWidth=.5+(.35+band.depth*band.depth*1.09)*.71
+    ctx.strokeStyle=band.color
     ctx.stroke()
-    if(i%31===0)glow(ctx,x,y,3+depth*4,star[0],.34*light)
   }
   ctx.restore()
 }
