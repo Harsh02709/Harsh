@@ -36,7 +36,10 @@ function setup(t,missing=false){
   const body={isConnected:true,appendChild(child){child.parentNode=body}}
   const document=Object.assign(new EventTarget(),{body,createElement(){
     count++
-    const canvas={setAttribute(){},getContext:()=>missing?null:ctx}
+    const canvas={setAttribute(){},getContext(type,options){
+      this.options=options
+      return missing?null:ctx
+    }}
     canvases.push(canvas)
     return canvas
   }})
@@ -389,4 +392,30 @@ test('A tap leaves the sky alone, swiping temporarily prioritizes input over bac
   ui.send('touchmove',{touches:[{clientX:110,clientY:176}]})
   ui.send('touchcancel')
   assert.equal(ui.swiping(120),false)
+})
+
+test('The swipe layer uses normal alpha compositing and only appears on a drawn frame',t=>{
+  const ui=setup(t)
+  ui.send('pointerdown')
+  ui.send('pointermove',{clientY:132})
+  const [layer]=ui.canvases
+  assert.equal(layer.options.alpha,true)
+  assert.equal(layer.options.desynchronized,false)
+  assert.equal(layer.hidden,true)
+  ui.tick(30)
+  assert.equal(layer.hidden,false)
+  assert.ok(ui.stats.curves.length)
+  ui.send('pointercancel')
+  ui.send('touchend')
+  ui.tick(500)
+  assert.equal(layer.hidden,true)
+  ui.send('wheel')
+  ui.window.scrollY=123
+  ui.send('scroll')
+  assert.equal(layer.hidden,true)
+  ui.tick(525)
+  assert.equal(layer.hidden,false)
+  assert.equal(ui.count(),1)
+  ui.send('blur')
+  assert.equal(layer.hidden,true)
 })

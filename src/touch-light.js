@@ -35,12 +35,14 @@ export function installTouch(){
     if(!layer){
       layer=document.createElement('canvas')
       layer.className='touch-light'
+      layer.hidden=true
       layer.setAttribute('aria-hidden','true')
-      try{ctx=layer.getContext('2d',{desynchronized:true})}catch{}
+      // Keep this transparent layer in the page compositor. The Android
+      // direct drawing path can cover the entire page in black while active.
+      try{ctx=layer.getContext('2d',{alpha:true,desynchronized:false})}catch{}
     }
     if(!ctx)return
     if(layer.parentNode!==host)host.appendChild(layer)
-    layer.hidden=false
     frame=requestAnimationFrame(draw)
   }
   function draw(now){
@@ -65,8 +67,8 @@ export function installTouch(){
       trail(ctx,path,now,colors)
       if(!path.length)strokes.splice(i,1)
     }
-    if(scrolling||strokes.length)frame=requestAnimationFrame(draw)
-    else layer.hidden=true
+    layer.hidden=!scrolling&&!strokes.length
+    if(!layer.hidden)frame=requestAnimationFrame(draw)
   }
   // Only user-driven document motion supplies streaks. Measuring the actual
   // scroll includes momentum and keeps both edges in sync through reversals.
