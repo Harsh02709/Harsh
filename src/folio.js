@@ -89,13 +89,13 @@ function render(){
       </section>
     </main>
     <footer id="write">
-      <div class="contact-water">
+      <div class="contact">
         <small>Contact</small>
-        <h2><a href="mailto:${person.email}" aria-label="${person.email}"><span aria-hidden="true" class="address">${Array.from(person.email,c=>`<span>${c}</span>`).join('')}</span></a></h2>
+        <h2><a class="address" href="mailto:${person.email}">${person.email}</a></h2>
         <div class="links">
-          <button class="copy"><span>Copy email</span></button><span role="status"></span>
-          ${outside(person.github,'<span>GitHub</span>')}${outside(person.linkedin,'<span>LinkedIn</span>')}
-          <a href="./NOTICE.txt"><span>Credits</span></a><a href="#start"><span>Back to top</span></a>
+          <button class="copy">Copy email</button><span role="status"></span>
+          ${outside(person.github,'GitHub')}${outside(person.linkedin,'LinkedIn')}
+          <a href="./NOTICE.txt">Credits</a><a href="#start">Back to top</a>
         </div>
       </div>
     </footer>`

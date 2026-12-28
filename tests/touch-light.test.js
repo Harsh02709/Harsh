@@ -2,7 +2,6 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {installTouch} from '../src/touch-light.js'
 import {extend,palette,slipstream,trail} from '../src/orbital-light.js'
-import {pool} from '../src/contact-water.js'
 
 function scene(){
   const stats={strokes:0,points:0,tips:[],segments:[],curves:[]}
@@ -31,7 +30,6 @@ function setup(t,missing=false){
   const {ctx,stats}=scene()
   const callbacks=new Map()
   const canvases=[]
-  const label={style:{},getBoundingClientRect:()=>({left:87.5,top:201,width:20,height:20})}
   let count=0,now=10,id=0
   const body={isConnected:true,appendChild(child){child.parentNode=body}}
   const document=Object.assign(new EventTarget(),{body,createElement(){
@@ -44,10 +42,6 @@ function setup(t,missing=false){
     return canvas
   }})
   const window=Object.assign(new EventTarget(),{innerWidth:390,innerHeight:844,devicePixelRatio:3,scrollY:0})
-  const contact={
-    isConnected:true,querySelectorAll:()=>[label],appendChild(child){child.parentNode=contact},
-    getBoundingClientRect:()=>({left:0,top:120,width:390,height:245})
-  }
   const motion=new EventTarget(),contrast=new EventTarget(),connection=new EventTarget()
   t.after(()=>window.dispatchEvent(new Event('blur')))
   for(const [key,value] of Object.entries({
@@ -62,9 +56,9 @@ function setup(t,missing=false){
   }
   const swiping=installTouch()
   return {swiping,
-    motion,contrast,connection,canvases,contact,label,stats,window,document,count:()=>count,pending:()=>callbacks.size,
+    motion,contrast,connection,canvases,stats,window,document,count:()=>count,pending:()=>callbacks.size,
     send(type,props={},selector='.opening'){
-      window.closest=s=>s.split(',').includes(selector)?(selector==='.contact-water'?contact:window):null
+      window.closest=s=>s.split(',').includes(selector)?window:null
       const event=Object.assign(new Event(type,{cancelable:true}),
         {pointerId:5,isPrimary:true,button:0,pointerType:'touch',clientX:97.5,clientY:211},props)
       const target=type==='scroll'?document:window
@@ -193,57 +187,31 @@ test('Touch follows native pan after pointercancel and caps the backing store',t
   assert.equal(ui.pending(),0)
 })
 
-test('Contact-only ripple bends nearby text, springs back and releases the surface',t=>{
+test('Contact taps leave native links alone and never start a ripple',t=>{
   const ui=setup(t)
-  ui.send('pointerdown',{},'.contact-water')
-  ui.send('pointerup')
-  ui.tick(18)
-  const canvas=ui.canvases[0]
-  assert.equal(canvas.parentNode,ui.contact)
-  assert.equal(canvas.hidden,false)
-  assert.equal(ui.count(),1)
-  assert.ok(ui.stats.image.some((c,i)=>i%4===3&&c>0))
-  assert.match(ui.label.style.transform,/translate\([^,]+,[0-9.]+px\)/)
-  for(let t=30;t<=220;t+=10)ui.tick(t)
-  assert.match(ui.label.style.transform,/translate\([^,]+,-/)
-  ui.tick(1420)
-  assert.equal(ui.label.style.transform,'')
-  assert.equal(canvas.hidden,true)
+  for(const selector of ['#write','.contact','.address','.copy']){
+    ui.send('pointerdown',{},selector)
+    ui.send('pointerup',{},selector)
+    ui.tick(50)
+  }
+  assert.equal(ui.count(),0)
   assert.equal(ui.pending(),0)
 })
 
-test('Crossing the Contact boundary draws a trail without seeding water outside',t=>{
+test('One canvas and one frame callback serve an entire stroke across Contact',t=>{
   const ui=setup(t)
-  ui.send('pointerdown',{},'.contact-water')
+  ui.send('pointerdown',{},'#write')
+  ui.send('pointermove',{clientY:147},'.address')
   ui.tick(60)
-  ui.send('pointermove',{clientY:45})
-  ui.tick(120)
-  assert.equal(ui.count(),2)
-  assert.equal(ui.stats.curves.length,3*21)
-  ui.tick(1411)
+  ui.send('pointermove',{clientY:45},'.opening')
+  ui.tick(80)
+  assert.equal(ui.count(),1)
+  assert.equal(ui.canvases[0].parentNode,ui.document.body)
+  assert.equal(ui.pending(),1)
+  assert.deepEqual(ui.stats.tips,[[97.5,147],[97.5,45]])
+  ui.tick(520)
   assert.equal(ui.pending(),0)
-  assert.ok(ui.canvases.every(c=>c.hidden))
-  ui.send('pointerdown',{clientY:119},'.contact-water')
-  assert.equal(ui.pending(),0)
-})
-
-test('Water pushes out, interferes and dissipates within the grid',()=>{
-  const p=pool(390,252),q=pool(390,252)
-  p.drop(135,-1)
-  assert.equal(p.sample(135,0),0)
-  p.drop(135,124)
-  q.drop(135,124)
-  q.drop(205,124)
-  assert.ok(p.sample(135,124)<-.7)
-  for(let n=0;n<33;n++){p.step();q.step()}
-  const h=p.sample(170,124)
-  assert.ok(Math.abs(h)>.025)
-  assert.ok(Math.abs(q.sample(170,124)-2*h)<.008)
-  assert.equal(q.sample(170,-1),0)
-  for(let n=0;n<100;n++)q.step()
-  assert.ok(Math.abs(q.sample(170,124))<.004)
-  const wide=pool(4096,1152)
-  assert.ok(wide.cols<=480&&wide.rows<=192)
+  assert.ok(ui.canvases[0].hidden)
 })
 
 test('The logo, flight controls, pinch zoom and accessibility preferences stay clear',t=>{
@@ -253,30 +221,29 @@ test('The logo, flight controls, pinch zoom and accessibility preferences stay c
     ui.send('pointermove',{clientY:240},selector)
   }
   assert.equal(ui.count(),0)
-  ui.send('pointerdown',{},'.contact-water')
+  ui.send('pointerdown',{},'#write')
   ui.send('pointermove',{clientY:240})
-  assert.equal(ui.pending(),2)
+  assert.equal(ui.pending(),1)
   ui.send('pointerdown',{isPrimary:false})
   assert.equal(ui.pending(),0)
   for(const [preference,key] of [[ui.motion,'matches'],[ui.contrast,'matches'],[ui.connection,'saveData']]){
-    ui.send('pointerdown',{},'.contact-water')
+    ui.send('pointerdown',{},'#write')
     ui.send('pointermove',{clientY:240})
     ui.tick(28)
-    assert.equal(ui.pending(),2)
+    assert.equal(ui.pending(),1)
     preference[key]=true
     preference.dispatchEvent(new Event('change'))
-    ui.send('pointerdown',{},'.contact-water')
+    ui.send('pointerdown',{},'#write')
     ui.send('pointermove',{clientY:240})
     assert.equal(ui.pending(),0)
     assert.ok(ui.canvases.every(c=>c.hidden))
-    assert.equal(ui.label.style.transform,'')
     preference[key]=false
   }
 })
 
 test('A missing 2D canvas never blocks native actions or starts a render loop',t=>{
   const ui=setup(t,true)
-  ui.send('pointerdown',{},'.contact-water')
+  ui.send('pointerdown',{},'#write')
   ui.send('pointermove',{clientY:240})
   ui.send('pointerup')
   assert.equal(ui.pending(),0)
@@ -420,16 +387,16 @@ test('The swipe layer uses normal alpha compositing and only appears on a drawn 
   assert.equal(layer.hidden,true)
 })
 
-test('Fast contact swipes update the tip every frame without shading water every frame',t=>{
+test('The contact tip follows every move without reading or uploading pixels',t=>{
   const ui=setup(t)
-  ui.send('pointerdown',{},'.contact-water')
+  ui.send('pointerdown',{},'#write')
   for(let i=1;i<=12;i++){
     ui.send('pointermove',{clientX:98+i*9})
     ui.tick(10+i*8)
   }
   assert.equal(ui.stats.tips.length,12)
   assert.deepEqual(ui.stats.tips.at(-1),[206,211])
-  assert.equal(ui.stats.paints,3)
+  assert.equal(ui.stats.paints,undefined)
   ui.send('touchcancel')
   assert.equal(ui.pending(),0)
   assert.ok(ui.canvases.every(c=>c.hidden))

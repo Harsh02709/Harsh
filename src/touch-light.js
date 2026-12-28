@@ -1,5 +1,4 @@
 import {extend,palette,slipstream,trail} from './orbital-light.js'
-import {contactWater} from './contact-water.js'
 
 const ignore='.signet,.logo,.stick,.boost,.engine-panel,.plate canvas,input,textarea,select,[contenteditable],[inert],:disabled'
 const action='button,a,summary,[role="button"]'
@@ -11,7 +10,7 @@ export function installTouch(){
   const disabled=()=>document.hidden||motion.matches||contrast.matches||connection?.saveData
   const passive={passive:true,capture:true}
   const strokes=[]
-  let layer,ctx,host,active,water,frame=0
+  let layer,ctx,host,active,frame=0
   let busyUntil=0
   let w=window.innerWidth,h=window.innerHeight
   // Avoid forcing layout after the background has updated its CSS.
@@ -28,7 +27,6 @@ export function installTouch(){
     active=null
     strokes.length=0
     if(layer)layer.hidden=true
-    water?.reset()
   }
   function wake(){
     if(frame)return
@@ -104,12 +102,7 @@ export function installTouch(){
     const parent=target.closest('dialog[open]')||document.body
     if(host!==parent){clear();host=parent}
     top=window.scrollY
-    const contact=target.closest('.contact-water')
-    if(contact){
-      water??=contactWater(contact)
-      water.press(point)
-    }
-    active={id:e.pointerId,touch:point!==e||e.pointerType==='touch',contact,
+    active={id:e.pointerId,touch:point!==e||e.pointerType==='touch',
       path:[],colors:palette(target),
       last:{x:point.clientX,y:point.clientY,at:performance.now(),distance:0}}
   }
@@ -125,7 +118,6 @@ export function installTouch(){
       if(strokes.length===3)strokes.shift()
       strokes.push(active)
     }
-    if(active.contact)water.drag(point)
     if(active.touch&&host===document.body)armedUntil=now+420
     wake()
   }

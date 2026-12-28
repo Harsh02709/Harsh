@@ -105,11 +105,8 @@ header nav a:after{content:'';position:absolute;bottom:.24em;left:0;right:0;heig
 .links a,.copy{border-bottom:1px solid #d9e0ea66}
 .links a:first-child{color:var(--amber)}
 #write{display:flex;flex-direction:column;justify-content:flex-end;min-height:100svh;padding:min(56svh,max(15svh,100svh - 15rem - min(12vw,225px))) 0 0;background:linear-gradient(transparent 45%,#030409ad 84%)}
-/* The flower shares the footer, but only the text below it sits in water. */
-.contact-water{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;width:100%;padding:0 var(--edge) max(6svh,env(safe-area-inset-bottom))}
-.contact-water canvas{position:absolute;inset:0;z-index:-1;pointer-events:none;object-fit:fill;mask-image:linear-gradient(transparent,#000 20px)}
+.contact{position:relative;display:flex;flex-direction:column;align-items:center;width:100%;padding:0 var(--edge) max(6svh,env(safe-area-inset-bottom))}
 .address{white-space:nowrap}
-.address span{display:inline-block}
 #write h2{font-size:min(8.35vw,158px);margin:.3em 0 .14em;letter-spacing:-.031em;max-width:100%}
 #write .links{position:relative;justify-content:center}
 #write [role=status]{position:absolute;inset:auto 0 100%;text-align:center;color:var(--amber);font-size:.9em;line-height:1.5;pointer-events:none}
