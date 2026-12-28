@@ -1,6 +1,6 @@
 import {vertex,fragment,dustVertex,dustFragment,grainMap} from './afterglow.js'
 import {viewAt} from './orbit-shot.js'
-import {softwareGL,governor} from './quality.js'
+import {softwareGL} from './quality.js'
 
 async function load(name){
   const image=new Image()
@@ -13,8 +13,7 @@ async function load(name){
 export async function observatory(canvas,gl){
   const photo=await load('milky-way.webp')
   const soft=softwareGL(gl)
-  const adapt=governor(.56,soft?.7:1)
-  const maxPixels=soft?624000:2073600
+
   const textures=[],programs=[]
   // Don't queue more full-screen work behind a slow mobile GPU. A zero
   // timeout polls once, allowing the page and input overlay to keep going.
@@ -89,40 +88,33 @@ export async function observatory(canvas,gl){
     if(gl.getError()!==gl.NO_ERROR)throw Error('Could not prepare the star field')
   }catch(error){dispose();throw error}
 
-  let last=0,quality=soft?.7:1
-  function draw(time,width,height,x,y,now,moving,clock,busy=false){
+  // Keep the pixel grid, particle IDs and grain size constant from touch
+  // down to release. A changing URL bar can settle before we resize.
+  function draw(time,width,height,x,y,clock,panning=false){
     const view=viewAt(time,width/height,x,y,clock)
-    // Let the governor see repeated stalls during a swipe. The old 140 ms
-    // cutoff hid every frame that could trigger its emergency downscale.
-    if(moving&&last)quality=adapt(now-last)
-    last=moving?now:0
-    // During a drag, reserve more of the frame for the live trail.
-    const scale=busy?.48:moving?quality:1
-    const dpr=Math.min(devicePixelRatio,2,Math.sqrt(maxPixels/(width*height)))*scale
+    const mobile=width<=1024
+    const maxPixels=soft?624000:mobile?960000:2073600
+    const dpr=Math.min(devicePixelRatio,mobile?1.5:2,Math.sqrt(maxPixels/(width*height)))
     const w=Math.round(width*dpr),h=Math.round(height*dpr)
-    // Mobile toolbar changes can otherwise reallocate two WebGL buffers
-    // every frame. Pixel caps can also change width as the toolbar moves.
-    const resize=busy&&canvas.width&&canvas.height
-      ?Math.abs(canvas.width-w)>w*.08||Math.abs(canvas.height-h)>h*.08
-      :canvas.width!==w||canvas.height!==h
-    if(resize){
+    const toolbar=panning&&mobile&&Math.abs(canvas.height-h)<h*.15&&Math.abs(canvas.width-w)<w*.08
+    if(!toolbar&&(canvas.width!==w||canvas.height!==h)){
       if(canvas.width!==w)canvas.width=w
       if(canvas.height!==h)canvas.height=h
       gl.viewport(0,0,w,h)
     }
     trace(view,1)
     gl.drawArrays(gl.TRIANGLES,0,3)
-    // Use the same stable seed prefix and conserve the luminous area
-    // of the point sprites as we thin the field during fast movement.
+    // Spend less on vertex processing on phones. The sample pattern is
+    // chosen by device class, never by scroll speed or by the touch layer.
     const total=soft?56000:96000
-    const count=busy?(soft?12000:20000):total
-    particles(view,Math.sqrt(total/count))
+    const count=mobile?total/2:total
+    particles(view,mobile?1.12:1)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE,gl.ONE)
     gl.drawArrays(gl.POINTS,0,count)
     gl.disable(gl.BLEND)
     if(gl.isContextLost())throw Error('Graphics context lost')
-    if(width<=1024&&!fence)fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+    if(mobile&&!fence)fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     return view
   }
   return {draw,dispose,soft,ready}

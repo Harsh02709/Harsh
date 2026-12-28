@@ -363,7 +363,8 @@ void main(){
     value=mix(value,grain*.97,grow);
   }
   float factor=clamp(min(viewport.x,viewport.y)/550.,.53,1.85);
-  tint=value*pulse*factor;
+  // Preserve the light of the sparse mobile set without widening the grains.
+  tint=value*pulse*factor*(particleScale>1.?1.59:1.);
   gl_Position=vec4(2.*xy/vec2(width,1.),0.,1.);
   gl_PointSize=particleScale*clamp((1.29+pow(d,12.)*2.3+1.32*pow(h,18.))*sqrt(min(viewport.x,viewport.y)/472.),1.32,7.);
 }`

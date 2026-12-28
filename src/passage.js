@@ -71,19 +71,19 @@ export function journey(root,swiping){
       request()
     }catch{fallback()}
   }
-  function camera(at,now,moving,busy){
+  function camera(at,now,busy){
     const read=ease((at-1.62)/.86)*(1-ease((at-3.64)/1.33))+ease((at-7.16)/1.14)*(1-ease((at-9)/.78))
     const shade=scene?read*(width<height?.56:.21):ease(at/2.1)*.84
     sky.style.setProperty('--shade',shade.toFixed(3))
     if(scene){
       try{
         sceneTime+=Math.min(.15,Math.max(0,now-lastRender)/1000)
-        pose=scene.draw(at,width,height,x,y,now,moving,sceneTime,busy)
+        pose=scene.draw(at,width,height,x,y,sceneTime,busy)
         root.classList.toggle('unfolded',pose.orbit[3]>=.74)
         if(!root.classList.contains('live'))root.classList.add('live')
       }catch{fallback()}
     }else{
-      sky.style.setProperty('--crop',(1+.56*ease(at/2.3)-.33*ease((at-3)/7)).toFixed(3))
+      sky.style.setProperty('--crop',width<=1024?'1':(1+.56*ease(at/2.3)-.33*ease((at-3)/7)).toFixed(3))
     }
   }
   function composeOpening(scroll){
@@ -91,7 +91,7 @@ export function journey(root,swiping){
     const leave=ease((p-.07)/.55)
     const focus=opening.contains(document.activeElement)&&document.activeElement.matches(':focus-visible')
     opening.style.setProperty('--veil',String(1-leave))
-    title.style.transform=focus?'none':'translate3d('+(-7*leave)+'%,'+(-16*leave)+'%,0) scale('+(1+leave*.56)+')'
+    title.style.transform=focus?'none':'translate3d('+(-7*leave)+'%,'+(-16*leave)+'%,0) scale('+(width<=1024?1:1+leave*.56)+')'
     title.style.opacity=focus?'1':1-ease((p-.075)/.425)
     rail.style.opacity=focus?'1':1-ease(p/.2)
     title.style.pointerEvents=p>.48?'none':''
@@ -108,7 +108,9 @@ export function journey(root,swiping){
     const entry=1-ease((at-1.82)/1.05)
     if(!dirty&&priorEntry===entry)return
     priorEntry=entry
-    index.style.transform='perspective(1200px) translateZ('+(-260*entry)+'px) rotateY('+(-11*entry)+'deg)'
+    index.style.transform=width<=1024
+      ?'translateY('+Math.round(28*entry)+'px)'
+      :'perspective(1200px) translateZ('+(-260*entry)+'px) rotateY('+(-11*entry)+'deg)'
   }
   function update(now){
     frame=0
@@ -129,23 +131,22 @@ export function journey(root,swiping){
     // clock. The two background WebGL contexts can yield on a phone.
     const mobile=width<=1024
     const busy=mobile&&(delta!==0||swiping(now))
-    // Keep the lower resolution through the easing tail. Restore only
-    // once, rather than resizing twice right after the finger lifts.
+    // Pace background frames through the easing tail. Never rescale on touch.
     coasting=busy||(coasting&&moving)
     let rendered=false
-    const interval=scene?.soft?47:coasting?31:0
+    const interval=!scene?0:scene.soft?48:coasting?32:0
     const available=scene?.ready()!==false
     if(dirty||moving||!settled){
       compose(scroll,time)
-      if(available&&(dirty||now-lastRender>=interval||!moving)){
-        camera(time,now,moving,coasting)
+      if(available&&(now-lastRender>=interval||!moving||!lastRender)){
+        camera(time,now,coasting)
         rendered=!!scene
         lastRender=now
         settled=!moving
         dirty=false
       }else settled=false
     }else if(available&&scene&&!busy&&now-lastRender>=(scene.soft?133:(time<.2||time>9.94?49:31))){
-      camera(time,now,false,false)
+      camera(time,now,false)
       rendered=true
       lastRender=now
     }

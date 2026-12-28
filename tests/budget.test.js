@@ -30,7 +30,7 @@ test('Blender distance model retains expressive rig, cloth, colours and a bounde
   for(const n of ['Head','EyeL','EyeR','Coat','BootL','BootR','ArmL','ArmR','KneeL','KneeR','ElbowL','ElbowR','Ribbon','Lining'])assert.ok(scene.getObjectByName(n),n)
 })
 
-test('A slow phone swipe reduces the sky buffer after repeated stalls and restores it at rest',async t=>{
+test('The sky stays crisp through stalls, swipes, URL bar motion and release',async t=>{
   const {observatory}=await import('../src/observatory.js')
   for(const [key,value] of Object.entries({Image:class{async decode(){}},devicePixelRatio:2})){
     const old=Object.getOwnPropertyDescriptor(globalThis,key)
@@ -50,31 +50,27 @@ test('A slow phone swipe reduces the sky buffer after repeated stalls and restor
     },deleteSync:sync=>released.push(sync)})
   const canvas={}
   const sky=await observatory(canvas,gl)
-  const frame=(now,moving=true)=>sky.draw(2,390,844,0,0,now,moving,now/1000)
-  frame(20)
+  const frame=(now,pan=true,w=390,h=844)=>sky.draw(2,w,h,0,0,now/1000,pan)
+  frame(20,false)
   assert.equal(sky.ready(),false,'Yield to the trail while the sky is still on the GPU')
   completed=true
   assert.equal(sky.ready(),true)
   assert.equal(released.length,1)
-  const full=canvas.width
-  frame(205)
-  assert.equal(canvas.width,full)
-  frame(410)
-  assert.ok(canvas.width<full)
-  frame(445,false)
-  assert.equal(canvas.width,full)
-  const h=canvas.height
+  const full=[canvas.width,canvas.height,draws.at(-1)]
+  assert.deepEqual(full,[585,1266,48000])
+  for(const ms of [55,235,456,797,830,864]){
+    frame(ms)
+    assert.deepEqual([canvas.width,canvas.height,draws.at(-1)],full)
+  }
+  frame(900,true,390,896)
+  assert.equal(canvas.height,full[1])
+  frame(1190,false)
+  assert.deepEqual([canvas.width,canvas.height,draws.at(-1)],full)
+  frame(1240,true,844,390)
+  assert.deepEqual([canvas.width,canvas.height],[1266,585])
+  frame(1300,false,1366,768)
   assert.equal(draws.at(-1),96000)
-  sky.draw(2,390,844,0,0,480,true,.48,true)
-  assert.ok(canvas.height<h)
-  assert.equal(draws.at(-1),20000)
-  assert.ok(canvas.width*canvas.height<=.25*full*h)
-  const panHeight=canvas.height
-  sky.draw(2,390,872,0,0,514,true,.514,true)
-  assert.equal(canvas.height,panHeight)
-  frame(582,false)
-  assert.equal(draws.at(-1),96000)
-  assert.equal(canvas.height,h)
+  assert.ok(canvas.width>1366)
   sky.dispose()
   assert.equal(released.length,2,'Release the last pending fence on context disposal')
 })
