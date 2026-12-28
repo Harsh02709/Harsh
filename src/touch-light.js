@@ -48,7 +48,7 @@ export function installTouch(){
   function draw(now){
     frame=0
     if(disabled()||!host.isConnected||host.open===false||!w||!h){clear();return}
-    const density=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(600000/(w*h)))
+    const density=Math.min(window.devicePixelRatio||1,w<=1024?1.25:1.5,Math.sqrt(600000/(w*h)))
     const width=Math.floor(w*density),height=Math.floor(h*density)
     // Browser chrome changes the viewport repeatedly during a mobile pan.
     // Scale the existing buffer through small changes instead of clearing
@@ -67,8 +67,10 @@ export function installTouch(){
       trail(ctx,path,now,colors)
       if(!path.length)strokes.splice(i,1)
     }
-    layer.hidden=!scrolling&&!strokes.length
-    if(!layer.hidden)frame=requestAnimationFrame(draw)
+    if(scrolling||strokes.length){
+      if(layer.hidden)layer.hidden=false
+      frame=requestAnimationFrame(draw)
+    }else layer.hidden=true
   }
   // Only user-driven document motion supplies streaks. Measuring the actual
   // scroll includes momentum and keeps both edges in sync through reversals.

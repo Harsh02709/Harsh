@@ -21,7 +21,7 @@ function scene(){
     },
     stroke(){stats.strokes++;stats.alpha=this.globalAlpha;stats.segments.push([this.start,this.end,this.strokeStyle])},
     createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},
-    putImageData(image){stats.image=image.data},
+    putImageData(image){stats.image=image.data;stats.paints=(stats.paints||0)+1},
     fillRect(...v){assert.ok(v.every(Number.isFinite));stats.points++}
   },{get(target,k){return target[k]||(()=>{})}})
   return {stats,ctx}
@@ -184,7 +184,7 @@ test('Touch follows native pan after pointercancel and caps the backing store',t
   assert.deepEqual(ui.stats.tips,[[290,51]])
   const canvas=ui.canvases[0]
   assert.equal(canvas.parentNode,ui.document.body)
-  assert.ok(canvas.width*canvas.height<=850000)
+  assert.ok(canvas.width*canvas.height<=515000)
   assert.equal(canvas.hidden,false)
   ui.send('touchend')
   ui.tick(700)
@@ -356,7 +356,7 @@ test('Collapsing a mobile toolbar keeps the overlay buffer, rotating resizes it'
   ui.send('resize')
   ui.tick(70)
   assert.ok(canvas.width>canvas.height)
-  assert.ok(canvas.width*canvas.height<=850000)
+  assert.ok(canvas.width*canvas.height<=515000)
 })
 
 test('A straight flick makes three curved, changing colours even across a graphite card',t=>{
@@ -418,4 +418,19 @@ test('The swipe layer uses normal alpha compositing and only appears on a drawn 
   assert.equal(ui.count(),1)
   ui.send('blur')
   assert.equal(layer.hidden,true)
+})
+
+test('Fast contact swipes update the tip every frame without shading water every frame',t=>{
+  const ui=setup(t)
+  ui.send('pointerdown',{},'.contact-water')
+  for(let i=1;i<=12;i++){
+    ui.send('pointermove',{clientX:98+i*9})
+    ui.tick(10+i*8)
+  }
+  assert.equal(ui.stats.tips.length,12)
+  assert.deepEqual(ui.stats.tips.at(-1),[206,211])
+  assert.equal(ui.stats.paints,3)
+  ui.send('touchcancel')
+  assert.equal(ui.pending(),0)
+  assert.ok(ui.canvases.every(c=>c.hidden))
 })

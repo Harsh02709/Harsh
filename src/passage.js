@@ -21,7 +21,7 @@ export function journey(root,swiping){
   const connection=navigator.connection
   let paused=motion.matches||!!connection?.saveData
   let width,height,limit,offsets,centres,frame=0,previous=0,guideTime=0,guideFrame=0
-  let nextInk=0,coasting=false
+  let nextInk=0,coasting=false,inkTime=0,priorEntry,priorScroll
   let position=-1,time=0,tilt=0,aim=[0,0],x=0,y=0,touch
   let scene,pose,attempted=false,failed=false,dirty=true,sceneTime=0,lastRender=0,settled=false
 
@@ -86,7 +86,7 @@ export function journey(root,swiping){
       sky.style.setProperty('--crop',(1+.56*ease(at/2.3)-.33*ease((at-3)/7)).toFixed(3))
     }
   }
-  function compose(scroll,at){
+  function composeOpening(scroll){
     const p=clamp(scroll/height)
     const leave=ease((p-.07)/.55)
     opening.style.setProperty('--veil',String(1-leave))
@@ -98,7 +98,16 @@ export function journey(root,swiping){
     rail.style.pointerEvents=p>.21?'none':''
     rows[0].style.transform='translateX('+(-leave*24)+'%)'
     rows[1].style.transform='translateX('+(leave*11)+'%)'
+  }
+  function compose(scroll,at){
+    // The opening is fully hidden after the first screen. While the gallery
+    // scrolls, avoid repeated focus queries, CSS invalidation and transforms.
+    const progress=Math.min(height,scroll)
+    if(dirty||priorScroll!==progress)composeOpening(progress)
+    priorScroll=progress
     const entry=1-ease((at-1.82)/1.05)
+    if(!dirty&&priorEntry===entry)return
+    priorEntry=entry
     index.style.transform='perspective(1200px) translateZ('+(-260*entry)+'px) rotateY('+(-11*entry)+'deg)'
   }
   function update(now){
@@ -122,27 +131,35 @@ export function journey(root,swiping){
     // Keep the lower resolution through the easing tail. Restore only
     // once, rather than resizing twice right after the finger lifts.
     coasting=busy||(coasting&&moving)
+    let rendered=false
     const interval=scene?.soft?47:coasting?31:0
     if(dirty||moving||!settled){
       compose(scroll,time)
       if(dirty||now-lastRender>=interval||!moving){
         camera(time,now,moving,coasting)
+        rendered=!!scene
         lastRender=now
         settled=!moving
         dirty=false
       }else settled=false
     }else if(scene&&now-lastRender>=(scene.soft?133:busy?80:(time<.2||time>9.94?49:31))){
       camera(time,now,false,busy)
+      rendered=true
       lastRender=now
     }
     position=scroll
     guideTime+=dt
-    // While moving, update at most one visible work frame per tick.
-    if(busy&&frames.length){
-      frames[nextInk](guideTime)
-      nextInk=(nextInk+1)%frames.length
+    // Spread the card canvases and the butterfly across the gaps between
+    // sky draws. Bound deferral if a slower display has no spare frames.
+    if(coasting&&frames.length){
+      if(!rendered||now-inkTime>=48){
+        frames[nextInk](guideTime)
+        nextInk=(nextInk+1)%frames.length
+        inkTime=now
+      }
     }else for(const draw of frames)draw(guideTime)
-    if(now-guideFrame>=(busy?62:scene?.soft?48:30)||!guideFrame){
+    const guideInterval=coasting?(rendered?85:46):scene?.soft?48:30
+    if(now-guideFrame>=guideInterval||!guideFrame){
       guide.draw(guideTime,width,height,tilt,touch,pose)
       guideFrame=now
     }

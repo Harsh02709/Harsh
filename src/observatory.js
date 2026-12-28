@@ -84,7 +84,8 @@ export async function observatory(canvas,gl){
     // cutoff hid every frame that could trigger its emergency downscale.
     if(moving&&last)quality=adapt(now-last)
     last=moving?now:0
-    const scale=moving||busy?Math.min(quality,busy?.72:1):1
+    // During a drag, reserve more of the frame for the live trail.
+    const scale=moving||busy?Math.min(quality,busy?.62:1):1
     const dpr=Math.min(devicePixelRatio,2,Math.sqrt(maxPixels/(width*height)))*scale
     const w=Math.round(width*dpr),h=Math.round(height*dpr)
     // Mobile toolbar changes can otherwise reallocate two WebGL buffers
@@ -100,7 +101,7 @@ export async function observatory(canvas,gl){
     // Use the same stable seed prefix and conserve the luminous area
     // of the point sprites as we thin the field during fast movement.
     const total=soft?56000:96000
-    const count=busy?(soft?28000:48000):total
+    const count=busy?(soft?24000:36000):total
     particles(view,Math.sqrt(total/count))
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE,gl.ONE)

@@ -55,7 +55,8 @@ test('A slow phone swipe reduces the sky buffer after repeated stalls and restor
   assert.equal(draws.at(-1),96000)
   sky.draw(2,390,844,0,0,480,true,.48,true)
   assert.ok(canvas.height<h)
-  assert.equal(draws.at(-1),48000)
+  assert.equal(draws.at(-1),36000)
+  assert.ok(canvas.width*canvas.height<=.4*full*h)
   const panHeight=canvas.height
   sky.draw(2,390,872,0,0,514,true,.514,true)
   assert.equal(canvas.height,panHeight)

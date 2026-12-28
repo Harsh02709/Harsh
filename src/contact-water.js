@@ -76,7 +76,7 @@ export function contactWater(surface){
   canvas.hidden=true
   surface.appendChild(canvas)
   const type=surface.querySelectorAll('small,.address span,.links a span,.copy span')
-  let pond,image,labels=[],frame=0,clock=0,last
+  let pond,image,labels=[],frame=0,clock=0,last,painted=0
 
   function reset(){
     cancelAnimationFrame(frame)
@@ -84,6 +84,7 @@ export function contactWater(surface){
     canvas.hidden=true
     for(const {node} of labels)node.style.transform=''
     labels=[]
+    painted=0
     pond=last=null
   }
   function measure(box){
@@ -98,6 +99,13 @@ export function contactWater(surface){
   }
   function draw(now){
     if(now-last.time>1400||!surface.isConnected){reset();return}
+    // The light trail gets every display frame. Sample the slower water
+    // separately, keeping elapsed time for the simulation below.
+    if(painted&&now-painted<30){
+      frame=requestAnimationFrame(draw)
+      return
+    }
+    painted=now
     // Fixed physics rate on high refresh displays. Bound catch-up on stalls.
     clock=Math.max(clock,now-60)
     while(clock+stepTime<=now){
@@ -106,7 +114,7 @@ export function contactWater(surface){
     }
     pond.shade(image.data)
     ctx.putImageData(image,0,0)
-    canvas.hidden=false
+    if(canvas.hidden)canvas.hidden=false
     for(const {node,x,y} of labels){
       const lift=Math.tanh(pond.sample(x,y)*2.4)
       const bend=Math.tanh((pond.sample(x+5,y)-pond.sample(x-5,y))*1.8)
@@ -116,11 +124,12 @@ export function contactWater(surface){
     frame=requestAnimationFrame(draw)
   }
   function disturb(point,dragging){
+    const time=performance.now()
+    if(dragging&&last&&time-last.time<32)return
     const box=surface.getBoundingClientRect()
     const x=point.clientX-box.left,y=point.clientY-box.top
     if(x<0||x>=box.width||y<0||y>=box.height)return
-    const time=performance.now()
-    if(dragging&&last&&(time-last.time<32||Math.hypot(x-last.x,y-last.y)<10))return
+    if(dragging&&last&&Math.hypot(x-last.x,y-last.y)<10)return
     if(!pond||pond.width!==box.width||pond.height!==box.height){
       reset()
       measure(box)
