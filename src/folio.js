@@ -100,11 +100,13 @@ function render(){
       </div>
     </footer>`
   const copy=root.querySelector('.copy')
+  let clearStatus
   copy.onclick=async()=>{
     const status=copy.nextElementSibling
     try{await navigator.clipboard.writeText(person.email);status.textContent='Copied'}
     catch{status.textContent='Select the address to copy it'}
-    setTimeout(()=>status.textContent='',3000)
+    clearTimeout(clearStatus)
+    clearStatus=setTimeout(()=>status.textContent='',3000)
   }
   journey(root)
   document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'})

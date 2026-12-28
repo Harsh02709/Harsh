@@ -2,7 +2,7 @@
 // so pressure from the edges can reflect but cannot cross into the flower.
 export function pool(width,height){
   const spacing=Math.max(1.75,width/480,height/192)
-  const cols=Math.ceil(width/spacing),rows=Math.ceil(height/spacing)
+  const cols=Math.min(480,Math.ceil(width/spacing)),rows=Math.min(192,Math.ceil(height/spacing))
   const stride=cols+2
   let field=new Float32Array(stride*(rows+2))
   let prior=new Float32Array(field.length)

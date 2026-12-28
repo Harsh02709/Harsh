@@ -111,8 +111,8 @@ header nav a:after{content:'';position:absolute;bottom:.24em;left:0;right:0;heig
 .address{white-space:nowrap}
 .address span{display:inline-block}
 #write h2{font-size:min(8.35vw,158px);margin:.3em 0 .14em;letter-spacing:-.031em;max-width:100%}
-#write .links{justify-content:center}
-#write [role=status]:empty{display:none}
+#write .links{position:relative;justify-content:center}
+#write [role=status]{position:absolute;inset:auto 0 100%;text-align:center;color:var(--amber);font-size:.9em;line-height:1.5;pointer-events:none}
 @media(hover:hover){
  a:hover,button:hover,.more-work summary:hover{color:var(--amber)}
  header nav a:hover:after{transform:scaleX(1)}
