@@ -1,3 +1,4 @@
+import {installWordWave} from './word-wave.js'
 import './touch-light.css'
 import {installTouch} from './touch-light.js'
 import './press.js'
@@ -11,6 +12,7 @@ import {workIndex,workURL,lookup} from './collection.js'
 const explore=()=>/^#(world|land|rings|fly|launch|map|projects|lab|classic|about|contact)(\/|$)/.test(location.hash)
 const root=document.getElementById('root')
 const swiping=installTouch()
+installWordWave()
 if(explore()){
   // Get the cover and the low-cost planet fallback moving while React loads.
   if(/^#(fly|launch)\//.test(location.hash)){
