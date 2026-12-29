@@ -31,7 +31,7 @@ export function journey(root,swiping){
   const connection=navigator.connection
   let paused=motion.matches||!!connection?.saveData
   let width,height,limit,offsets,centres,frame=0,previous=0,guideTime=0,guideFrame=0
-  let nextInk=0,coasting=false,inkTime=0,priorEntry,priorScroll,wingFrame=0,yieldUntil=0
+  let nextInk=0,coasting=false,priorEntry,priorScroll,wingFrame=0,yieldUntil=0
   let position=-1,time=0,tilt=0,aim=[0,0],x=0,y=0,touch
   let scene,pose,attempted=false,failed=false,dirty=true,sceneTime=0,lastRender=0,settled=false
 
@@ -164,8 +164,8 @@ export function journey(root,swiping){
         settled=!moving
         dirty=false
       }else settled=false
-    }else if(!covered&&available&&scene&&!busy&&now-lastRender>=(scene.soft?133:(time<.2||time>9.94?49:31))){
-      camera(time,now,false)
+    }else if(!covered&&available&&scene&&now-lastRender>=(scene.soft?133:busy?66:(time<.2||time>9.94?49:31))){
+      camera(time,now,coasting)
       rendered=true
       lastRender=now
     }
@@ -184,16 +184,14 @@ export function journey(root,swiping){
       else if(scene)onSky()
       return
     }
-    // Keep each border's last bitmap during a swipe. Newly visible links
-    // can still get a first paint. Stagger the return to animated borders.
-    if(mobile&&frames.length){
-      if(!coasting||(!rendered&&!wings)||now-inkTime>=84){
-        const count=coasting?1:2
-        for(let i=0;i<Math.min(count,frames.length);i++){
-          frames[nextInk](guideTime,coasting)
-          nextInk=(nextInk+1)%frames.length
-        }
-        inkTime=now
+    // Rotate through visible borders as the page slides. Offscreen or
+    // already-current rows do not spend this frame's mobile paint budget.
+    if(mobile){
+      let budget=coasting?1:2
+      for(let i=0;i<frames.length&&budget;i++){
+        const draw=frames[nextInk]
+        nextInk=(nextInk+1)%frames.length
+        if(draw(guideTime,coasting))budget--
       }
     }else for(const draw of frames)draw(guideTime)
     request()

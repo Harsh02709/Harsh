@@ -41,6 +41,20 @@ export function installTouch(){
   let surface,parent,gesture,frame=0,busyUntil=0
   let scrollTop=0,armed=0,lastScroll=0,velocity=0,distance=0
   const fading=[]
+  // A link may synthesize a click after a horizontal loop has returned
+  // to its starting point. Track the maximum excursion, not just the lift.
+  let drag
+  function trackLink(node,point){
+    const link=node?.closest?.('.work-link')
+    drag=link?{link,x:point.clientX,y:point.clientY,moved:false}:null
+  }
+  function checkDrag(point){
+    if(drag&&!drag.moved&&Math.hypot(point.clientX-drag.x,point.clientY-drag.y)>12)drag.moved=true
+  }
+  window.addEventListener('click',e=>{
+    if(e.detail>0&&drag?.moved&&e.target.closest?.('.work-link')===drag.link)e.preventDefault()
+    drag=null
+  },true)
   function reset(){
     if(frame)cancelAnimationFrame(frame)
     frame=armed=busyUntil=lastScroll=velocity=0
@@ -60,21 +74,23 @@ export function installTouch(){
     const speed=velocity*Math.exp(-Math.max(0,now-lastScroll-18)/135)
     const fast=Math.abs(speed)>edgeThreshold
     if(fast)paintEdges(ctx,w,h,distance,speed)
-    let visible=fast
+    let active=fast
     if(gesture){
       followPan()
-      visible=paintRibbon(ctx,gesture.line,now)||visible
+      active=paintRibbon(ctx,gesture.line,now,gesture.source==='touch')||active
       gesture.fresh=false
     }
     for(let i=fading.length-1;i>=0;i--){
-      if(paintRibbon(ctx,fading[i],now))visible=true
+      if(paintRibbon(ctx,fading[i],now))active=true
       else fading.splice(i,1)
     }
+    const visible=active||(gesture?.source==='touch'&&gesture.line.knots.length>1)
     if(surface.canvas.hidden===visible)surface.canvas.hidden=!visible
-    if(visible)schedule()
+    if(active)schedule()
   }
 
   function begin(node,point,source,id){
+    if(gesture&&surface&&!surface.canvas.hidden)schedule()
     if(disabled()||!eligible(node)){gesture=null;armed=0;return}
     const host=node.closest('dialog[open]')||document.body
     if(parent!==host){reset();parent=host}
@@ -108,6 +124,7 @@ export function installTouch(){
     if(gesture.line.knots.length>1){
       if(fading.length===2)fading.shift()
       fading.push(gesture.line)
+      schedule()
     }
     gesture=null
   }
@@ -117,10 +134,12 @@ export function installTouch(){
   const listen=(type,fn)=>window.addEventListener(type,fn,passive)
   listen('touchstart',e=>{
     if(e.touches.length!==1)return reset()
+    trackLink(e.target,e.touches[0])
     begin(e.target,e.touches[0],'touch',e.touches[0].identifier)
   })
   listen('touchmove',e=>{
     if(e.touches.length!==1)return reset()
+    checkDrag(e.touches[0])
     if(gesture?.source==='touch'||gesture?.source==='pointer-touch')input(e.touches[0])
   })
   listen('touchend',e=>{
@@ -129,11 +148,16 @@ export function installTouch(){
   listen('pointerdown',e=>{
     if(!e.isPrimary)return reset()
     if(e.button!==0||gesture?.source==='touch')return
+    if(e.pointerType==='touch')trackLink(e.target,e)
+    else drag=null
     begin(e.target,e,e.pointerType==='touch'?'pointer-touch':e.pointerType,e.pointerId)
   })
   const matches=e=>gesture&&gesture.source!=='touch'&&gesture.id===e.pointerId
   listen('pointermove',e=>{
-    if(!matches(e))return
+    if(e.pointerType==='touch'&&e.isPrimary)checkDrag(e)
+    // Before native panning starts, Chrome may send several horizontal
+    // pointer positions between touchmoves. Reuse the same stroke.
+    if(!matches(e)&&!(gesture?.source==='touch'&&e.pointerType==='touch'&&e.isPrimary))return
     for(const point of e.getCoalescedEvents?.()||[])input(point)
     input(e)
   })
@@ -177,7 +201,9 @@ export function installTouch(){
     if(gesture?.pan||Math.abs(velocity)>edgeThreshold)schedule()
   },passive)
   listen('resize',()=>{w=window.innerWidth;h=window.innerHeight})
-  for(const event of ['touchcancel','pagehide','blur'])listen(event,reset)
+  for(const event of ['touchcancel','pagehide'])listen(event,reset)
+  // Focus leaving a child link during a pan is not a window blur.
+  window.addEventListener('blur',reset)
   document.addEventListener('visibilitychange',reset)
   for(const setting of [reduce,contrast,network])setting?.addEventListener('change',reset)
   return now=>now<busyUntil

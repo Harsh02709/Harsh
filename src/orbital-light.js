@@ -32,7 +32,7 @@ export function sample(line,x,y,at){
   }
   // Keep the latest tip exact, even during subpixel movement. Keep enough
   // space between interior knots for a stable tangent at high sample rates.
-  if(p.length>1&&last.s-p.at(-2).s<6)p.pop()
+  if(p.length>1&&last.s-p.at(-2).s<6&&Math.hypot(x-p.at(-2).x,y-p.at(-2).y)>=.6)p.pop()
   const a=p.at(-1),length=Math.hypot(x-a.x,y-a.y)
   if(length<.01)return false
   p.push({x,y,at,s:a.s+length})
@@ -56,15 +56,20 @@ function playhead(line,now){
   if(c.target!==end){
     const gap=now-c.changed
     const distance=end-c.s
-    const burst=distance>96||distance>16&&(gap>=40||held&&gap>=24)
+    // A phone painting continuously at 20–30 Hz is not a series of
+    // stalls. Only bridge an isolated pause, never chase the finger.
+    const burst=(held&&gap>=45&&distance>16)||(gap<24&&distance>96&&c.rate===0)
     const span=burst?Math.min(48,Math.max(28,gap*.6,distance*.33)):0
-    // Don't build up a queue during a continuous high-speed flick.
-    const pace=c.s<c.target&&gap<32?(end-c.target)/dt:0
-    c.rate=span?Math.max(distance/span,pace):0
+    const remaining=c.target-c.s
+    if(remaining>0&&c.rate&&gap<30){
+      // A release arriving during catch-up should not skip the last bend.
+      c.rate=Math.max(c.rate,distance/42)
+    }else c.rate=span?distance/span:0
     c.changed=now
     c.target=end
   }
   c.s=c.rate?Math.min(end,c.s+c.rate*dt):end
+  if(c.s===end)c.rate=0
   // Discard anything outside the short visible history on very long flicks.
   c.s=Math.max(c.s,end-reach,line.knots[0].s)
   return c.s
@@ -127,10 +132,18 @@ function fit(p,now,tip){
 }
 
 const lanes=[[1,0],[-.5,Math.sqrt(.75)],[-.5,-Math.sqrt(.75)]]
-export function paintRibbon(ctx,line,now){
+export function paintRibbon(ctx,line,now,held=false){
   const p=line.knots,head=p.at(-1)
-  const fade=1-Math.max(0,now-head.at)/duration
-  if(fade<=0||p.length<2)return false
+  if(p.length<2)return false
+  const age=Math.max(0,now-head.at)
+  // Let a stationary fingertip keep one small still light. The caller
+  // can sleep until the next move, scroll delta, or release.
+  const fade=Math.max(held ? .44 : 0,1-age/duration)
+  if(!fade)return false
+  if(age>=duration){
+    spark(ctx,head.x,head.y,line.hue+head.s*.43,fade)
+    return false
+  }
   while(p.length>2&&p[1].at<=now-duration)p.shift()
   const tip=playhead(line,now)
   const n=fit(p,now,tip),stride=Math.ceil((n-1)/8)
@@ -162,11 +175,18 @@ export function paintRibbon(ctx,line,now){
       }
     }
   }
+  ctx.restore()
+  spark(ctx,x,y,hue+phase[n-1],fade)
+  return true
+}
+
+function spark(ctx,x,y,hue,fade){
+  ctx.save()
   // A single small halo and a four-point spark. No blend passes, filters,
   // particle allocations or full-screen pixel reads.
   const glow=ctx.createRadialGradient(x,y,0,x,y,32)
   glow.addColorStop(0,'#fff')
-  glow.addColorStop(.19,hues[(hue+phase[n-1])&255])
+  glow.addColorStop(.19,hues[hue&255])
   glow.addColorStop(1,'rgba(0,0,0,0)')
   ctx.globalAlpha=fade*.52
   ctx.fillStyle=glow
@@ -184,7 +204,6 @@ export function paintRibbon(ctx,line,now){
   ctx.lineTo(x-1.6,y+1.4)
   ctx.fill()
   ctx.restore()
-  return true
 }
 
 // Twelve batched strokes for both margins. Evaluate only during fast travel.

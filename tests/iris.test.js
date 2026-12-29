@@ -98,3 +98,14 @@ test('Graphite frames shed monochrome ink without the novel flare',t=>{
   f.tick(2)
   assert.equal(f.frames(),2)
 })
+
+test('a visible border keeps painting at bounded cadence during a continuous swipe',t=>{
+  const f=fixture(t)
+  f.show(true)
+  for(let i=0;i<60;i++)f.tick(i/60,true)
+  assert.ok(f.frames()>=10&&f.frames()<=14)
+  const before=f.frames()
+  f.show(false)
+  f.tick(2,true)
+  assert.equal(f.frames(),before)
+})

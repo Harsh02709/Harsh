@@ -94,5 +94,6 @@ html.home-loading{overflow:hidden;overscroll-behavior:none}
 }
 #first-light.revealing{opacity:0;transition:opacity .38s ease-in-out}
 .revealing .timepiece{transform:translateY(-3%) scale(1.13);transition:transform .38s ease-in}
+@media(max-width:420px){.fob{transform-origin:50% 10%}}
 @media(max-height:460px){.load-meter{gap:6px;top:82%}}
 @media(prefers-reduced-motion:reduce){#first-light *{animation:none!important;transition:none!important}}

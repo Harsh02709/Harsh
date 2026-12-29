@@ -1,6 +1,7 @@
 /* The covers and live titles stand on their own if motion is disabled.
    Only the canvas extends beyond the book edge, never the hit target. */
 .index .work-link{
+  touch-action:pan-y pinch-zoom;
   --bleed:clamp(12px,1.4vw,20px);
   --gutter:clamp(12px,1.4vw,24px);
   --cover:36%;

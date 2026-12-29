@@ -182,10 +182,11 @@ export function inkFrame(link,index=0){
   link.addEventListener('pointerleave',()=>{hover=false})
   link.addEventListener('focus',()=>{focus=true;point=.18})
   link.addEventListener('blur',()=>{focus=false})
-  return (time,still=false)=>{
+  return (time,coasting=false)=>{
     // Stagger the quieter frames and reserve the original cadence for
     // the eye and active links. No extra animation loops or timers.
-    if(!visible||failed||still&&!dirty)return
+    if(!visible||failed)return
+    if(coasting&&!dirty&&time-previous<.075)return
     if(!dirty && !novel && !hover && !focus && heat<.1){
       if(Math.floor(time*18+index*.25)===Math.floor(previous*18+index*.25))return
     }else if(time-previous<.033)return
@@ -207,6 +208,7 @@ export function inkFrame(link,index=0){
       heat+=((focus||hover?1:0)-heat)*(1-Math.exp(-min(.1,time-previous)*8))
       draw(ctx,shape,dust,time+offset*3.71,heat,point)
       previous=time
+      return true
     }catch{
       // A canvas allocation failure must not interrupt the main render loop.
       failed=true
