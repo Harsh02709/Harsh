@@ -1,6 +1,6 @@
-# Harsh Khatri · Orbit
+# Hollow · Harsh Khatri
 
-An interactive portfolio and an optional Three.js space explorer. Start with **View projects** to open the case studies directly or **Play Orbit** to join Moth above Earth. The résumé downloads from the header. The footer has an email link and a copy button.
+An interactive portfolio with a Three.js space explorer. Choose **View projects** to browse the work or **Play Orbit** to start flying. The header links to the one-page resume.
 
 ## Browse the portfolio
 
@@ -10,21 +10,21 @@ Scroll to unwind the planet’s rings. The threads carry through Work and gather
 
 Drag anywhere from the planet to Contact to draw three colour-changing strands of light. Scroll by touch or wheel to send streaks of starlight along both edges. Taps leave the page clear, including the email address. The H and flight surfaces stay clear.
 
-**Work** jumps to the index. Each piece has its own address. All five pieces open in new tabs. The Steam game appears under both its original name, Intergalacto-1, and its current title, ZERO: The Mystic Town. Use **Expand artwork** on any piece, then Escape or **Close** to return.
+**Work** lists ZERO: The Mystic Town (previously known as Intergalacto-1), Emptyness of the Darkness, YutiOS, CheckIT, Hollow and PlanIT. Each opens its own page in a new tab. Use **Expand artwork**, then Escape or **Close** to return.
 
-Black ink frames the other covers. The red eye marks **Emptyness of the Darkness**. Open it to read the premise and expand the cover. The direct link is `?work=book`. [How the films were made](art/films.md).
+Engraved covers sit in graphite frames. The animated red eye marks the novel at `?work=book`.
 
-In [Night Bloom](src/bloom.js), choose **Open sculpture** and drag horizontally or press the arrow keys. The plus and minus controls adjust the petals. Home restores the initial pose. Without WebGL 2 the original Python film stays available.
+**Project Archive** (`?play#lab`) lists Orvyn, CareOBrain and Life4.54B. Select a row for details, use the arrows to switch projects and choose **All projects** to return.
 
-Choose **Text portfolio** (`?play#classic`) for education, competencies and project links. **More Projects** (`?play#lab`) opens the terrain, Moth and globe studies. On a phone, tap a row for details, use the arrows to switch projects and choose **All projects** to return to the list.
+**Text portfolio** (`?play#classic`) presents the same projects, education, skills and contact links in a reading view.
 
-In Orbit, the **H** mark returns to the homepage. The visual style selector switches between Realistic, Earthrise and Eclipse and lets you hide or show Moth. Land to open Featured Work, More Projects, About me or Contact.
+In Orbit, the **H** returns home. Switch between Realistic, Earthrise and Eclipse during flight and landing. Use the visual style menu to show or hide the traveller.
 
-Each major case study includes an optional **Enter scene** button. Step through four views of the project using the arrows. The scenes are interpretive illustrations. All the project text and links remain available without WebGL.
+The game, Hollow and Orvyn have an optional **Enter scene** button. The arrows step through four views. Project descriptions and links also work without WebGL.
 
 ### Backend case study
 
-Open `#projects/orvyn` for an access-history design. The browser demo uses simulated data. The [Node.js and SQLite study](studies/orvyn/README.md) runs separately and includes five database tests. The shipped portfolio needs no database, account or backend service.
+Open `?play#lab/orvyn` for an access-history design. The browser demo uses simulated data. The [Node.js and SQLite study](studies/orvyn/README.md) runs separately and includes five database tests. The shipped portfolio needs no database, account or backend service.
 
 ## Run locally
 
@@ -57,16 +57,16 @@ The profiler accepts a build directory and optional routes, for example `node to
 | Change | Edit |
 | --- | --- |
 | Resume | Edit [art/resume.py](art/resume.py) or replace [public/Harsh-Khatri.pdf](public/Harsh-Khatri.pdf). |
-| Selected work | Add a record to `works` in [src/collection.js](src/collection.js). Give it a unique, permanent `id`, a `cover`, meaningful `alt`, a `title`, `medium`, `kind` and a `text` array. Set `image` to a larger artwork or `film` to a local MP4 basename. The first five appear immediately. Further pieces appear under **More work** and get a `?work=<id>` page automatically. |
-| Contact details, bio, skills and projects | [src/data.js](src/data.js) for the existing contact profile, [src/showcase.js](src/showcase.js) for the current case studies and the About text in [src/Profile.jsx](src/Profile.jsx). The fallback for visitors with JavaScript disabled is in [index.html](index.html). |
-| Flight guide | [src/puppet.js](src/puppet.js) animates the traveller and scarf. [src/lookout.js](src/lookout.js) anchors Moth to the terrain. |
+| Work and archive | Append a record to `projects` or `experiments` in [src/showcase.js](src/showcase.js). Use unique `id` and `art` values, plus `name`, `category`, `kind`, `cover`, `alt`, `summary` and `tech`. Add `link` and `action` for public URLs. [src/collection.js](src/collection.js) derives the individual pages. |
+| Contact, bio and skills | Edit [src/showcase.js](src/showcase.js), [src/Profile.jsx](src/Profile.jsx) and the fallback in [index.html](index.html). |
+| Flight guide | [src/puppet.js](src/puppet.js) animates the traveller and scarf. [src/lookout.js](src/lookout.js) anchors the traveller to the terrain. |
 | Multiverse, landing families and names | [src/worlds.js](src/worlds.js) and [src/geometry.js](src/geometry.js). Keep existing numeric IDs stable so bookmarks survive. |
-| Landing artwork | [art/landforms.cpp](art/landforms.cpp) renders the default landscapes. [src/Landscape.jsx](src/Landscape.jsx) also retains the original Earthrise and Eclipse scenes. |
+| Landing artwork | [art/landforms.cpp](art/landforms.cpp) renders the default landscapes. [src/basin.js](src/basin.js), [src/overlook.js](src/overlook.js) and [src/umbra.js](src/umbra.js) build and light the other two landscapes. |
 | Habitat notes and wildlife | [src/ecology.js](src/ecology.js) and [src/Wildlife.jsx](src/Wildlife.jsx) |
 | Portal and atmospheric particles | [src/Journey.jsx](src/Journey.jsx), [engine/transit.h](engine/transit.h), [src/optics.js](src/optics.js) and [src/Transit.jsx](src/Transit.jsx) |
 | Portfolio and explorer layout | [src/folio.js](src/folio.js), [src/folio.css](src/folio.css), [src/helm.css](src/helm.css) |
 
-Running `python art/resume.py` regenerates the included one-page résumé. It uses ReportLab and the two Lato faces under `LATO_DIR`.
+Run `python3 art/resume.py` from the project root with ReportLab installed. Set `LIBERATION_SANS_DIR` to the folder containing the regular and bold Liberation Sans TTFs.
 
 ## Travel
 
@@ -75,9 +75,9 @@ Running `python art/resume.py` regenerates the included one-page résumé. It us
 - Try Gemini Drift for crossed rings, The Hollow for a contact binary and Vesper Tide for a flattened ice giant. Open **Living worlds** and land on Serein to watch glasswings above the forest. Six fictional destinations have wildlife and field notes.
 - In free flight, swipe up to look up and down to look down. Tap **…** for Star map, Wormhole and Reset flight. Touch anywhere on the stick to start at rest. Slide forward or back for thrust and sideways to steer. Hold **Boost** with your other thumb. On a keyboard use W, A, S, D. Arrow keys turn the camera. Space and C change altitude. Hold Shift while moving or press and hold **Boost** to accelerate. Tap a planet or approach it head-on to enter orbit. **Wormhole** brings you into free flight near a random fictional world. **Skip** completes the jump immediately. Escape cancels it before arrival. The system reduced-motion setting skips the tunnel and floating particles.
 - On Saturn or another ringed world choose **Fly rings**. Drag to steer and cross the plane. Use the slider or W/S to change radius. Arrow keys steer and adjust altitude. Choose **Back to orbit** to return. Inactive flight controls reappear on input.
-- Use the scan icon or **I** in orbit or free flight. Inspect the active render passes, view the source, or compare the measured draw count and frame times as you change layers. Close the inspector to restore the original settings.
-- Land to see the terrain and local weather. Select **Watch sky** and use the arrows beside the event name to switch sightings, or open **Sky log** to choose a pass. On Earth, follow a comet into the valley, watch the light return after a lunar eclipse or catch the Kilonova and Star flock. The comet strikes at 12 seconds and fades through black into the next event at 14 seconds. Other events last 22 seconds. Earth has 18 sightings with WebGL 2 and 10 without it. Tap the sky to aim. Tap the water while playing to send out a ripple. Drag to pan. Use the arrow keys to change sightings and Space to pause motion. The camera button cycles through Lookout, Waterline and High pass. WebGL adds a fourth view, **Survey**. Fly over the valley with the stick or WASD, use the height buttons or Q and E, and drag to aim. Select the expand icon to hide the controls, then tap the corner icon or press Escape to restore them. Sightings are saved on this device after a little over a second of viewing. Use **Visual style** to choose Realistic, Earthrise or Eclipse. Escape closes a panel or leaves the scene. The HK mark returns home. Sound starts muted. Settings, last destination and discoveries are saved only in the current browser.
-- Append `#classic`, `#projects/game`, `#lab/moth`, `#about`, `#contact`, `#world/16`, `#fly/2`, `#rings/5` or `#land/32` to a deployed URL to open a section or destination directly.
+- Use the scan icon or **I** in orbit or free flight. Inspect the active render passes or compare the measured draw count and frame times as you change layers. Close the inspector to restore the original settings.
+- Land to see the terrain and local weather. Select **Watch sky** and use the arrows beside the event name to switch sightings, or open **Sky log** to choose a pass. On Earth, follow a comet into the valley, watch the light return after a lunar eclipse or catch the Kilonova and Star flock. The comet strikes at 12 seconds and fades through black into the next event at 14 seconds. Other events last 22 seconds. Earth has 18 sightings with WebGL 2 and 10 without it. Tap the sky to aim. Tap the water while playing to send out a ripple. Drag to pan. Use the arrow keys to change sightings and Space to pause motion. The camera button cycles through Lookout, Waterline and High pass. WebGL adds a fourth view, **Survey**. Fly over the valley with the stick or WASD, use the height buttons or Q and E, and drag to aim. Select the expand icon to hide the controls, then tap the corner icon or press Escape to restore them. Sightings are saved on this device after a little over a second of viewing. Use **Visual style** to choose Realistic, Earthrise or Eclipse. Escape closes a panel or leaves the scene. The H mark returns home. Sound defaults to on and starts once the browser allows playback. The mute button saves your preference. Settings, last destination and discoveries are saved only in the current browser.
+- Append `#classic`, `#projects/game`, `#lab/life454b`, `#about`, `#contact`, `#world/16`, `#fly/2`, `#rings/5` or `#land/32` to a deployed URL to open a section or destination directly.
 
 ## Build the optional assets
 
