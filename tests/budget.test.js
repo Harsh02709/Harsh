@@ -122,3 +122,51 @@ test('Only a stationary camera reuses sky pixels, with live globe and particle p
   assert.deepEqual(draw(3,.1,844,390),[3,48000])
   sky.dispose()
 })
+
+test('a stalled mobile GPU fence has a bounded wait and a failed fence is never reused',async t=>{
+  const {observatory}=await import('../src/observatory.js')
+  for(const [key,value] of Object.entries({Image:class{async decode(){}},devicePixelRatio:2})){
+    const old=Object.getOwnPropertyDescriptor(globalThis,key)
+    Object.defineProperty(globalThis,key,{value,configurable:true})
+    t.after(()=>{if(old)Object.defineProperty(globalThis,key,old);else delete globalThis[key]})
+  }
+  let status=7,released=0
+  const gl=new Proxy({
+    NO_ERROR:0,getError:()=>0,getProgramParameter:()=>true,
+    getExtension:()=>null,isContextLost:()=>false,
+    TIMEOUT_EXPIRED:7,WAIT_FAILED:9,fenceSync:()=>({}),
+    clientWaitSync:()=>status,deleteSync:()=>released++
+  },{get:(obj,key)=>obj[key]??(()=>{})})
+  for(const fail of [false,true]){
+    const sky=await observatory({},gl)
+    sky.draw(0,390,844,0,0,0)
+    assert.equal(sky.ready(150),false)
+    if(fail)status=9
+    assert.throws(()=>sky.ready(fail?170:3200),/fence/)
+    sky.dispose()
+  }
+  assert.equal(released,2)
+})
+
+test('shader preparation ends on success, context loss or timeout',async t=>{
+  const {waitForPrograms}=await import('../src/quality.js')
+  let lost=false,complete=false,frame
+  const original=globalThis.requestAnimationFrame
+  globalThis.requestAnimationFrame=fn=>{frame=fn}
+  t.after(()=>{if(original)globalThis.requestAnimationFrame=original;else delete globalThis.requestAnimationFrame})
+  const gl={getExtension:()=>({COMPLETION_STATUS_KHR:10}),isContextLost:()=>lost,
+    getProgramParameter:(id,key)=>id===1&&key===10&&complete}
+  let result=waitForPrograms(gl,[1])
+  complete=true
+  frame(performance.now())
+  await result
+  complete=false
+  result=waitForPrograms(gl,[1])
+  lost=true
+  frame(performance.now())
+  await assert.rejects(result,/lost/)
+  lost=false
+  result=waitForPrograms(gl,[1])
+  frame(performance.now()+6000)
+  await assert.rejects(result,/timeout/)
+})

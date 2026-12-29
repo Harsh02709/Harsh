@@ -1,6 +1,6 @@
 import {vertex,fragment,dustVertex,dustFragment,grainMap} from './afterglow.js'
 import {viewAt} from './orbit-shot.js'
-import {softwareGL} from './quality.js'
+import {softwareGL,waitForPrograms} from './quality.js'
 
 async function load(name){
   const image=new Image()
@@ -16,10 +16,17 @@ export async function observatory(canvas,gl){
   const textures=[],programs=[]
   // Don't queue more full-screen work behind a slow mobile GPU. A zero
   // timeout polls once, allowing the page and input overlay to keep going.
-  let fence
-  function ready(){
+  let fence,waitingSince
+  function ready(now=performance.now()){
     if(!fence)return true
-    if(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)return false
+    const status=gl.clientWaitSync(fence,0,0)
+    if(status===gl.TIMEOUT_EXPIRED){
+      waitingSince??=now
+      if(now-waitingSince<2000)return false
+      throw Error('Sky fence timed out')
+    }
+    if(status===gl.WAIT_FAILED)throw Error('Sky fence failed')
+    waitingSince=undefined
     gl.deleteSync(fence)
     fence=null
     return true
@@ -129,17 +136,11 @@ export async function observatory(canvas,gl){
   }
   let trace,particles
   try{
-    const parallel=gl.getExtension('KHR_parallel_shader_compile')
     const surface=compile(vertex,fragment),dust=compile(dustVertex,dustFragment)
     // Overlap shader linking with the map download and decode. Querying
     // uniforms or using a program too early blocks the watch animation.
     const photo=await load('milky-way.webp')
-    if(parallel){
-      const complete=program=>gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR)
-      while(!gl.isContextLost()&&(!complete(surface)||!complete(dust))){
-        await new Promise(requestAnimationFrame)
-      }
-    }
+    await waitForPrograms(gl,programs)
     gl.useProgram(surface)
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true)
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE)

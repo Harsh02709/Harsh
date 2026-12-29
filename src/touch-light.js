@@ -112,9 +112,11 @@ export function installTouch(){
   }
   function input(point){
     const now=performance.now()
+    // A repeated coordinate can arrive while native scrolling is the
+    // only source of movement. Keep any unconsumed delta in that case.
+    if(!sample(gesture.line,point.clientX,point.clientY,now))return
     gesture.fresh=true
     gesture.travel=0
-    if(!sample(gesture.line,point.clientX,point.clientY,now))return
     if(gesture.source!=='mouse')busyUntil=now+135
     if(parent===document.body)armed=now+350
     schedule()
@@ -176,6 +178,9 @@ export function installTouch(){
     if(gesture.source==='pointer-touch'){
       gesture.pan=true
       gesture.fresh=false
+      // Pointer-only browsers may send no lift after native cancellation.
+      // Accept consecutive scroll updates, then retire the orphan stroke.
+      armed=performance.now()+350
     }else end()
   })
   listen('pointerup',e=>{if(matches(e))end(e)})
@@ -194,6 +199,7 @@ export function installTouch(){
     if(e.target!==document||parent!==document.body||document.hidden)return
     const now=performance.now(),top=window.scrollY,dy=top-scrollTop
     scrollTop=top
+    if(gesture?.source==='pointer-touch'&&gesture.pan&&now>armed)gesture=null
     if(!dy||(!gesture?.pan&&(!armed||now>armed)))return
     if(Math.abs(dy)>h*.8){velocity=armed=0;return}
     const elapsed=now-lastScroll
@@ -215,6 +221,7 @@ export function installTouch(){
   // Focus leaving a child link during a pan is not a window blur.
   window.addEventListener('blur',reset)
   document.addEventListener('visibilitychange',reset)
-  for(const setting of [reduce,contrast,network])setting?.addEventListener('change',reset)
+  for(const setting of [reduce,contrast])setting.addEventListener('change',reset)
+  network?.addEventListener?.('change',()=>{if(network.saveData)reset()})
   return now=>now<busyUntil
 }

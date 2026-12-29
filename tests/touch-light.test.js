@@ -662,3 +662,49 @@ test('a looping touch on a project cannot open a tab, but the next tap and keybo
   release()
   assert.equal(click(0),true)
 })
+
+test('a connection speed update never cuts off an active swipe',t=>{
+  const ui=setup(t)
+  const move=clientX=>ui.send('touchmove',{touches:[{clientX,clientY:260}]})
+  ui.send('touchstart',{touches:[{clientX:50,clientY:260}]})
+  move(92)
+  ui.tick(26)
+  ui.connection.dispatchEvent(new Event('change'))
+  move(140)
+  ui.tick(42)
+  assert.deepEqual(ui.stats.tips.at(-1),[140,260])
+  assert.equal(ui.canvases[0].hidden,false)
+  ui.connection.saveData=true
+  ui.connection.dispatchEvent(new Event('change'))
+  assert.equal(ui.canvases[0].hidden,true)
+  assert.equal(ui.pending(),0)
+})
+
+test('duplicate touch samples cannot swallow a native pan while the finger rests',t=>{
+  const ui=setup(t)
+  const touches=[{clientX:121,clientY:475}]
+  ui.send('touchstart',{touches})
+  ui.send('touchmove',{touches})
+  ui.window.scrollY=32
+  ui.send('scroll')
+  ui.tick(30)
+  assert.deepEqual(ui.stats.tips.at(-1),[121,443])
+})
+
+test('native pan without touchend cannot attach an old tip to later page jumps',t=>{
+  const ui=setup(t)
+  ui.send('pointerdown')
+  ui.send('pointermove',{clientY:180})
+  ui.send('pointercancel')
+  ui.tick(26)
+  ui.window.scrollY=30
+  ui.send('scroll')
+  ui.tick(42)
+  assert.deepEqual(ui.stats.tips.at(-1),[97.5,150])
+  ui.tick(900)
+  ui.window.scrollY=130
+  ui.send('scroll')
+  ui.tick(940)
+  assert.equal(ui.canvases[0].hidden,true)
+  assert.equal(ui.pending(),0)
+})

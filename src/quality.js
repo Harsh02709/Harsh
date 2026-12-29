@@ -29,3 +29,17 @@ export function softwareGL(gl){
   const ext=gl?.getExtension('WEBGL_debug_renderer_info')
   return !!ext&&/SwiftShader|llvmpipe|softpipe|software rasterizer/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))
 }
+
+// A driver may never report a finished link after context loss. Both
+// homepage canvases have artwork to show if asynchronous linking fails.
+export async function waitForPrograms(gl,programs){
+  const parallel=gl.getExtension('KHR_parallel_shader_compile')
+  const deadline=performance.now()+4000
+  let now=0
+  while(!gl.isContextLost()){
+    if(!parallel||programs.every(p=>gl.getProgramParameter(p,parallel.COMPLETION_STATUS_KHR)))return
+    if(now>=deadline)throw Error('Shader link timeout')
+    now=await new Promise(requestAnimationFrame)
+  }
+  throw Error('Graphics context lost')
+}

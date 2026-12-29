@@ -55,21 +55,24 @@ export function guidePose(seconds,aspect,view){
 export function butterfly(root){
   const guide=root.querySelector('.blue-guide')
   const canvas=guide.querySelector('canvas')
-  let model,bank=0,lastX,checked=-1,behind=false,near=1
+  let model,lost=false,bank=0,lastX,checked=-1,behind=false,near=1
   function fold(){
     model?.dispose()
     model=null
     guide.classList.remove('wings')
   }
-  canvas.addEventListener('webglcontextlost',fold)
+  canvas.addEventListener('webglcontextlost',()=>{lost=true;fold()})
   async function open(){
+    let candidate
     try{
       const {portrait}=await import('./luna.js')
-      const guideModel=portrait(canvas,'#8edcff',false,true)
+      if(lost)return
+      candidate=portrait(canvas,'#8edcff',false,true)
       // Let the browser finish linking before the first animated frame.
-      try{await guideModel.prepare()}catch{/* Try normal compilation on draw. */}
-      model=guideModel
+      await candidate.prepare()
+      if(!lost)model=candidate
     }catch{fold()}
+    finally{if(candidate&&model!==candidate)candidate.dispose()}
   }
   // Holding open sky attracts the guide. Damping, rather than snapping
   // to the finger, lets it glide back to its own path on release.

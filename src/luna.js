@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {waitForPrograms} from './quality.js'
 
 // One pair of segmented forewings, two scalloped hindwings and long, flexible tails.
 // Source geometry for the butterfly in the Moonrise film. The compositor grades it blue.
@@ -146,6 +147,11 @@ export function portrait(canvas,air,recording=false,blue=false){
     moth.advance(t,bank,thrust,film?a*7+.58*Math.sin(2*a)+2.71:undefined)
     renderer.render(scene,camera)
   }
-  const prepare=()=>renderer.compileAsync(scene,camera)
+  function prepare(){
+    // This renderer belongs only to the guide. Bound the wait for its
+    // WebGL programs so a lost context can't leave a compile poll alive.
+    renderer.compile(scene,camera)
+    return waitForPrograms(renderer.getContext(),renderer.info.programs.map(p=>p.program))
+  }
   return {frame,prepare,dispose(){observer?.disconnect();moth.dispose();renderer.dispose()}}
 }

@@ -64,6 +64,10 @@ export function journey(root,swiping){
     dirty=true
     request()
   }
+  function canDrawSky(now){
+    try{return scene?.ready(now)!==false}
+    catch{fallback();return false}
+  }
   async function start(){
     if(attempted||paused)return
     attempted=true
@@ -156,7 +160,7 @@ export function journey(root,swiping){
     if(busy&&dt>.028)yieldUntil=now+240
     const recovering=coasting&&now<yieldUntil
     const interval=!scene?0:scene.soft||recovering?48:coasting?32:0
-    const available=scene?.ready()!==false
+    const available=canDrawSky(now)
     if(dirty||moving||!settled){
       compose(scroll,time)
       if(available&&(now-lastRender>=interval||!moving||!lastRender)){
@@ -185,7 +189,7 @@ export function journey(root,swiping){
       if(wings)wingFrame=now
     }
     if(covered&&settled&&!dirty){
-      if(!available||rendered&&scene?.ready()===false)request()
+      if(!available||rendered&&!canDrawSky(now))request()
       else if(scene)onSky()
       return
     }
@@ -234,7 +238,10 @@ export function journey(root,swiping){
   }
   canvas.addEventListener('webglcontextlost',fallback)
   function preferences(){
-    paused=motion.matches||!!connection?.saveData
+    const next=motion.matches||!!connection?.saveData
+    if(next===paused)return
+    paused=next
+    if(paused)onSky()
     sync()
   }
   motion.addEventListener('change',preferences)
