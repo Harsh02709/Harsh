@@ -73,7 +73,7 @@ export async function pageReady(page,signal){
   if(!signal.aborted)await page.fonts?.ready
 }
 
-export function firstLight(loader,root,ready){
+export function firstLight(loader,root){
   const start=Number(loader.dataset.start)
   const bar=loader.querySelector('.load-track i')
   const number=loader.querySelector('.load-meter span')
@@ -81,7 +81,7 @@ export function firstLight(loader,root,ready){
   const controller=new AbortController()
   let clock
   try{clock=dust(loader,controller.signal)}catch{/* The clock also runs without canvas. */}
-  const total=root.querySelectorAll('img').length+4 // font, guide, first paint, document
+  let total=0
   let frame,done=0,loaded=false,progress=0,previous=-1,exitAt=0,last=start
   const finish=()=>loader.dispatchEvent(new Event('reveal'))
   function update(now){
@@ -111,7 +111,11 @@ export function firstLight(loader,root,ready){
     controller.abort()
   },{once:true})
   motion.addEventListener('change',()=>{if(motion.matches)finish()},{signal:controller.signal})
-  const settle=()=>{loaded=true}
-  Promise.allSettled([clock?.ready,prepare(root,ready,controller.signal,()=>done++)]).then(settle)
   frame=requestAnimationFrame(update)
+  return ready=>{
+    if(controller.signal.aborted)return
+    total=root.querySelectorAll('img').length+4 // font, guide, first paint, document
+    const assets=prepare(root,ready,controller.signal,()=>done++)
+    Promise.allSettled([clock?.ready,assets]).then(()=>{loaded=true})
+  }
 }

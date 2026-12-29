@@ -74,3 +74,51 @@ test('The sky stays crisp through stalls, swipes, URL bar motion and release',as
   sky.dispose()
   assert.equal(released.length,2,'Release the last pending fence on context disposal')
 })
+
+test('Only a stationary camera reuses sky pixels, with live globe and particle passes',async t=>{
+  const {observatory}=await import('../src/observatory.js')
+  const mock={Image:class{async decode(){}},devicePixelRatio:2}
+  for(const [key,value] of Object.entries(mock)){
+    const old=Object.getOwnPropertyDescriptor(globalThis,key)
+    Object.defineProperty(globalThis,key,{value,configurable:true})
+    t.after(()=>{if(old)Object.defineProperty(globalThis,key,old);else delete globalThis[key]})
+  }
+  const calls=[],canvas={}
+  let complete=true
+  const gl=new Proxy({
+    NO_ERROR:0,FRAMEBUFFER_COMPLETE:1,getError:()=>0,getProgramParameter:()=>true,
+    getExtension:()=>null,isContextLost:()=>false,
+    createFramebuffer:()=>({}),createRenderbuffer:()=>({}),
+    checkFramebufferStatus:()=>complete?1:0,
+    renderbufferStorage:(_,format,w,h)=>calls.push([w,h]),
+    deleteRenderbuffer:()=>calls.push('free'),
+    clear:()=>calls.push('clear'),
+    blitFramebuffer:()=>calls.push('copy'),
+    scissor:(x,y,w,h)=>calls.push(['crop',x,y,w,h]),
+    drawArrays:(_,start,count)=>calls.push(count)
+  },{get:(obj,key)=>obj[key]??(()=>{})})
+  const sky=await observatory(canvas,gl)
+  let clock=0
+  function draw(time,x=0,w=390,h=844){
+    calls.length=0
+    sky.draw(time,w,h,x,0,clock+=.03)
+    return calls
+  }
+  assert.deepEqual(draw(0),[3,48000])
+  assert.deepEqual(draw(0),[[585,1266],3,'clear','copy',48000])
+  const [,,crop]=draw(0)
+  assert.deepEqual(calls,['clear','copy',crop,3,48000])
+  const [,x,y,w,h]=crop
+  const cx=585*.5,cy=1266*(1-.299),radius=585*.29
+  assert(x<=cx-radius&&x+w>=cx+radius&&y<=cy-radius&&y+h>=cy+radius)
+  assert(w*h<585*1266)
+  assert.deepEqual(draw(3),[3,48000])
+  assert.deepEqual(draw(3),[3,'clear','copy',48000])
+  assert.deepEqual(draw(3),['clear','copy',48000])
+  assert.deepEqual(draw(3,.1),[3,48000])
+  assert.deepEqual(draw(3,.1,844,390),['free',3,48000])
+  complete=false
+  assert.deepEqual(draw(3,.1,844,390),[[1266,585],'free',3,48000])
+  assert.deepEqual(draw(3,.1,844,390),[3,48000])
+  sky.dispose()
+})

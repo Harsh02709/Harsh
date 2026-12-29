@@ -4,8 +4,9 @@ import {installTouch} from '../src/touch-light.js'
 import {ribbon,sample,paintEdges,paintRibbon} from '../src/orbital-light.js'
 
 function scene(){
-  const stats={strokes:0,points:0,tips:[],segments:[],curves:[]}
+  const stats={strokes:0,points:0,tips:[],segments:[],curves:[],transforms:[]}
   const ctx=new Proxy({
+    setTransform(...values){stats.transforms.push(values)},
     createLinearGradient(){return {addColorStop(){}}},
     createRadialGradient(x,y,r,X,Y,radius){
       if(radius===32)stats.tips.push([x,y])
@@ -100,6 +101,33 @@ test('Fast scroll streaks stay on both sides and reverse with the page',()=>{
     }
     paintEdges(ctx,390,844,215,v)
     assert.deepEqual(sides,[48,48])
+  }
+})
+
+test('All 96 streaks retain their arc and tangent across wrapping and reverse scroll',()=>{
+  const {ctx,stats}=scene()
+  const frac=x=>x-Math.floor(x)
+  for(const distance of [-7341,0,2304]){
+    stats.segments.length=0
+    const speed=distance<0?-2:2
+    const starts=[]
+    ctx.moveTo=(x,y)=>starts.push([x,y])
+    ctx.lineTo=(x,y)=>{
+      const k=starts.length-1,right=k%2===0
+      const rate=.48+Math.floor(k/32)*.35
+      const f=frac(frac(k*.618034)-distance*rate/944)
+      const angle=2*Math.PI*f+(right?2:0)
+      const span=(right?-1:1)*390*.19
+      const length=(5+14*frac(k*.43573))*speed*rate
+      const u=(right?390:0)+span*(.18+.57*frac(k*.754878)+.16*Math.sin(angle))
+      const v=f*944-50
+      const [a,b]=starts[k]
+      assert.ok(Math.hypot(a-u,b-v)<1e-9)
+      assert.ok(Math.hypot(x-u-length*span*.16*2*Math.PI*Math.cos(angle)/944,y-v-length)<1e-9)
+    }
+    paintEdges(ctx,390,844,distance,speed)
+    assert.equal(starts.length,96)
+    assert.equal(stats.segments.length,12)
   }
 })
 
@@ -352,6 +380,24 @@ test('Batched pointer samples preserve curves without a second tip',t=>{
   ui.tick(27)
   assert.deepEqual(ui.stats.tips,[[210,128]])
   assert.ok(ui.stats.curves.some(([,end])=>end[1]>196))
+})
+
+test('The trail reuses its transform until viewport change or context restoration',t=>{
+  const ui=setup(t)
+  ui.send('pointerdown')
+  ui.send('pointermove',{clientY:156})
+  for(let ms=25;ms<125;ms+=16)ui.tick(ms)
+  const [canvas]=ui.canvases
+  const {transforms}=ui.stats
+  const scale=h=>[canvas.width/390,0,0,canvas.height/h,0,0]
+  assert.deepEqual(transforms,[scale(844)])
+  ui.window.innerHeight=870
+  ui.send('resize')
+  ui.tick(145)
+  assert.deepEqual(transforms,[scale(844),scale(870)])
+  canvas.oncontextrestored()
+  ui.tick(161)
+  assert.deepEqual(transforms,[scale(844),scale(870),scale(870)])
 })
 
 test('Collapsing a mobile toolbar keeps the overlay buffer, rotating resizes it',t=>{

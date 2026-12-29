@@ -65,7 +65,10 @@ export function butterfly(root){
   async function open(){
     try{
       const {portrait}=await import('./luna.js')
-      model=portrait(canvas,'#8edcff',false,true)
+      const guideModel=portrait(canvas,'#8edcff',false,true)
+      // Let the browser finish linking before the first animated frame.
+      try{await guideModel.prepare()}catch{/* Try normal compilation on draw. */}
+      model=guideModel
     }catch{fold()}
   }
   // Holding open sky attracts the guide. Damping, rather than snapping

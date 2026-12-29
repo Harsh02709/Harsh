@@ -34,11 +34,21 @@ vec2 centre(vec3 body){
   return vec2((body.x-.5)*viewport.x/viewport.y,.5-body.y);
 }
 `
-export const vertex=`#version 300 es
-void main(){gl_Position=vec4(vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.,0.,1.);}`
+// The camera and globe rotations are constant across the whole screen.
+// Evaluate their trigonometry on the three vertices, at full precision.
+export const vertex=common+`
+flat out mat2 fieldRoll,skyYaw,skyPitch,globeRoll;
+void main(){
+  fieldRoll=turn(-.12*orbit.x-.063*time);
+  skyYaw=turn(.123*time+orbit.x*.067);
+  skyPitch=turn(.18+.2*sin(.82*time)+orbit.y*.052);
+  globeRoll=turn(-.525-.062*orbit.x-.23*time);
+  gl_Position=vec4(vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.,0.,1.);
+}`
 
 export const fragment=common+`
 uniform sampler2D sky,grain;
+flat in mat2 fieldRoll,skyYaw,skyPitch,globeRoll;
 out vec4 outColor;
 float fog(vec2 p){
   vec4 n=textureLod(grain,p/256.,0.);
@@ -49,8 +59,8 @@ float fog(vec2 p){
 }
 vec3 space(vec2 dir){
   vec3 r=normalize(vec3(dir,.993));
-  r.xz=turn(.123*time+orbit.x*.067)*r.xz;
-  r.yz=turn(.18+.2*sin(.82*time)+orbit.y*.052)*r.yz;
+  r.xz=skyYaw*r.xz;
+  r.yz=skyPitch*r.yz;
   vec2 uv=vec2(.56+atan(r.x,r.z)/(2.*pi),.61+asin(clamp(r.y,-1.,1.))/pi);
   vec3 field=textureLod(sky,uv,.23).rgb;
   float haze=fog(dir*5.+7.3+time*.13);
@@ -64,32 +74,34 @@ vec3 space(vec2 dir){
 
 // The only solid surface is the shadow under the moving filaments.
 // The pearl rim dissolves as the points lift away from the sphere.
-vec3 umbra(vec3 sky,vec2 p){
-  float r=length(p);
+const float innerRim=-.003,outerRim=.004;
+vec3 umbra(vec3 sky,vec2 p,float r){
   float rim=r-1.;
   vec2 sun=vec2(-.8,.6);
   float angle=dot(p,sun)/max(.01,r);
   float key=pow(max(0.,angle),4.);
-  float z=sqrt(max(0.,1.-r*r));
-  float veil=.5+.5*sin(p.x*3.+p.y*4.4+z*2.);
   vec3 atmosphere=mix(violet*.83,jade,smoothstep(-.85,.84,angle));
-  vec3 core=vec3(.004,.011,.026)+atmosphere*(.06+.17*veil)*(.55+key);
-  if(r<1.){
-    // Current lines are advected over the near hemisphere, following its
-    // curvature even right at the limb. Backlight catches the far edge.
-    vec2 plane=turn(-.525-.062*orbit.x-.23*time)*p;
-    plane.x+=.29*z;
-    vec2 st=vec2(atan(plane.x,z),asin(clamp(plane.y,-1.,1.)));
-    st.x-=clock*.059+.32*orbit.x+time*1.51;
-    st.y+=.09*cos(.32*clock)+.16*orbit.y;
-    float swell=fog(3.*st);
-    float eddy=fog(7.2*st+swell*2.);
-    float tide=st.y+.13*cos(st.x*4.+swell)+swell*.32+.117*eddy;
-    float threads=pow(.5+.5*cos(185.*tide+eddy*6.),7.);
-    vec3 silk=mix(vec3(.22,.157,.43),vec3(.111,.723,.79),smoothstep(-.61,.58,angle));
-    core+=silk*(.055+.43*threads)*(.13+pow(eddy,2.))*(.42+.65*veil);
+  if(rim<outerRim){
+    float z=sqrt(max(0.,1.-r*r));
+    float veil=.5+.5*sin(p.x*3.+p.y*4.4+z*2.);
+    vec3 core=vec3(.004,.011,.026)+atmosphere*(.06+.17*veil)*(.55+key);
+    if(r<1.){
+      // Current lines are advected over the near hemisphere, following its
+      // curvature even right at the limb. Backlight catches the far edge.
+      vec2 plane=globeRoll*p;
+      plane.x+=.29*z;
+      vec2 st=vec2(atan(plane.x,z),asin(clamp(plane.y,-1.,1.)));
+      st.x-=clock*.059+.32*orbit.x+time*1.51;
+      st.y+=.09*cos(.32*clock)+.16*orbit.y;
+      float swell=fog(3.*st);
+      float eddy=fog(7.2*st+swell*2.);
+      float tide=st.y+.13*cos(st.x*4.+swell)+swell*.32+.117*eddy;
+      float threads=pow(.5+.5*cos(185.*tide+eddy*6.),7.);
+      vec3 silk=mix(vec3(.22,.157,.43),vec3(.111,.723,.79),smoothstep(-.61,.58,angle));
+      core+=silk*(.055+.43*threads)*(.13+pow(eddy,2.))*(.42+.65*veil);
+    }
+    sky=mix(core,sky,smoothstep(innerRim,outerRim,rim));
   }
-  sky=mix(core,sky,smoothstep(-.003,.004,rim));
   vec3 edge=mix(atmosphere,pearl,.62*key);
   sky+=edge*(.38+key)*(.35*exp(-abs(rim)*9.)+.84*exp(-abs(rim)*80.));
   sky+=edge*(.084+.24*key)*exp(-abs(rim)*2.77);
@@ -100,14 +112,24 @@ vec3 umbra(vec3 sky,vec2 p){
 void main(){
   vec2 uv=gl_FragCoord.xy/viewport;
   vec2 xy=(uv-.5)*vec2(viewport.x/viewport.y,1.);
-  vec2 field=turn(-.12*orbit.x-.063*time)*(xy+.04*orbit.xy);
-  vec3 col=space(field*(1.-.26*orbit.w));
-  float halo=exp(-length(field*vec2(1.5,2.31))*3.1);
-  col+=vec3(.023,.108,.223)*halo*orbit.w;
+  vec2 q=vec2(0.);
+  float r=0.;
   if(shell>0.){
-    vec2 q=(xy-centre(lens))/lens.z;
-    col=mix(col,umbra(col,q),shell);
+    q=(xy-centre(lens))/lens.z;
+    r=length(q);
   }
+  // The opaque interior covers the sky completely. Keep both layers
+  // along the antialiased rim and throughout the shell's dissolve.
+  vec3 col=vec3(0.);
+  if(shell<1.||r-1.>innerRim){
+    vec2 field=fieldRoll*(xy+.04*orbit.xy);
+    col=space(field*(1.-.26*orbit.w));
+    if(orbit.w>0.){
+      float halo=exp(-length(field*vec2(1.5,2.31))*3.1);
+      col+=vec3(.023,.108,.223)*halo*orbit.w;
+    }
+  }
+  if(shell>0.)col=mix(col,umbra(col,q,r),shell);
   if(end>0.){
     vec2 q=(xy-centre(flower))/flower.z;
     float hot=length((q-vec2(0.,.22))*vec2(1.24,1.72));
@@ -140,30 +162,33 @@ vec2 edge(float v,bool lower){
 // Fold the surface along fluid parallels. A second population winds
 // around the sphere and breaks free on the way to the work index.
 vec2 planet(float i,float a,float b,float c,float d,float f,float h,float side,out vec3 colour){
-  float phi=pi*(side*a+1.)+.059*clock+orbit.x*.38+time*1.51;
-  float y=b*2.-1.;
-  float band=floor(b*51.);
-  if(c<.46)y=(band+.5+.068*(h-.5))/25.5-1.;
-  float w=sqrt(max(0.,1.-y*y));
-  float longitude=phi+.86*y+.24*sin(y*7.);
-  float fold=sin(longitude*3.+y*4.1+.17*clock)*.47+.41*cos(longitude*2.-y*6.2+.11*clock);
-  float angle=asin(y)+w*(.311*fold+.07*cos(5.*longitude+11.*y));
-  vec3 p=vec3(cos(angle)*cos(longitude),sin(angle),cos(angle)*sin(longitude));
-  float seam=.5+.5*cos(22.*y+3.*fold);
-  float swell=.022*sin(phi*6.-angle*8.+fold)+.031*pow(f,8.);
-  p*=1.+swell+.022*(h-.5);
-  p.yz=turn(-.25+.14*orbit.y+.16*sin(.3*clock+time))*p.yz;
-  p.xy=turn(.525+.062*orbit.x+.23*time)*p.xy;
-  float light=clamp(.44+dot(p,vec3(-.7,.65,.1)),0.,1.);
-  colour=mix(vec3(.101,.23,.674),jade,.48+.49*sin(3.*y+fold+.6));
-  colour=mix(colour,pearl,.68*pow(seam,3.)+.17*light);
-  if(mod(band,9.)<.99&&c<.46)colour=vec3(1.,.661,.516);
-  colour*=mix(.28,.96,light)*(.25+.78*seam)*(c<.46?1.52:1.);
-  float mask=smoothstep(-.04,.13,p.z);
   // Seven of every 22 pairs trace closed circular orbits. A golden-ratio
   // step fills both halves evenly, even at the smaller software point count.
   float lane=mod(i,22.);
-  if(lane<7.){
+  vec3 p;
+  float mask;
+  if(lane>=7.){
+    float phi=pi*(side*a+1.)+.059*clock+orbit.x*.38+time*1.51;
+    float y=b*2.-1.;
+    float band=floor(b*51.);
+    if(c<.46)y=(band+.5+.068*(h-.5))/25.5-1.;
+    float w=sqrt(max(0.,1.-y*y));
+    float longitude=phi+.86*y+.24*sin(y*7.);
+    float fold=sin(longitude*3.+y*4.1+.17*clock)*.47+.41*cos(longitude*2.-y*6.2+.11*clock);
+    float angle=asin(y)+w*(.311*fold+.07*cos(5.*longitude+11.*y));
+    p=vec3(cos(angle)*cos(longitude),sin(angle),cos(angle)*sin(longitude));
+    float seam=.5+.5*cos(22.*y+3.*fold);
+    float swell=.022*sin(phi*6.-angle*8.+fold)+.031*pow(f,8.);
+    p*=1.+swell+.022*(h-.5);
+    p.yz=turn(-.25+.14*orbit.y+.16*sin(.3*clock+time))*p.yz;
+    p.xy=turn(.525+.062*orbit.x+.23*time)*p.xy;
+    float light=clamp(.44+dot(p,vec3(-.7,.65,.1)),0.,1.);
+    colour=mix(vec3(.101,.23,.674),jade,.48+.49*sin(3.*y+fold+.6));
+    colour=mix(colour,pearl,.68*pow(seam,3.)+.17*light);
+    if(mod(band,9.)<.99&&c<.46)colour=vec3(1.,.661,.516);
+    colour*=mix(.28,.96,light)*(.25+.78*seam)*(c<.46?1.52:1.);
+    mask=smoothstep(-.04,.13,p.z);
+  }else{
     float radius=1.13+.079*lane;
     float phase=pi*(1.+side*fract(floor(i/22.)*.61803399));
     float spin=.22*clock/(radius*sqrt(radius))+.32*orbit.x+1.43*time;
@@ -304,37 +329,46 @@ void main(){
   float leave=smoothstep(6.88+stagger*.18,8.18+stagger*.32,time);
   float grow=smoothstep(7.72+stagger*.52,9.14+stagger*.39,time);
 
-  // Carry the seeds on two counter-rotating streams. Each fibre keeps
-  // its order as the globe unravels, the wings open and a flower forms.
-  float radius=.047+.92*b*b;
-  float phi=1.15*(a-.5)*(.17+g*g)+.135*clock+time*.84+3.39*log(radius);
-  vec3 stream=vec3(radius*cos(phi)*side,radius*sin(phi)*side,.048*(f-.5));
-  stream.z+=.067*sin(radius*7.+time+clock*.39)*(h+.7);
-  stream+=vec3(d-.5,h-.5,c-.5)*(.008+pow(g,6.)*.33);
-  stream.yz=turn(.64+.37*sin(.761*time)+orbit.y*.15)*stream.yz;
-  stream.xy=turn(.38+.42*(time-3.)+orbit.x*.18)*stream.xy;
-  vec2 spiral=stream.xy/(1.-.6*stream.z);
-  spiral.x+=mix(-.256,.282,smoothstep(4.,8.,time))*width*(1.-orbit.z);
-  vec3 glow=mix(jade,vec3(.14,.551,1.),smoothstep(1.7,4.5,time));
-  vec3 star=mix(glow,mix(pearl,honey,smoothstep(3.,7.,time)),smoothstep(.61,.91,h));
-  vec2 xy=spiral;
-  vec3 value=star*(.146+.36*g);
-  if(trail<1.){
+  // Only evaluate shapes that contribute to this seed. In particular,
+  // the spiral has zero weight on the opening globe and after arrival.
+  vec2 xy=vec2(0.);
+  vec3 value=vec3(0.);
+  if(trail<.6){
     vec3 grain;
-    vec2 globe=planet(i,a,b,c,d,f,h,side,grain);
-    // A pleated ribbon through the middle. A tangent sweep at each
-    // end avoids a cloud of points dissolving between silhouettes.
-    float r=(b-.5)*1.76;
-    float phase=pi*(.98*r+1.42*trail)+.18*clock;
-    float strand=(g-.5)*.083+.016*sin(phi);
-    float bend=.167*sin(phase)+.144*side*cos(phase*1.6+f*.3);
-    vec2 ribbon=vec2(r+.02*(a-.5),bend+strand+.033*sin(16.*r+4.*g));
-    ribbon=turn(.61+.28*trail+orbit.x*.15)*ribbon*min(1.,width);
-    xy=mix(globe,ribbon,smoothstep(.0,.6,trail));
-    xy=mix(xy,spiral,smoothstep(.43,1.,trail));
-    vec3 yarn=mix(vec3(.398,.173,.926),vec3(.071,.737,.788),.5+.5*side);
-    if(f>.86)yarn=vec3(.897,.647,.41);
-    value=mix(mix(grain*.85,yarn*(.39+.74*d),smoothstep(.12,.43,trail)),value,smoothstep(.54,.94,trail));
+    xy=planet(i,a,b,c,d,f,h,side,grain);
+    value=grain*.85;
+  }
+  if(trail>0.&&arrive<1.){
+    float radius=.047+.92*b*b;
+    float phi=1.15*(a-.5)*(.17+g*g)+.135*clock+time*.84+3.39*log(radius);
+    if(trail<1.){
+      // A pleated ribbon through the middle. A tangent sweep at each
+      // end avoids a cloud of points dissolving between silhouettes.
+      float r=(b-.5)*1.76;
+      float phase=pi*(.98*r+1.42*trail)+.18*clock;
+      float strand=(g-.5)*.083+.016*sin(phi);
+      float bend=.167*sin(phase)+.144*side*cos(phase*1.6+f*.3);
+      vec2 ribbon=vec2(r+.02*(a-.5),bend+strand+.033*sin(16.*r+4.*g));
+      ribbon=turn(.61+.28*trail+orbit.x*.15)*ribbon*min(1.,width);
+      xy=mix(xy,ribbon,smoothstep(0.,.6,trail));
+      vec3 yarn=mix(vec3(.398,.173,.926),vec3(.071,.737,.788),.5+.5*side);
+      if(f>.86)yarn=vec3(.897,.647,.41);
+      value=mix(value,yarn*(.39+.74*d),smoothstep(.12,.43,trail));
+    }
+    if(trail>.43){
+      // Carry the seeds on two counter-rotating streams.
+      vec3 stream=vec3(radius*cos(phi)*side,radius*sin(phi)*side,.048*(f-.5));
+      stream.z+=.067*sin(radius*7.+time+clock*.39)*(h+.7);
+      stream+=vec3(d-.5,h-.5,c-.5)*(.008+pow(g,6.)*.33);
+      stream.yz=turn(.64+.37*sin(.761*time)+orbit.y*.15)*stream.yz;
+      stream.xy=turn(.38+.42*(time-3.)+orbit.x*.18)*stream.xy;
+      vec2 spiral=stream.xy/(1.-.6*stream.z);
+      spiral.x+=mix(-.256,.282,smoothstep(4.,8.,time))*width*(1.-orbit.z);
+      vec3 glow=mix(jade,vec3(.14,.551,1.),smoothstep(1.7,4.5,time));
+      vec3 star=mix(glow,mix(pearl,honey,smoothstep(3.,7.,time)),smoothstep(.61,.91,h));
+      xy=mix(xy,spiral,smoothstep(.43,1.,trail));
+      value=mix(value,star*(.146+.36*g),smoothstep(.54,.94,trail));
+    }
   }
   if(arrive>0.&&leave<1.){
     vec3 ink;

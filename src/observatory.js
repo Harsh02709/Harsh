@@ -11,7 +11,6 @@ async function load(name){
 }
 
 export async function observatory(canvas,gl){
-  const photo=await load('milky-way.webp')
   const soft=softwareGL(gl)
 
   const textures=[],programs=[]
@@ -28,6 +27,7 @@ export async function observatory(canvas,gl){
   function dispose(){
     if(fence)gl.deleteSync(fence)
     fence=null
+    releaseSky()
     textures.forEach(t=>gl.deleteTexture(t))
     programs.forEach(p=>gl.deleteProgram(p))
   }
@@ -63,9 +63,83 @@ export async function observatory(canvas,gl){
       gl.uniform2f(viewport,canvas.width,canvas.height)
     }
   }
+  // The distant light depends on the camera, not the animation clock. After
+  // two identical views, retain one full-size, unfiltered color buffer. Keep
+  // the moving filaments and every particle live over it on each frame.
+  let buffer,color,stored=false,noCache=false,previous
+  function releaseSky(){
+    if(buffer)gl.deleteFramebuffer(buffer)
+    if(color)gl.deleteRenderbuffer(color)
+    buffer=color=null
+    stored=false
+  }
+  function allocateSky(){
+    buffer=gl.createFramebuffer()
+    color=gl.createRenderbuffer()
+    if(buffer&&color){
+      gl.bindFramebuffer(gl.FRAMEBUFFER,buffer)
+      gl.bindRenderbuffer(gl.RENDERBUFFER,color)
+      gl.renderbufferStorage(gl.RENDERBUFFER,gl.RGBA8,canvas.width,canvas.height)
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,color)
+      gl.bindRenderbuffer(gl.RENDERBUFFER,null)
+      const complete=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+      if(complete)return
+    }
+    releaseSky()
+    noCache=true
+  }
+  function surfacePass(view,aspect,panning){
+    const {time,orbit,lens,shell}=view
+    const same=previous&&previous.time===time&&previous.aspect===aspect&&
+      previous.orbit[0]===orbit[0]&&previous.orbit[1]===orbit[1]
+    previous={time,aspect,orbit}
+    if(!same||panning||noCache){
+      stored=false
+      return paint(view)
+    }
+    if(!buffer)allocateSky()
+    if(!buffer)return paint(view)
+    const w=canvas.width,h=canvas.height
+    if(!stored){
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,buffer)
+      paint(view)
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null)
+    }
+    // Initialize the discarded drawing buffer before the first blit of a
+    // new presentation. Otherwise a lazy clear can erase the cached sky.
+    gl.clear(gl.COLOR_BUFFER_BIT)
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,buffer)
+    gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST)
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,null)
+    // Only umbra's r < 1 branch samples the clock. Recompute its whole
+    // bounding box with a guard pixel, using the original fragment shader.
+    if(stored&&shell>0){
+      const radius=Math.ceil(lens[2]*h)+1
+      gl.enable(gl.SCISSOR_TEST)
+      gl.scissor(Math.floor(lens[0]*w)-radius,Math.floor((1-lens[1])*h)-radius,2*radius,2*radius)
+      paint(view)
+      gl.disable(gl.SCISSOR_TEST)
+    }
+    stored=true
+  }
+  function paint(view){
+    trace(view,1)
+    gl.drawArrays(gl.TRIANGLES,0,3)
+  }
   let trace,particles
   try{
+    const parallel=gl.getExtension('KHR_parallel_shader_compile')
     const surface=compile(vertex,fragment),dust=compile(dustVertex,dustFragment)
+    // Overlap shader linking with the map download and decode. Querying
+    // uniforms or using a program too early blocks the watch animation.
+    const photo=await load('milky-way.webp')
+    if(parallel){
+      const complete=program=>gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR)
+      while(!gl.isContextLost()&&(!complete(surface)||!complete(dust))){
+        await new Promise(requestAnimationFrame)
+      }
+    }
     gl.useProgram(surface)
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true)
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE)
@@ -79,8 +153,13 @@ export async function observatory(canvas,gl){
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false)
         gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,grainMap())
       }
-      gl.generateMipmap(gl.TEXTURE_2D)
-      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+      // Explicit shader LODs are 0.23 (sky) and 0 (noise). Only the sky
+      // samples a second level. Never build the unused smaller mipmaps.
+      if(name==='sky'){
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,1)
+        gl.generateMipmap(gl.TEXTURE_2D)
+      }
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,name==='sky'?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR)
       gl.uniform1i(gl.getUniformLocation(surface,name),unit)
     }
     trace=bind(surface)
@@ -100,10 +179,11 @@ export async function observatory(canvas,gl){
     if(!toolbar&&(canvas.width!==w||canvas.height!==h)){
       if(canvas.width!==w)canvas.width=w
       if(canvas.height!==h)canvas.height=h
+      releaseSky()
+      previous=null
       gl.viewport(0,0,w,h)
     }
-    trace(view,1)
-    gl.drawArrays(gl.TRIANGLES,0,3)
+    surfacePass(view,width/height,panning)
     // Spend less on vertex processing on phones. The sample pattern is
     // chosen by device class, never by scroll speed or by the touch layer.
     const total=soft?56000:96000
@@ -114,7 +194,7 @@ export async function observatory(canvas,gl){
     gl.drawArrays(gl.POINTS,0,count)
     gl.disable(gl.BLEND)
     if(gl.isContextLost())throw Error('Graphics context lost')
-    if(mobile&&!fence)fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+    if((mobile||soft)&&!fence)fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     return view
   }
   return {draw,dispose,soft,ready}

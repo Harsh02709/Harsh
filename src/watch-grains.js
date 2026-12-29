@@ -6,14 +6,18 @@ const sweep=t=>t*t*(3-2*t)
 
 export function engraving(pixels,width,random){
   const grains=[]
+  // The weighted RGB sum has only 1,021 possible values. Avoid a power
+  // calculation for each of the 75k–117k sampled pixels.
+  const probability=Float64Array.from({length:1021},(_,v)=>.016+.72*(v/1020)**1.65)
   for(let i=0;i<pixels.length;i+=4){
     const alpha=pixels[i+3]
     if(alpha<110)continue
     const r=pixels[i],g=pixels[i+1],b=pixels[i+2]
-    const light=(r+2*g+b)/1020
+    const value=r+2*g+b
     // Blue-black enamel stays sparse. Closely sample the teeth, lettering,
     // glints, and champagne highlights so they read before any solid metal.
-    if(random()>.016+.72*light**1.65)continue
+    if(random()>probability[value])continue
+    const light=value/1020
     const x=(i/4%width+.5)/width-.5
     const y=(Math.floor(i/4/width)+.5)/width-.8
     const radius=Math.hypot(x,y),angle=Math.atan2(y,x)
@@ -37,50 +41,28 @@ export function wind(grain,seconds){
   return remaining*remaining*(2-remaining)
 }
 
-// Sample just the original dial, once. No page capture, second texture or
-// extra animation loop. On failure the regular watch can still wind up.
-export function assemble(loader,atlas,random,signal){
-  const fob=loader.querySelector('.fob')
-  const canvas=fob.querySelector('.watch-grains')
-  const ctx=canvas.getContext('2d')
-  if(!ctx)return
-  const size=fob.clientWidth<400?540:760
-  const width=size===540?240:300
-  const image=new Image()
-  image.src='./folio/escapement.webp'
-  let grains,start,finish
-  const ready=new Promise(resolve=>{finish=resolve})
-  function release(){
-    if(!canvas.parentNode)return
-    grains=null
-    canvas.remove()
-    canvas.width=canvas.height=0
-    fob.classList.remove('pending')
-    fob.classList.add('wound')
-    finish()
-  }
-  fob.classList.add('pending')
-  signal.addEventListener('abort',release,{once:true})
-  image.decode().then(()=>{
-    if(signal.aborted)return
-    const sampler=document.createElement('canvas')
-    sampler.width=width
-    sampler.height=width*1.3
-    const pen=sampler.getContext('2d')
-    pen.drawImage(image,0,0,width,sampler.height)
-    grains=engraving(pen.getImageData(0,0,width,sampler.height).data,width,random)
-    if(!grains.length)return release()
-    canvas.width=size*1.8
-    canvas.height=size*2
-    ctx.translate(size*.9,size*1.15)
-    start=performance.now()
-    fob.classList.replace('pending','forming')
-  }).catch(release)
+export const nextSeed=seed=>(Math.imul(seed,1664525)+1013904223)>>>0
 
-  function draw(now){
-    if(!grains)return
-    const t=Math.max(0,(now-start)/1000)
-    if(t>=3.58)return release()
+// Same atlas, seed and full-resolution engraving on both rendering paths.
+export function sampleDial(image,size){
+  const sampler=document.createElement('canvas')
+  const width=size===540?240:300
+  sampler.width=width
+  sampler.height=width*1.3
+  const pen=sampler.getContext('2d',{willReadFrequently:true})
+  pen.drawImage(image,0,0,width,sampler.height)
+  return pen.getImageData(0,0,width,sampler.height)
+}
+
+export function paintGrains(canvas,atlas,image,size,seed,sample){
+  const random=()=>((seed=nextSeed(seed))/4294967296)
+  const grains=engraving(sample.data,sample.width,random)
+  if(!grains.length)return
+  canvas.width=size*1.8
+  canvas.height=size*2
+  const ctx=canvas.getContext('2d')
+  ctx.translate(size*.9,size*1.15)
+  return function draw(t){
     ctx.clearRect(-size*.9,-size*1.15,canvas.width,canvas.height)
     // A circular front welds each band to the original artwork, from the
     // crown through the Roman chapter ring and finally the centre pin.
@@ -122,5 +104,4 @@ export function assemble(loader,atlas,random,signal){
     }
     ctx.globalAlpha=1
   }
-  return {draw,ready}
 }

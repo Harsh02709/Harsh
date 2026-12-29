@@ -23,7 +23,10 @@ export function ribbon(target,x,y,at){
 
 export function sample(line,x,y,at){
   const p=line.knots,last=p.at(-1)
-  if(!Number.isFinite(x)||!Number.isFinite(y)||Math.hypot(x-last.x,y-last.y)<(p.length===1?2:.6))return false
+  // Touch, pointer and the last coalesced event often report the same tip.
+  if((x===last.x&&y===last.y)||!Number.isFinite(x)||!Number.isFinite(y))return false
+  let length=Math.hypot(x-last.x,y-last.y)
+  if(length<(p.length===1?2:.6))return false
   if(at-last.at>=duration){
     // Start again at the resting finger, without bringing back its old tail.
     p.length=0
@@ -32,11 +35,14 @@ export function sample(line,x,y,at){
   }
   // Keep the latest tip exact, even during subpixel movement. Keep enough
   // space between interior knots for a stable tangent at high sample rates.
-  if(p.length>1&&last.s-p.at(-2).s<6&&Math.hypot(x-p.at(-2).x,y-p.at(-2).y)>=.6)p.pop()
-  const a=p.at(-1),length=Math.hypot(x-a.x,y-a.y)
-  if(length<.01)return false
-  p.push({x,y,at,s:a.s+length})
-  while(p.length>limit||p.length>2&&(at-p[1].at>duration||a.s+length-p[1].s>reach))p.shift()
+  const prev=p[p.length-2]
+  if(prev&&last.s-prev.s<6){
+    const chord=Math.hypot(x-prev.x,y-prev.y)
+    if(chord>=.6){length=chord;p.pop()}
+  }
+  const s=p.at(-1).s+length
+  p.push({x,y,at,s})
+  while(p.length>limit||p.length>2&&(at-p[1].at>duration||s-p[1].s>reach))p.shift()
   return true
 }
 
@@ -212,30 +218,41 @@ const bands=Array.from({length:12},(_,i)=>({
   ink:['#70ebda','#9bc6ff','#c7baff','#ffd7a3'][i%4],
   speed:.48+Math.floor(i/4)*.35,
   stars:Array.from({length:8},(_,j)=>{
-    const k=i*8+j
-    return {right:j%2===0,y:frac(k*.618034),offset:frac(k*.754878),size:5+14*frac(k*.43573)}
+    const k=i*8+j,right=j%2===0,y=frac(k*.618034)
+    const angle=tau*y+(right?2:0)
+    return {right,y,sin:Math.sin(angle),cos:Math.cos(angle),offset:.18+.57*frac(k*.754878),size:5+14*frac(k*.43573)}
   })
 }))
 export function paintEdges(ctx,w,h,distance,speed){
   const power=Math.min(1,(Math.abs(speed)-edgeThreshold)/1.45)
   if(power<=0)return
-  const span=Math.min(145,w*.19)
+  const span=Math.min(145,w*.19),period=h+100
+  // Four colours share each speed. Rotate the cached unit vectors once
+  // per speed instead of evaluating both trig functions for every star.
+  let lastSpeed,shift,sin,cos
   ctx.save()
   ctx.lineCap='round'
   for(const band of bands){
+    if(band.speed!==lastSpeed){
+      lastSpeed=band.speed
+      shift=distance*lastSpeed/period
+      const angle=tau*frac(shift)
+      sin=Math.sin(angle);cos=Math.cos(angle)
+    }
+    const travel=speed*band.speed
     ctx.globalAlpha=power*(.22+.38*band.speed)
     ctx.strokeStyle=band.ink
     ctx.lineWidth=.85+.65*band.speed
     ctx.beginPath()
     for(const point of band.stars){
-      const f=frac(point.y-distance*band.speed/(h+100))
-      const y=f*(h+100)-50
+      const y=frac(point.y-shift)*period-50
       const k=(point.right?-1:1)*span
-      const arc=tau*f+(point.right?2:0)
-      const x=(point.right?w:0)+k*(.18+point.offset*.57+.16*Math.sin(arc))
-      const length=point.size*speed*band.speed
+      const wave=point.sin*cos-point.cos*sin
+      const slope=point.cos*cos+point.sin*sin
+      const x=(point.right?w:0)+k*(point.offset+.16*wave)
+      const length=point.size*travel
       ctx.moveTo(x,y)
-      ctx.lineTo(x+length*k*.16*tau*Math.cos(arc)/(h+100),y+length)
+      ctx.lineTo(x+length*k*.16*tau*slope/period,y+length)
     }
     ctx.stroke()
   }

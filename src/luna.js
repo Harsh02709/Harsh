@@ -130,9 +130,14 @@ export function portrait(canvas,air,recording=false,blue=false){
   const moth=luna(air,blue)
   camera.position.z=3.51
   scene.add(moth.body)
-  let size
+  // Reading clientWidth after every guide transform forces synchronous
+  // style updates. Only remeasure when its CSS box actually changes.
+  let size,width
+  const observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>{width=undefined}):null
+  observer?.observe(canvas)
   function frame(t,bank=0,pitch=0,thrust=0,film=false){
-    const pixels=film?512:Math.min(440,Math.ceil(canvas.clientWidth*Math.min(devicePixelRatio,2)))
+    if(!film&&(!observer||width===undefined))width=canvas.clientWidth
+    const pixels=film?512:Math.min(440,Math.ceil(width*Math.min(devicePixelRatio,2)))
     if(size!==pixels){size=pixels;renderer.setSize(size,size,false)}
     const a=t*Math.PI/4
     moth.body.rotation.set(film?.12+.33*Math.sin(2*a):.31+pitch*.36,.32*Math.sin(film?a:t*.9)-bank*.76,
@@ -141,5 +146,6 @@ export function portrait(canvas,air,recording=false,blue=false){
     moth.advance(t,bank,thrust,film?a*7+.58*Math.sin(2*a)+2.71:undefined)
     renderer.render(scene,camera)
   }
-  return {frame,dispose(){moth.dispose();renderer.dispose()}}
+  const prepare=()=>renderer.compileAsync(scene,camera)
+  return {frame,prepare,dispose(){observer?.disconnect();moth.dispose();renderer.dispose()}}
 }

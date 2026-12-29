@@ -15,7 +15,7 @@ export function journey(root,swiping){
   const opening=q('.opening'),title=q('.title'),rail=q('.rail'),rows=title.querySelectorAll('h1 > span')
   const guide=butterfly(root)
   const loader=document.getElementById('first-light')
-  let onSky,guideReady
+  let onSky,guideReady,guideDirty=true
   const firstSky=new Promise(resolve=>{onSky=resolve})
   // Keep one fully painted frame behind the loader. Resume on the same clock.
   let covered=!!loader
@@ -49,6 +49,7 @@ export function journey(root,swiping){
     })
     offsets=centres.map((c,i)=>i===0?0:i===sections.length-1?limit:c-height/2)
     if(width!==oldWidth)position=-1
+    guideDirty=true
     dirty=true
     request()
   }
@@ -73,10 +74,11 @@ export function journey(root,swiping){
       if(paused){attempted=false;return}
       const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,powerPreference:'low-power'})
       if(!gl)return fallback()
-      // The butterfly remains independent if a map fails to decode.
-      guideReady=guide.open().then(()=>{dirty=true;request()})
-      const {observatory}=await import('./observatory.js')
-      scene=await observatory(canvas,gl)
+      // Start the star map and its shaders before the larger Three.js
+      // module. The butterfly remains independent if the map fails.
+      const skyReady=import('./observatory.js').then(({observatory})=>observatory(canvas,gl))
+      guideReady=guide.open().then(()=>{guideDirty=true;request()})
+      scene=await skyReady
       if(failed)return fallback()
       dirty=true
       request()
@@ -174,13 +176,16 @@ export function journey(root,swiping){
     // Reuse the previous wing pose between 3D draws. Moving the butterfly
     // still follows the display clock, even when a sky frame is pending.
     const wings=!coasting||available&&!rendered&&now-wingFrame>=(recovering?110:60)
-    if(now-guideFrame>=(coasting?0:scene?.soft?48:30)||!guideFrame){
+    // During the intro a fence may need many polls. A single butterfly
+    // frame is enough until the watch lifts or the model becomes ready.
+    if(guideDirty||!covered&&now-guideFrame>=(coasting?0:scene?.soft?48:30)){
+      guideDirty=false
       guide.draw(guideTime,width,height,tilt,touch,pose,wings)
       guideFrame=now
       if(wings)wingFrame=now
     }
     if(covered&&settled&&!dirty){
-      if(scene?.ready()===false)request()
+      if(!available||rendered&&scene?.ready()===false)request()
       else if(scene)onSky()
       return
     }

@@ -17,8 +17,11 @@ function overlay(){
   let ctx
   try{ctx=canvas.getContext('2d',{alpha:true,desynchronized:false})}catch{}
   if(!ctx)return null
-  function prepare(parent,w,h){
-    if(canvas.parentNode!==parent)parent.appendChild(canvas)
+  // The drawing routines balance save/restore, so the CSS pixel transform
+  // survives between frames until a resize or context restoration.
+  let viewWidth,viewHeight
+  canvas.oncontextrestored=()=>{viewWidth=0}
+  function resize(w,h){
     const ratio=Math.min(w<=1024 ? .8 : 1,Math.sqrt(320000/(w*h)))
     const width=Math.floor(w*ratio),height=Math.floor(h*ratio)
     if(!canvas.width||!canvas.height||Math.abs(width-canvas.width)>width*.1||Math.abs(height-canvas.height)>height*.1){
@@ -26,6 +29,11 @@ function overlay(){
       canvas.height=height
     }
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0)
+    viewWidth=w;viewHeight=h
+  }
+  function prepare(parent,w,h){
+    if(canvas.parentNode!==parent)parent.appendChild(canvas)
+    if(w!==viewWidth||h!==viewHeight)resize(w,h)
     ctx.clearRect(0,0,w,h)
     return ctx
   }
@@ -36,6 +44,8 @@ export function installTouch(){
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   const contrast=matchMedia('(forced-colors: active)')
   const network=navigator.connection
+  // Check preferences at gesture start. Change events reset active strokes
+  // without reading media queries after every frame's style updates.
   const disabled=()=>document.hidden||reduce.matches||contrast.matches||network?.saveData
   let w=window.innerWidth,h=window.innerHeight
   let surface,parent,gesture,frame=0,busyUntil=0
@@ -69,7 +79,7 @@ export function installTouch(){
   }
   function draw(now){
     frame=0
-    if(disabled()||!parent?.isConnected||parent.open===false||!w||!h)return reset()
+    if(document.hidden||!parent?.isConnected||parent.open===false||!w||!h)return reset()
     const ctx=surface.prepare(parent,w,h)
     const speed=velocity*Math.exp(-Math.max(0,now-lastScroll-18)/135)
     const fast=Math.abs(speed)>edgeThreshold
@@ -181,7 +191,7 @@ export function installTouch(){
     armed=now+300
   })
   document.addEventListener('scroll',e=>{
-    if(e.target!==document||parent!==document.body||disabled())return
+    if(e.target!==document||parent!==document.body||document.hidden)return
     const now=performance.now(),top=window.scrollY,dy=top-scrollTop
     scrollTop=top
     if(!dy||(!gesture?.pan&&(!armed||now>armed)))return

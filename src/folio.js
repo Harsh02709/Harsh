@@ -24,7 +24,12 @@ if(explore()){
   import('./main.jsx')
   addEventListener('hashchange',()=>{if(!explore())location.reload()})
 }else{
-  import('./folio.css').then(render)
+  // Start winding as the gallery stylesheet loads. The reveal still waits
+  // for the complete page, including its first rendered sky.
+  const styles=import('./folio.css')
+  const loader=document.getElementById('first-light')
+  const prepare=loader&&firstLight(loader,root)
+  styles.then(()=>render(prepare))
   addEventListener('hashchange',()=>{
     const old=lookup(location.hash.slice(1))
     if(old)location.replace(workURL(old.id))
@@ -32,7 +37,7 @@ if(explore()){
   })
 }
 
-function render(){
+function render(prepare){
   const key=new URLSearchParams(location.search).get('work')
   const piece=lookup(key||location.hash.slice(1))
   if(piece){
@@ -110,7 +115,6 @@ function render(){
     clearStatus=setTimeout(()=>status.textContent='',3000)
   }
   const ready=journey(root,swiping)
-  const loader=document.getElementById('first-light')
-  if(loader)firstLight(loader,root,ready)
+  if(prepare)prepare(ready)
   document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'})
 }

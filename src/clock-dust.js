@@ -1,4 +1,4 @@
-import {assemble} from './watch-grains.js'
+import {nextSeed,paintGrains,sampleDial} from './watch-grains.js'
 
 // Typeset the fragments once, then project them around the escapement.
 // This canvas never receives input or samples a pixel of the homepage.
@@ -27,7 +27,7 @@ export function dust(loader,signal){
     for(let j=0;j<glyphs.length;j++)pen.fillText(glyphs[j],10+j*20,row*20+15)
   })
   let seed=2709
-  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  const random=()=>((seed=nextSeed(seed))/4294967296)
   const pieces=Array.from({length:1720},(_,i)=>({
     a:random()*tau,r:random(),z:random(),size:random()**4,
     hue:i%7===1?2:i%3===0?3:i%2,glyph:i%glyphs.length
@@ -44,7 +44,7 @@ export function dust(loader,signal){
   }
   resize()
   addEventListener('resize',resize,{signal})
-  const face=assemble(loader,atlas,random,signal)
+  const face=assemble(loader,atlas,seed,signal)
   function draw(now,ms,release){
     if(ms-last<30||!r)return
     last=ms
@@ -71,4 +71,100 @@ export function dust(loader,signal){
     }
   }
   return {draw,ready:face?.ready}
+}
+
+// The page owns the timeline and the final solid dial. The worker
+// processes the engraving and draws thousands of grains without blocking the page.
+function assemble(loader,atlas,seed,signal){
+  const fob=loader.querySelector('.fob')
+  let canvas=fob.querySelector('.watch-grains')
+  const size=fob.clientWidth<400?540:760
+  const image=new Image()
+  image.src='./folio/escapement.webp'
+  let worker,painter,timer,start,finish,decoded=false,transferred=false,busy=false,closed=false
+  const ready=new Promise(resolve=>{finish=resolve})
+  function stopWorker(){
+    clearTimeout(timer)
+    worker?.terminate()
+    worker=null
+  }
+  function release(){
+    if(closed)return
+    closed=true
+    stopWorker()
+    painter=null
+    canvas.remove()
+    if(!transferred)canvas.width=canvas.height=0
+    fob.classList.remove('pending')
+    fob.classList.add('wound')
+    finish()
+  }
+  function begin(){
+    clearTimeout(timer)
+    if(start!==undefined)return
+    start=performance.now()
+    fob.classList.replace('pending','forming')
+  }
+  function local(){
+    stopWorker()
+    if(closed||!decoded||painter)return
+    // Once transferred, the original canvas cannot regain a 2D context.
+    if(transferred){
+      const fresh=canvas.cloneNode()
+      canvas.replaceWith(fresh)
+      canvas=fresh
+      transferred=false
+    }
+    try{
+      painter=paintGrains(canvas,atlas,image,size,seed,sampleDial(image,size))
+      if(painter)begin()
+      else release()
+    }catch{release()}
+  }
+  fob.classList.add('pending')
+  signal.addEventListener('abort',release,{once:true})
+  // Fetch the worker alongside the image. Keep the original Canvas2D path
+  // for unsupported browsers, blocked workers and stalled script requests.
+  if(canvas.transferControlToOffscreen&&typeof createImageBitmap==='function'){
+    try{
+      worker=new Worker(new URL('./watch.worker.js',import.meta.url),{type:'module'})
+      worker.onerror=local
+      worker.onmessage=({data})=>{
+        if(!worker)return
+        if(data==='received')clearTimeout(timer)
+        else if(data==='ready')begin()
+        else if(data==='failed')local()
+        else busy=false
+      }
+    }catch{stopWorker()}
+  }
+  image.decode().then(async()=>{
+    if(closed)return
+    decoded=true
+    if(!worker)return local()
+    timer=setTimeout(local,800)
+    try{
+      const [dial,type]=await Promise.all([createImageBitmap(image),createImageBitmap(atlas)])
+      if(!worker){dial.close();type.close();return}
+      // Sample the original image before transfer. Bitmap downsampling can
+      // change the engraved highlights and the resulting particle pattern.
+      const sample=sampleDial(image,size)
+      const surface=canvas.transferControlToOffscreen()
+      transferred=true
+      worker.postMessage({surface,dial,type,size,seed,sample},[surface,dial,type,sample.data.buffer])
+    }catch{local()}
+  }).catch(release)
+
+  function draw(now){
+    if(start===undefined||closed)return
+    const t=Math.max(0,(now-start)/1000)
+    if(t>=3.58)return release()
+    if(painter)return painter(t)
+    // Don't let slow devices queue frames and fall behind the CSS movement.
+    if(!busy){
+      busy=true
+      worker.postMessage(t)
+    }
+  }
+  return {draw,ready}
 }
