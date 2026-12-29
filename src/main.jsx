@@ -168,7 +168,8 @@ function App(){
      const atlas=new Image()
      atlas.src=atlasURL
    }
-   else if(next==='land'&&!art){
+   else if(next==='land'){
+     if(view!=='vista')import('./overlook.js').catch(()=>{})
      import('./Landing').catch(()=>{})
      const photo=new Image()
      photo.src=landingImage(selectWorld(destination),view)

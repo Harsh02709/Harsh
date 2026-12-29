@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react'
 import {enhance} from './enhance'
 import {companion} from './showcase'
 
-export function Moth({action='idle',onClick,label,hidden=false,air,steering,wind,source,rig}){
+export function Moth({action='idle',onClick,label,hidden=false,air,steering,wind,source,rig,light}){
   const ref=useRef(),live=useRef(action),[ready,setReady]=useState(false)
   const [curious,setCurious]=useState(false),[beat,setBeat]=useState(false)
   // Pause briefly on a smile, even on devices that have no hover.
@@ -18,7 +18,7 @@ export function Moth({action='idle',onClick,label,hidden=false,air,steering,wind
     return ()=>{alive=false;clearTimeout(timer)}
   },[action])
   const smile=curious||beat||action!=='idle'
-  live.current={mode:action,smile,steering,air,wind,source}
+  live.current={mode:action,smile,steering,air,wind,source,light}
   useEffect(()=>{
     let quit=false,kill
     const canvas=ref.current

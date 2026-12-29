@@ -288,6 +288,15 @@ export async function puppet(canvas,action,ready){
       key.color.copy(sun).lerp(air,.24)
       bounce.color.copy(fire).lerp(air,.58)
     }
+    if(action.current.light){
+      const intensity=action.current.light.current
+      key.position.x=(action.current.source??-1)*3.9
+      rim.position.x=-(action.current.source??-1)*2.6
+      key.intensity=3.38*intensity
+      rim.intensity=2.1+3.16*intensity
+      sky.intensity=.37+.79*intensity
+      bounce.intensity=2.75*intensity
+    }
     const control=steering?.current,pitch=calm?0:(control?.pitch??0)
     bank+=((calm?0:control?.bank??0)-bank)*ease
     thrust+=((calm?0:control?.thrust??Number(control?.boost??false))-thrust)*ease

@@ -14,8 +14,9 @@ import {cue} from './audio'
 const marks=[Layers,FlaskConical,UserRound,Mail]
 export default function Surface({world,art,view,go,open,visitCount,busy}){
   const site=useMemo(()=>survey(world),[world])
-  const cold=site.ice||world.id===2
-  const rig=cold?'frost':world.landing==='lava'||world.id===19?'embers':site.ocean||site.flora?'twilight':null
+  const light=React.useRef(1)
+  const cold=view==='moon'||view==='vista'&&(site.ice||world.id===2)
+  const rig=art?'embers':cold?'frost':world.landing==='lava'||world.id===19?'embers':site.ocean||site.flora?'twilight':null
   const air=cold?'#94c9ff':rig==='embers'?'#ff6129':rig==='twilight'?'#9984db':world.sky
   const [unavailable,setUnavailable]=useState(null)
   const [clear,setClear]=useState(false)
@@ -31,18 +32,18 @@ export default function Surface({world,art,view,go,open,visitCount,busy}){
   },[walking,clear,busy])
   return <main inert={busy} data-covering={site.flora?'moss':rig==='embers'?'cinder':null} data-light={rig} className={'scene surface'+(clear?' scenic':'')} style={{'--air':world.sky}}>
     {!clear&&<>
-    {view==='vista'&&site.plate&&unavailable!==world.id?<img className={'landscape scenic-plate '+site.plate} alt="" src={landingImage(world,view)} onError={()=>setUnavailable(world.id)}/>:<Landscape view={view} world={world} art={art}/>}
+    {view==='vista'&&site.plate&&unavailable!==world.id?<img className={'landscape scenic-plate '+site.plate} alt="" src={landingImage(world,view)} onError={()=>setUnavailable(world.id)}/>:<Landscape view={view} world={world} light={light}/>}
     {view==='vista'&&<Veil site={site} world={world}/>}
-    <Atmosphere world={world} art={art} site={site}/>
+    {view==='vista'&&<Atmosphere world={world} art={art} site={site}/>}
     </>}
     <SkyWatch world={world} site={site} active={clear} close={()=>setClear(false)} busy={busy}/>
     <button className="scenic-switch" aria-pressed={clear} onClick={()=>setClear(!clear)}>{clear?<EyeOff size={17}/>:<Eye size={17}/>}{clear?'Show menu':'Watch sky'}</button>
-    {!clear&&<div className="ground-guide"><Moth wind={site.wind} source={rig==='embers'||cold||site.plate==='halo'?1:-1} air={air} rig={rig} action={walking?'walk':'seated'}/></div>}
-    {!clear&&fieldNote(world.id)&&<Wildlife world={world}/>}
+    {!clear&&<div className="ground-guide"><Moth light={light} wind={view==='moon'?0:site.wind} source={rig==='embers'||cold||site.plate==='halo'?1:-1} air={air} rig={rig} action={walking?'walk':'seated'}/></div>}
+    {!clear&&view==='vista'&&fieldNote(world.id)&&<Wildlife world={world}/>}
     <div className="land-title" hidden={clear}>
       <span className="overline"><MapPin size={16}/>{world.zone} · {visitCount} {visitCount===1?'world':'worlds'} visited</span>
       <h1>{world.name}<span>.</span></h1>
-      <p className="conditions">{site.region} · {site.weather}</p>
+      <p className="conditions">{art?'Black ice · Solar eclipse':view==='moon'?'Lunar highlands · Earthrise':site.region+' · '+site.weather}</p>
       <div className="doors">
         {Object.entries(sections).map(([k,v],i)=>{
           const Icon=marks[i]

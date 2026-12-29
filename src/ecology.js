@@ -19,6 +19,8 @@ export function landform(world){
   return ({craters:'mare',sea:'ocean',crystal:'opal',rings:'halo'})[landing]??landing
 }
 export function landscapeURL(world,view){
+  if(view==='moon')return './field/dawn-sm.webp'
+  if(view==='eclipse')return './field/tides.webp'
   if(view==='vista')return './surfaces/'+landform(world)+'.webp'
   return ['ridge','basalt'].includes(world.landing)?'./'+world.landing+'.webp':'./landings/'+world.landing+'.webp'
 }
