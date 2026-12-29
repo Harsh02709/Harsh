@@ -18,7 +18,7 @@ uniform sampler2D spaceMap,oceans,cirrus,cities;
 uniform float longitude;
 void main(){
   vec2 res=size/min(size.x,size.y);
-  vec2 skyUV=(screen-.5)*res*vec2(.23,.46)+vec2(.53,.49);
+  vec2 skyUV=(screen-.5)*res*vec2(.21,.42)/max(1.,res.y*.44)+vec2(.53,.49);
   vec3 dust=texture2D(spaceMap,skyUV).rgb;
   vec3 color=dust*dust*vec3(.068,.109,.21)+vec3(.001,.002,.004);
   float altitude=max(screen.y-.47,0.);
@@ -43,7 +43,7 @@ void main(){
     color=mix(vec3(.0028,.001,.004)+gold*.023*pow(min(length(occlusion),1.),5.),color,mask);
     color+=vec3(1.,.45,.17)*exp(-abs(d)*128.)*(.55+.86*corona);
     float line=length(vec2(p.x+.98*sign(phase),p.y));
-    color+=vec3(3.7,1.75,.65)*exposure*(exp(-line*6.9)+.28*exp(-abs(p.y)*151.-.76*line));
+    color+=vec3(3.7,1.75,.65)*exposure*(exp(-line*6.9)+.22*exp(-abs(p.y)*151.-1.25*line))*smoothstep(.04,.11,abs(phase));
   }else{
     color+=vec3(.029,.063,.126)*exp(-altitude*15.);
     vec3 lamp=normalize(vec3(.85,.38,.21));
@@ -89,7 +89,9 @@ void main(){
   vec4 pos=vec4(position,1.);
   #ifdef USE_INSTANCING
     pos=instanceMatrix*pos;
-    slope=mat3(instanceMatrix)*normal;
+    mat3 basis=mat3(instanceMatrix);
+    vec3 stretch=vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]));
+    slope=basis*(normal/stretch);
     shadow=.73;
   #else
     slope=normal;
@@ -105,10 +107,21 @@ varying float shadow;
 void main(){
   if(eclipse&&coord.y<-.006)discard;
   vec3 n=normalize(slope);
+  // Blend three projections, so near-vertical crater walls keep rock grain.
+  vec3 weights=n*n;
+  vec3 st=coord*vec3(.137,.137,.137);
+  vec3 pores=vec3(texture2D(regolith,st.yz*vec2(1.,2.)).r,
+                  texture2D(regolith,st.xz*vec2(1.,2.)).r,
+                  texture2D(regolith,st.xy*vec2(1.,2.)).r);
+  float dust=dot(pores,weights);
   vec2 uv=coord.xz*vec2(.041,.082)+coord.y*vec2(.018,.021);
   float coarse=texture2D(regolith,uv).r;
-  float grain=texture2D(regolith,uv*5.8+vec2(.26,.4)).r;
-  float rock=clamp(.53+1.84*(coarse-.48)+.84*(grain-.5),.08,1.1);
+  float grain=texture2D(regolith,uv*16.8+vec2(.26,.4)).r;
+  // Perturb the tangent plane by the local derivative of the height signal.
+  vec3 rx=dFdx(coord),ry=dFdy(coord),a=cross(ry,n),b=cross(n,rx);
+  float det=dot(rx,a),relief=.053*dust+.009*grain;
+  n=normalize(max(abs(det),.00000001)*n-sign(det)*(dFdx(relief)*a+dFdy(relief)*b));
+  float rock=clamp(.44+.82*(coarse-.48)+1.13*(dust-.5)+.86*(grain-.5),.08,.9);
   vec3 sun=normalize(vec3(.84,.24,-.54));
   float sunlit=max(dot(n,sun),0.)*shadow;
   vec3 color;
@@ -138,13 +151,13 @@ void main(){
   vec2 waves=coord.xz*vec2(.12,.63);
   float f=texture2D(regolith,waves+seconds*vec2(.013,.045)).r;
   float g=texture2D(regolith,waves*.62-seconds*vec2(.022,.045)).r;
-  float scale=.024+.064*(1.-smoothstep(4.,22.,-coord.z));
+  float scale=.014+.034*(1.-smoothstep(4.,22.,-coord.z));
   vec2 bend=vec2((f-g)*.44,(f+g-.94))*scale;
-  vec2 st=vec2(uv.x,1.-uv.y)+bend;
+  vec2 st=clamp(vec2(uv.x,1.-uv.y)+bend,vec2(.003),vec2(.997));
   vec3 reflection=texture2D(reflected,st).rgb;
   float fresnel=pow(1.-abs(normalize(cameraPosition-coord).y),4.);
   float heat=exp(-abs(st.x-centre.x)*18.)*exposure;
   vec3 water=reflection*vec3(.82,.64,.72)*(.65+.4*fresnel);
   water+=vec3(.041,.042,.075)+vec3(.47,.12,.023)*heat*max(0.,f-g);
-  gl_FragColor=vec4(water,1.);
+  gl_FragColor=vec4(water*(.4+.6*smoothstep(0.,.21,uv.y)),1.);
 }`

@@ -28,6 +28,7 @@ function basalt(seed,eclipse,compact,uniforms){
 }
 
 export function overlook(canvas,world,eclipse,light){
+  if(navigator.connection?.saveData)return
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:false})
   if(!gl)return
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -37,6 +38,7 @@ export function overlook(canvas,world,eclipse,light){
   const loader=new T.TextureLoader(),textures=[]
   let live=true,pending=0,failed=false,frame,last,seconds=0,dirty=true
   function fail(){
+    if(!live)return
     failed=true
     canvas.style.opacity='0'
     light.current=1
@@ -60,6 +62,7 @@ export function overlook(canvas,world,eclipse,light){
     reflected:{value:sea?.texture}
   }
   if(!eclipse)Object.assign(uniforms,{oceans:map('maps/earth'),cities:map('maps/nightmap'),cirrus:map('maps/clouds')})
+  else Object.assign(uniforms,{oceans:uniforms.spaceMap,cities:uniforms.spaceMap,cirrus:uniforms.spaceMap})
   const sky=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     vertexShader:fullVertex,fragmentShader:airFragment,uniforms,depthTest:false,depthWrite:false
   }))
@@ -122,7 +125,7 @@ export function overlook(canvas,world,eclipse,light){
       lake.visible=true
     }
     renderer.render(scene,camera)
-    if(!failed)canvas.style.opacity='1'
+    if(!failed&&canvas.style.opacity!=='1')canvas.style.opacity='1'
   }
   function draw(now){
     if(!live||failed||document.hidden)return

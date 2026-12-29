@@ -1,7 +1,7 @@
 import React,{useState,useEffect,useRef,lazy,Suspense} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Menu,Download,X,SunMedium,MoonStar,Eclipse,ChevronDown,Check,Orbit,LayoutList} from 'lucide-react'
-import {person,sections} from './showcase'
+import {person,sections,projects,experiments} from './showcase'
 import {Classic} from './Profile'
 import {readRoute,routeHash} from './routes'
 import {Panel} from './Portfolio'
@@ -102,6 +102,14 @@ function App(){
  function close(){
    if(history.state?.orbit&&history.state?.page&&history.state?.parent){history.back();return}
    if(scene==='home'){
+     // Close a detail panel back to the project page that opened it.
+     const origin=document.referrer&&new URL(document.referrer)
+     const item=(entry.page==='lab'?experiments:projects)[entry.initial]
+     if(origin&&origin.origin===location.origin&&origin.pathname===location.pathname&&
+       item&&origin.searchParams.get('work')===item.id&&history.length>1){
+       history.back()
+       return
+     }
      const source={map:'work',about:'profile',contact:'write',lab:'work'}[page]
      location.replace(location.pathname+'#'+(source||'work'))
      return

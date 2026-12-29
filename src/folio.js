@@ -73,7 +73,7 @@ function render(prepare){
           <div class="title">
             <p class="roles">Developer <span>/</span> Artist <span>/</span> Writer</p>
             <h1><span>Harsh</span> <span>Khatri</span></h1>
-            <div class="actions"><a class="key" href="#work">${tiles} View projects</a>${launch}</div>
+            <div class="actions"><a class="key" href="?play#projects">${tiles} View projects</a>${launch}</div>
           </div>
           <div class="rail">
             <a href="#work" class="descend"><i></i>Scroll to explore</a>
