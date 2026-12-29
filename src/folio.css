@@ -218,3 +218,7 @@ header nav a:after{content:'';position:absolute;bottom:.24em;left:0;right:0;heig
 #profile .essay p+p{color:#cac9ce}
 .index .work-link:not(.novel) .ink img{object-fit:contain;padding:5% 15% 5% 3%}
 @media(max-width:420px){.index .work-link:not(.novel) small{letter-spacing:.08em;font-size:.76rem}}
+#write .break{color:#cdcad4;font-size:.93em;gap:.38em;min-width:44px;min-height:44px}
+#write .break svg{width:1em;height:1em;color:#ddb89b}
+#write .break:is(:hover,:focus-visible){color:var(--amber)}
+#write .break[aria-busy]{opacity:.6}

@@ -1,7 +1,7 @@
 import {ribbon,sample,paintRibbon,paintEdges,edgeThreshold} from './orbital-light.js'
 
 const passive={capture:true,passive:true}
-const outside='#first-light,.signet,.logo,.stick,.boost,.engine-panel,.plate canvas,input,textarea,select,[contenteditable],[inert],:disabled'
+const outside='.fracture-screen,#first-light,.signet,.logo,.stick,.boost,.engine-panel,.plate canvas,input,textarea,select,[contenteditable],[inert],:disabled'
 function eligible(node){
   if(!node?.closest||node.closest(outside))return false
   return !node.closest('.scene')||!!node.closest('a,button,summary,[role="button"]')
@@ -217,7 +217,7 @@ export function installTouch(){
     if(gesture?.pan||Math.abs(velocity)>edgeThreshold)schedule()
   },passive)
   listen('resize',()=>{w=window.innerWidth;h=window.innerHeight})
-  for(const event of ['touchcancel','pagehide'])listen(event,reset)
+  for(const event of ['touchcancel','pagehide','hollow-break'])listen(event,reset)
   // Focus leaving a child link during a pan is not a window blur.
   window.addEventListener('blur',reset)
   document.addEventListener('visibilitychange',reset)

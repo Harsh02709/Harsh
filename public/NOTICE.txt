@@ -55,6 +55,8 @@ The artists and data providers do not endorse this portfolio.
 
 AUDIO
 
+Fracture is an original ten-second cue for the optional Break scene.
+
 Periapsis is an original ambient cue created for this project. The local
 40-second edit crossfades the end into the opening.
 

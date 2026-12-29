@@ -38,3 +38,18 @@ test('a water highlight covers only the pressed word, including when the browser
     assert.equal(wordAt(target,30,50,doc),undefined)
   }
 })
+
+import {score,fallFrames,fracture} from '../src/fracture.js'
+import {visitor} from '../src/visitor.js'
+
+test('Break clears the page before the novel, then leaves the corner visitor five seconds',()=>{
+  assert.ok(score.top+1152<=score.black&&score.black<score.book)
+  assert.equal(score.visitor-score.book,3000)
+  assert.ok(score.restore-score.visitor>=5010&&score.done<11000)
+  const keys=fallFrames(20,1500,-18)
+  assert.equal(keys[0].opacity,1)
+  assert.equal(keys.at(-1).opacity,0)
+  assert.match(keys.at(-1).transform,/20px,1500px/)
+  assert.equal(visitor().match(/class="iris-shift"/g).length,2)
+  assert.equal(typeof fracture,'function')
+})

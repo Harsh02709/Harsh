@@ -105,6 +105,7 @@ function render(prepare){
           <button class="copy">Copy email</button><span role="status"></span>
           ${outside(person.github,'GitHub')}${outside(person.linkedin,'LinkedIn')}
           <a href="#start">Back to top</a>
+          <button type="button" class="break" title="Play a ten-second horror scene" aria-label="Break the page · 10-second horror scene">${icon('M11 2 4 6v12l7 4m3-20 6 4v12l-7 4m0-19L9 11l5 1-4 9')}Break</button>
         </div>
         <a class="copyright" href="./NOTICE.txt" aria-label="Copyright and licences">© ${new Date().getFullYear()} Harsh Khatri. All rights reserved.</a>
       </div>
@@ -118,7 +119,61 @@ function render(prepare){
     clearTimeout(clearStatus)
     clearStatus=setTimeout(()=>status.textContent='',3000)
   }
+  armBreak(root)
   const ready=journey(root,swiping)
   if(prepare)prepare(ready)
   document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'})
+}
+
+// Warm the optional scene near the footer. On a cold click, wait for its
+// visual assets before the first sound. Playback can also run silently.
+function armBreak(root){
+  const trigger=root.querySelector('.break')
+  let chunk,audio,playing=false
+  const warm=()=>chunk??=Promise.all([import('./fracture.js'),import('./fracture.css')])
+    .then(([scene])=>scene).catch(()=>{chunk=null;return null})
+  const muted=()=>{
+    try{return localStorage.getItem('orbit:sound')==='false'}catch{return false}
+  }
+  if(window.IntersectionObserver&&!navigator.connection?.saveData){
+    const observer=new IntersectionObserver(([entry])=>{
+      if(!entry.isIntersecting)return
+      observer.disconnect()
+      warm()
+      if(!muted()&&!playing)audio=new Audio('./fracture.mp3')
+    },{rootMargin:'350px'})
+    observer.observe(trigger)
+  }
+  trigger.addEventListener('pointerdown',warm,{passive:true})
+  trigger.addEventListener('focus',warm)
+  trigger.onclick=async()=>{
+    if(playing)return
+    playing=true
+    trigger.setAttribute('aria-busy','true')
+    const reset=()=>{playing=false;trigger.removeAttribute('aria-busy')}
+    let timer
+    const url=location.href
+    try{
+      const timeout=new Promise(resolve=>{timer=setTimeout(resolve,3500)})
+      const scene=await Promise.race([warm(),timeout])
+      if(document.hidden||location.href!==url||!root.contains(trigger))return reset()
+      if(scene){
+        if(!muted()){
+          try{
+            audio??=new Audio('./fracture.mp3')
+            audio.currentTime=0
+            audio.play()?.catch(()=>{})
+          }catch{/* Sound is optional. */}
+        }
+        scene.fracture(root,audio,reset)
+        return
+      }
+    }catch{/* Navigation and the regular Back to top link remain usable. */}
+    finally{clearTimeout(timer)}
+    audio?.pause()
+    reset()
+    const status=root.querySelector('.contact [role=status]')
+    status.textContent='Scene unavailable. Try again.'
+    setTimeout(()=>{if(status.textContent.startsWith('Scene'))status.textContent=''},3000)
+  }
 }

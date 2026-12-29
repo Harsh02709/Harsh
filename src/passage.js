@@ -18,7 +18,7 @@ export function journey(root,swiping){
   let onSky,guideReady,guideDirty=true
   const firstSky=new Promise(resolve=>{onSky=resolve})
   // Keep one fully painted frame behind the loader. Resume on the same clock.
-  let covered=!!loader
+  let covered=!!loader,frozen=false
   loader?.addEventListener('closed',()=>{
     covered=false
     previous=0
@@ -36,7 +36,7 @@ export function journey(root,swiping){
   let scene,pose,attempted=false,failed=false,dirty=true,sceneTime=0,lastRender=0,settled=false
 
   function request(){
-    if(!frame&&!document.hidden&&!paused)frame=requestAnimationFrame(update)
+    if(!frame&&!document.hidden&&!paused&&!frozen)frame=requestAnimationFrame(update)
   }
   function measure(){
     const oldWidth=width
@@ -135,7 +135,7 @@ export function journey(root,swiping){
   }
   function update(now){
     frame=0
-    if(paused||document.hidden)return
+    if(paused||document.hidden||frozen)return
     const dt=previous?Math.min(.064,(now-previous)/1000):0
     previous=now
     const scroll=clamp(scrollY/limit)*limit
@@ -236,6 +236,28 @@ export function journey(root,swiping){
       aim=[Math.tanh((e.clientX-touch.startX)/100)*1.6,Math.tanh((e.clientY-touch.startY)/150)]
     }
   }
+  sky.addEventListener('break-freeze',e=>{
+    frozen=true
+    cancelAnimationFrame(frame)
+    frame=0
+    release()
+    if(!paused)composeOpening(0)
+    const snapshot=e.detail?.snapshot
+    if(!snapshot||!scene||paused)return
+    try{
+      scene.draw(0,innerWidth,innerHeight,0,0,sceneTime,false)
+      snapshot.getContext('2d').drawImage(canvas,0,0,snapshot.width,snapshot.height)
+      snapshot.dataset.painted='1'
+    }catch{/* The responsive still is already loaded. */}
+  })
+  sky.addEventListener('break-release',()=>{
+    if(!frozen)return
+    frozen=false
+    previous=0
+    position=-1
+    dirty=true
+    request()
+  })
   canvas.addEventListener('webglcontextlost',fallback)
   function preferences(){
     const next=motion.matches||!!connection?.saveData
