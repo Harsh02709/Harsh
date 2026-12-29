@@ -1,12 +1,15 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
-import {works,workURL,lookup,workIndex} from '../src/collection.js'
+import {works,archive,workURL,lookup,workIndex} from '../src/collection.js'
 
 test('Independent work pages have stable unique links and real local media',()=>{
   const ids=new Set(works.map(piece=>piece.id))
   assert.equal(ids.size,works.length)
-  for(const id of ['town','orbit','orvyn','book','bloom'])assert(ids.has(id))
+  assert.deepEqual([...ids],['town','book','yutios','checkit','hollow','planit'])
+  assert.deepEqual(archive.map(x=>x.title),['Orvyn','CareOBrain','Life4.54B'])
+  assert.equal(lookup('orbit').title,'Hollow')
+  assert(!lookup('bloom'))
   const html=workIndex()
   for(const item of works){
     assert.equal(lookup(new URLSearchParams(workURL(item.id)).get('work')),item)
@@ -20,14 +23,20 @@ test('Independent work pages have stable unique links and real local media',()=>
   assert(!html.includes('<video'))
 })
 
-test('Adding more entries extends one accessible list without altering the homepage route',()=>{
-  const extended=Array.from({length:24},(_,i)=>({...works[0],id:'art-'+i}))
-  const index=workIndex(extended)
-  assert.equal(index.match(/target="_blank"/g).length,24)
-  assert.equal(index.indexOf('<details')>index.indexOf('?work=art-4'),true)
-  assert.equal(index.indexOf('<details')<index.indexOf('?work=art-5'),true)
-  assert(index.includes('More work (19)'))
-  assert(!workIndex(extended.slice(0,3)).includes('<details'))
+test('Archive follows the six main works, with no links to private code or studies',()=>{
+  const html=workIndex()
+  assert.equal(html.match(/target="_blank"/g).length,7)
+  assert.ok(html.indexOf('?play#lab')>html.indexOf('?work=planit'))
+  assert.ok(html.includes('Project Archive'))
+  for(const item of archive){
+    assert(!html.includes(workURL(item.id)))
+    assert.equal(lookup(item.id),item)
+    assert(existsSync('public/'+item.cover))
+  }
+  assert(!JSON.stringify([...works,...archive]).includes('github.com/Harsh02709/Harsh'))
+  assert.equal(lookup('life454b').links.length,0)
+  assert.match(lookup('town').summary,/Previously known as Intergalacto-1/)
+  assert.equal(workIndex([...works,...archive]).match(/<canvas/g).length,9)
 })
 
 test('The eye links straight to the original novel cover and premise',()=>{
@@ -38,7 +47,7 @@ test('The eye links straight to the original novel cover and premise',()=>{
   assert.equal(book.text.length,1)
   assert.equal(book.cover,'./folio/iris.webp')
   const html=workIndex()
-  assert.equal(html.match(/<canvas/g)?.length,works.length)
+  assert.equal(html.match(/<canvas/g)?.length,works.length+1)
   assert.equal(html.match(/class="work-link novel"/g)?.length,1)
   const [link]=html.match(/<a class="work-link novel"[^]*?<\/a>/)
   assert(link.replace(/<[^>]+>/g,'').includes(book.title))

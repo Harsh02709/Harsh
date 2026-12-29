@@ -33,12 +33,6 @@
 .browse{display:flex;justify-content:space-between;align-items:stretch;gap:20px;margin-top:clamp(50px,10vh,160px);padding-top:2em}
 .browse a{flex-direction:column;align-items:start;gap:.58rem;width:49%;font-size:var(--size);letter-spacing:-.04em;line-height:1.2;overflow-wrap:anywhere;text-wrap:balance}
 .browse a:last-child{align-items:end;text-align:right}
-.log-study{display:grid;align-content:center;width:min(83%,90svh);height:100%;margin:auto}
-.log-study svg{width:100%}
-.log-study path{stroke:url(#thread);opacity:.76;stroke-width:.85}
-.log-study div{display:flex;justify-content:space-between;gap:8px;font-size:clamp(2rem,5vw,6rem);line-height:1}
-.log-study small{display:block;font:500 .81rem/1.35 var(--type);text-transform:none;letter-spacing:0;margin-top:.5em}
-.log-study span:last-child{text-align:right}
 .viewing{overflow:hidden}
 .piece dialog{width:100%;height:100dvh;max-height:none;max-width:none;border:0;background:#03060b;padding:0;color:inherit}
 .piece dialog::backdrop{background:#03060b}
@@ -54,3 +48,7 @@
  .notes p{max-width:60ch}
  .piece .browse{padding-bottom:1rem}
 }
+
+.piece .plate{background:#000}
+.notes .materials{font-size:.94em;color:#edba94;line-height:1.6}
+.piece .notes{overflow-wrap:anywhere}

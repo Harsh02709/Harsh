@@ -1,15 +1,10 @@
-PORTFOLIO FILMS
+HOLLOW
+Copyright © 2026 Harsh Khatri. All rights reserved.
+Third-party works are subject to the licences below.
 
-Moonrise and its portrait cut use the Solar System Scope / INOVE lunar
-map (CC BY 4.0, credited below), projected and relit in art/moonrise.cpp.
-The landscape, water, butterfly model and animation were made for this portfolio.
-
-The Crossing combines a generated eclipse landscape and C++ effects by
-this project (art/eclipse.cpp). The novel cover and the eye on its
-index entry are generated illustrations.
-Town footage and still from Harsh Khatri’s game, Steam app 2990800.
-See art/films.md for the edits and provenance. Instrument Serif is
-distributed under the SIL Open Font License in type/instrument-LICENSE.txt.
+Game footage from ZERO: The Mystic Town by Harsh Khatri, Steam app 2990800.
+The lunar art uses the Solar System Scope / INOVE lunar map, projected and relit.
+Instrument Serif is distributed under the SIL Open Font License in type/instrument-LICENSE.txt.
 
 SPACE IMAGES AND ARTWORK
 
@@ -22,7 +17,7 @@ The pocket watch, dial, moving hands and particles were drawn in code for
 the portfolio. The engraved dial is baked by tools/watch.mjs with Buenard.
 
 Daybreak, Caldera, Canopy, Tides, Halo, Polar and Crystal in field/ are
-original generated environment plates for Orbit. Ledge, Frost, Moss and
+environment plates for Orbit. Ledge, Frost, Moss and
 Cinder are separate foreground elements made for this project. They are
 artistic depictions. Event Horizon is a procedural C++ render.
 The traveller in expedition.glb and poses/ is authored in art/expedition.py.
@@ -61,7 +56,7 @@ The artists and data providers do not endorse this portfolio.
 AUDIO
 
 Periapsis is an original ambient cue created for this project. The local
-40-second edit crossfades the end into the opening and is loaded on opt-in.
+40-second edit crossfades the end into the opening.
 
 OPEN SOURCE NOTICES
 

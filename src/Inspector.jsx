@@ -1,32 +1,9 @@
 import React,{useEffect,useRef,useState} from 'react'
-import {ScanLine,X,ArrowUpRight} from 'lucide-react'
+import {ScanLine,X} from 'lucide-react'
 import {defaults,layers,setLayers,readFrame} from './instruments'
 import {fertile,gasGiant} from './ecology'
 import {bodies} from './geometry'
 
-const sources={
-  'Surface GLSL':()=>import('./lighting').then(m=>m.surface),
-  'Cloud GLSL':()=>import('./lighting').then(m=>m.cloudShader),
-  'Ring GLSL':()=>import('./lighting').then(m=>m.ringShader),
-  'Scene graph':()=>import('./system.js?raw').then(m=>m.default),
-  'Projection':()=>import('./flight.js?raw').then(m=>m.default)
-}
-function Source(){
-  const [name,select]=useState('Surface GLSL'),[source,set]=useState('')
-  useEffect(()=>{
-    let done=false
-    set('')
-    sources[name]().then(s=>{if(!done)set(s)}).catch(()=>{if(!done)set('Source unavailable offline.')})
-    return ()=>{done=true}
-  },[name])
-  return <>
-    <select aria-label="Source file" value={name} onChange={e=>select(e.target.value)}>
-      {Object.keys(sources).map(k=><option key={k}>{k}</option>)}
-    </select>
-    <pre tabIndex={0}>{source||'Loading…'}</pre>
-    <a href="https://github.com/Harsh02709/Harsh/tree/feature/orbital-portfolio/src" rel="noopener noreferrer" target="_blank">Source on GitHub <ArrowUpRight size={15}/></a>
-  </>
-}
 function Monitor({flying,world}){
   const [frame,sample]=useState(readFrame),[flags,update]=useState({...layers})
   const [tab,select]=useState('Layers')
@@ -51,11 +28,10 @@ function Monitor({flying,world}){
     </div>
     <small>{data.hardware?'WebGL 2':'Canvas'} · {data.width} × {data.height}{data.hardware?' · '+data.triangles.toLocaleString()+' tris · '+data.calls+' draws':''}</small>
     {data.textureWidth>0&&<small>Largest visible map · {data.textureWidth} × {data.textureWidth/2}</small>}
-    <div className="inspect-tabs">{['Layers','Pipeline','Code'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>select(t)}>{t}</button>)}</div>
+    <div className="inspect-tabs">{['Layers','Pipeline'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>select(t)}>{t}</button>)}</div>
     {tab==='Layers'&&(data.hardware?<div className="passes">
       {Object.entries(options).map(([key,label])=><label key={key}><input type="checkbox" checked={flags[key]} onChange={e=>{setLayers({[key]:e.target.checked});update({...layers})}}/>{label}</label>)}
-    </div>:<p>Canvas fallback uses baked layers. The shader source is available under Code.</p>)}
-    {tab==='Code'&&<Source/>}
+    </div>:<p>Canvas fallback uses baked layers.</p>)}
     {tab==='Pipeline'&&<ol>
       <li>World {world.id} · Seed {world.seed}</li>
       <li>{flying?'Sector lookup → visibility → texture worker':'Map lookup → procedural surface'}</li>

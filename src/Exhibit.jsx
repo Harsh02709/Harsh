@@ -117,7 +117,7 @@ export function Work({open,children,go}){
       <h2 id="selected-title">Selected work<span>.</span></h2>
       <div className="work-filter">
         <button aria-pressed={!more} onClick={()=>setMore(false)}>Featured Work</button>
-        <button aria-pressed={more} onClick={()=>setMore(true)}>More Projects</button>
+        <button aria-pressed={more} onClick={()=>setMore(true)}>Project Archive</button>
       </div>
     </div>
     <div className="exhibits" ref={gallery}>

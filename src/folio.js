@@ -73,7 +73,7 @@ function render(prepare){
           <div class="title">
             <p class="roles">Developer <span>/</span> Artist <span>/</span> Writer</p>
             <h1><span>Harsh</span> <span>Khatri</span></h1>
-            <div class="actions"><a class="key" href="?play#projects">${tiles} View projects</a>${launch}</div>
+            <div class="actions"><a class="key" href="#work">${tiles} View projects</a>${launch}</div>
           </div>
           <div class="rail">
             <a href="#work" class="descend"><i></i>Scroll to explore</a>
@@ -89,20 +89,22 @@ function render(prepare){
       <div class="flythrough" aria-hidden="true"></div>
       <section id="profile" class="spread">
         <div><small>About me</small><h2>Harsh Khatri</h2><small>${person.location}</small></div>
-        <div class="essay"><p>I make games, write fiction and build software. I’m drawn to the details that make a place believable, from a locked door in a horror game to the way a cloud crosses a moon.</p>
-        <p>I study computer science at Gyan Ganga Institute of Technology and Sciences. I graduate in 2028 and I’m looking for software engineering internships.</p>
-        <div class="links">${outside(person.resume,person.resumeLabel)}<a href="?play#classic">Text portfolio</a><a href="?play#lab">Orbit studies</a></div></div>
+        <div class="essay"><p>${person.intro}</p>
+        <p>${person.education}</p>
+        <div class="links">${outside(person.resume,person.resumeLabel)}<a href="?play#classic">Text portfolio</a>${outside(person.repositories,'All projects on GitHub')}</div></div>
       </section>
     </main>
     <footer id="write">
       <div class="contact">
         <small>Contact</small>
+        <p class="enquiries">${person.contact}</p>
         <h2><a class="address" href="mailto:${person.email}">${person.email}</a></h2>
         <div class="links">
           <button class="copy">Copy email</button><span role="status"></span>
           ${outside(person.github,'GitHub')}${outside(person.linkedin,'LinkedIn')}
-          <a href="./NOTICE.txt">Credits</a><a href="#start">Back to top</a>
+          <a href="#start">Back to top</a>
         </div>
+        <a class="copyright" href="./NOTICE.txt" aria-label="Copyright and licences">© ${new Date().getFullYear()} Harsh Khatri. All rights reserved.</a>
       </div>
     </footer>`
   const copy=root.querySelector('.copy')

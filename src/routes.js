@@ -14,10 +14,10 @@ export function readRoute(hash,state){
   const scenes={world:'space',fly:'fly',land:'land',rings:'rings'}
   if(Object.hasOwn(scenes,key)&&/^\d+$/.test(slug)&&worlds[+slug])
     return {scene:key==='rings'&&!bodies(worlds[+slug])[0].ring?'space':scenes[key],id:+slug,page:null,initial:null}
-  const page=key==='map'||Object.hasOwn(sections,key)?key:null
+  const page=key==='projects'&&slug==='orvyn'?'lab':key==='map'||Object.hasOwn(sections,key)?key:null
   const items=page==='projects'?projects:page==='lab'?experiments:[]
   // The old Multiverse study is now part of Orbit.
-  const art=key==='projects'&&slug==='memory'?'orbit':slug
+  const art=key==='projects'&&['memory','hollow'].includes(slug)?'orbit':slug
   const index=items.findIndex(p=>p.art===art)
   const parent=page&&state?.orbit&&worlds[state.id]?state:null
   return {scene:parent?.scene??(key==='classic'?'classic':'home'),id:parent?.id??2,page,initial:index<0?null:index}

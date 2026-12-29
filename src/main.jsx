@@ -69,7 +69,7 @@ function Header({go,open,view,changeArt,scene,busy,visible,toggleMoth,last}){
       {mode&&<div className="choices">{surfaceStyles.map(([id,title,detail,Icon])=><button key={id} onClick={()=>{changeArt(id);setMode(false)}} aria-pressed={view===id}>
         <Icon/><span>{title}<small>{detail}</small></span>{id===view&&<Check size={16}/>}
       </button>)}
-        <button onClick={toggleMoth}>{visible?'Hide':'Show'} Moth</button>
+        <button onClick={toggleMoth}>{visible?'Hide':'Show'} traveller</button>
         {last!=null&&<button onClick={()=>go('space',last)}>Resume at {selectWorld(last).name}</button>}
       </div>}
     </div>}
@@ -105,7 +105,7 @@ function App(){
  function close(){
    if(history.state?.orbit&&history.state?.page&&history.state?.parent){history.back();return}
    if(scene==='home'){
-     const source=page==='projects'?['town','orbit','orvyn'][initial]:{map:'orbit',about:'profile',contact:'write',lab:'profile'}[page]
+     const source={map:'work',about:'profile',contact:'write',lab:'work'}[page]
      location.replace(location.pathname+'#'+(source||'work'))
      return
    }

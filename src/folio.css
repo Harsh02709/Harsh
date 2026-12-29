@@ -209,3 +209,12 @@ header nav a:after{content:'';position:absolute;bottom:.24em;left:0;right:0;heig
 :is(.rest,.postcard) #write{background:var(--night)}
 :is(.rest,.postcard) #write:before{background-image:url('/folio/thread-bloom.webp');height:min(95svh,106vw);inset:52% 0 auto;transform:translateY(-54%);z-index:-1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#write .enquiries{text-wrap:balance;text-align:center;color:#dfd9d2;font-size:clamp(1rem,1.25vw,1.3rem);line-height:1.35;margin:.7em 0 0}
+#write .copyright{font-size:.87rem;color:#b4b0ad;letter-spacing:.015em;margin-top:1.1rem;min-height:42px;text-align:center}
+#write .contact{padding-bottom:max(1.25svh,env(safe-area-inset-bottom))}
+#write .links{margin-top:1em}
+#write h2{margin-top:.21em}
+#profile .essay p+p{color:#cac9ce}
+.index .work-link:not(.novel) .ink img{object-fit:contain;padding:5% 15% 5% 3%}
+@media(max-width:420px){.index .work-link:not(.novel) small{letter-spacing:.08em;font-size:.76rem}}
