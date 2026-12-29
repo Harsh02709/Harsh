@@ -13,7 +13,7 @@ export const sections={projects:'Featured Work',lab:'Project Archive',about:'Abo
 const github=slug=>person.github+'/'+slug
 const ink=name=>'./folio/ink-'+name+'.webp'
 
-// One ordered catalogue for the home index, work pages, Classic and Orbit.
+// One ordered catalogue for the home index, work pages, Classic and Hollow.
 // Keep id (public page) and art (panel route) stable when changing a title.
 export const projects=[
   {id:'town',art:'game',name:'ZERO: The Mystic Town',kind:'Game',category:'Survival horror',cover:ink('town'),
@@ -51,9 +51,9 @@ export const projects=[
    flow:['Two versions','Shared test plan','Compare evidence','Release decision'],
    link:github('CheckIT'),action:'View on GitHub',live:'https://harsh02709.github.io/CheckIT/',liveTitle:'Explore recorded runs',
    evidence:github('CheckIT')+'/blob/main/docs/ARCHITECTURE.md',evidenceTitle:'Architecture'},
-  {id:'hollow',art:'orbit',name:'Hollow',kind:'Portfolio',category:'Interactive portfolio',cover:ink('hollow'),
+  {id:'hollow',art:'hollow',name:'Hollow',kind:'Portfolio',category:'Interactive portfolio',cover:ink('hollow'),
    tech:['Three.js','WebGL','GLSL','React','C++','WebAssembly'],alt:'A ring of light spiralling into a black hole.',
-   summary:'My portfolio and its playable space explorer, Orbit. Fly between 16 real destinations and 256 fictional worlds.',
+   summary:'A portfolio with a playable space explorer. Fly between 16 real destinations and 256 fictional worlds.',
    challenge:'How can a phone explore hundreds of planets without keeping all their textures in memory?',
    detail:'Distant worlds share a small texture atlas. A worker builds detailed maps as you approach. A fixed seed gives each world the same landscape every time you return.',
    decision:'The flight cache holds at most six detailed systems. A Canvas renderer takes over when WebGL is unavailable.',

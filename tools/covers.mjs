@@ -1,5 +1,5 @@
 // Project artwork. Render the actual binary system and terrain field used
-// in Orbit, plus a title illustration for the horror game.
+// in Hollow, plus a title illustration for the horror game.
 import {createRequire} from 'node:module'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {worlds,rng,initEngine} from '../src/worlds.js'

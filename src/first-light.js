@@ -43,7 +43,7 @@ async function prepare(root,ready,signal,report){
   if(root.classList.contains('postcard')){
     await Promise.allSettled(['after-wings','thread-bloom'].map(loadImage))
   }
-  // Only warm the entry into Orbit. Individual worlds, video and audio
+  // Only warm the entry into Hollow. Individual worlds, video and audio
   // are still on demand, especially important on cellular connections.
   if(signal.aborted||navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType))return
   for(const href of ['./field/dawn.webp','./maps/atlas.webp','./cinema/cosmos.webp']){

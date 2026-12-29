@@ -41,6 +41,6 @@ export function RingFlight({world,mode,go}){
         <label>Radius<input type="range" defaultValue={62} min={4} max={98} aria-label="Ring radius" onChange={e=>{input.current.radius=Number(e.target.value)/100}}/></label>
       </div>
     </>:<p className="belt-info" role="status">{state==='static'?'Ring flight needs WebGL 2. The orbital view is available.':'Entering the rings…'}</p>}
-    <button className="ghost return-space" onClick={back}><Orbit/>Back to orbit</button>
+    <button className="ghost return-space" onClick={back}><Orbit/>Back to space</button>
   </main>
 }

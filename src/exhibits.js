@@ -482,7 +482,7 @@ function twins({scene,halo,changed}) {
   }
 }
 
-const exhibits={game:mysticTown,orvyn:ledger,orbit:landTable,memory:twins}
+const exhibits={game:mysticTown,orvyn:ledger,hollow:landTable,memory:twins}
 
 function release(scene) {
   const resources=new Set()

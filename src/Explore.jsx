@@ -213,7 +213,7 @@ export function Flight({world,jump,busy,approach,showMap,mode,land,steering,laun
    </div>
    {orbit!=null?<div key={orbit} className="target auto-land">
      <span className="overline" role="status">{worlds[orbit].name}</span>
-     <div className="orbit-steps" role="group" aria-label="Auto orbit">
+     <div className="orbit-steps" role="group" aria-label="Automatic flight">
        <button className="round" aria-label="Previous planet" title="Previous planet" disabled={!stop.canBack}
          onClick={()=>steering.current.stepAuto(-1)}><ChevronLeft size={19}/></button>
        <button className="primary" aria-label={'Land on '+worlds[orbit].name} onClick={()=>land(orbit)}>Land</button>
@@ -222,7 +222,7 @@ export function Flight({world,jump,busy,approach,showMap,mode,land,steering,laun
      </div>
    </div>:info[0]!=null&&<div className="target">
      <span className="overline">In sight</span>
-     <button className="primary" onClick={()=>approach(info[0],steering.current.targets?.find(p=>p.id===info[0]))}><Globe2/>Orbit {worlds[info[0]].name}</button>
+     <button className="primary" onClick={()=>approach(info[0],steering.current.targets?.find(p=>p.id===info[0]))}><Globe2/>Approach {worlds[info[0]].name}</button>
    </div>}
  </main>
 }

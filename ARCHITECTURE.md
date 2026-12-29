@@ -12,7 +12,7 @@ On an ordinary home visit `index.html` starts a 15-second timer before the entry
 
 The worker draws one particle frame at a time. The page allows 800 ms for setup after decoding the dial and 350 ms for each requested frame. If the worker fails or stops responding, the page replaces the transferred canvas and continues locally with the same seed and elapsed time. The solid watch remains available if the local canvas fails.
 
-`folio.js` uses two live lines of text for the name so each line can move independently. The portfolio and Orbit share one locally hosted variable Buenard font in `type.css`. A responsive still renders first. `collection.js` supplies both the index and the standalone `?work=` pages. Legacy hashes like `#orvyn` resolve to the matching page. Only the selected piece loads `piece.js` and its media. The expand button moves the same figure into a native dialog and restores focus to the button on close.
+`folio.js` uses two live lines of text for the name so each line can move independently. Hollow and its space explorer share one locally hosted variable Buenard font in `type.css`. A responsive still renders first. `collection.js` supplies both the index and the standalone `?work=` pages. Legacy hashes like `#orvyn` resolve to the matching page. Only the selected piece loads `piece.js` and its media. The expand button moves the same figure into a native dialog and restores focus to the button on close.
 
 `passage.js` maps the measured positions of Start, Work, About and Contact to the camera in `orbit-shot.js`. Native scrolling controls position in both directions, including after the visitor expands More work. Horizontal gestures rotate the sculpture independently of scroll.
 

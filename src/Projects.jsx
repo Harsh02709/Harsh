@@ -15,7 +15,7 @@ export function ProjectImage({art,thumbnail=false}){
 }
 function Actions({project:p,go}){
   return <div className="project-actions">
-    {p.art==='orbit'&&<button onClick={()=>go('fly',2)}><Globe2 size={16}/>Play Orbit</button>}
+    {p.art==='hollow'&&<button onClick={()=>go('fly',2)}><Globe2 size={16}/>Play Hollow</button>}
     <a href={workURL(p.id)} target="_blank" rel="noopener noreferrer">{p.link?'Project page':p.action}<ArrowUpRight size={17}/></a>
     {p.link&&<a href={p.link} target="_blank" rel="noreferrer">{p.action}<ArrowUpRight size={17}/></a>}
     {p.live&&<a href={p.live} target="_blank" rel="noreferrer"><Globe2 size={16}/>{p.liveTitle||'Live demo'}</a>}
@@ -24,7 +24,7 @@ function Actions({project:p,go}){
 function Engineering({go}){
   return <details className="engineering">
     <summary>How the renderer works</summary>
-    <h3>From orbit to the ground</h3>
+    <h3>From space to the ground</h3>
     <p>I use one seed per planet to link its terrain, shape and landing site. C++ generates the elevation field in WebAssembly. A worker prepares the textures for free flight while the camera keeps moving.</p>
     <h3>Keeping two ring systems apart</h3>
     <p>On Gemini Drift, each planet has its own tilted ring plane. I separate the two outer radii before drawing either body. A depth test hides the far side of each ring behind its own planet. On the near side, light passes through the gaps and casts bands of shadow.</p>
@@ -83,7 +83,7 @@ export function Projects({lab,go,initial,onSelect}){
           {p.scope&&<p className="project-scope">{p.scope}</p>}
           {p.evidence&&<a className="inline" href={p.evidence} target="_blank" rel="noreferrer">{p.evidenceTitle}<ArrowUpRight size={15}/></a>}
         </div>}
-        {p.art==='orbit'&&<Engineering go={go}/>}
+        {p.art==='hollow'&&<Engineering go={go}/>}
       </div>
     </section>
   </div>

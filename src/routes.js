@@ -16,8 +16,8 @@ export function readRoute(hash,state){
     return {scene:key==='rings'&&!bodies(worlds[+slug])[0].ring?'space':scenes[key],id:+slug,page:null,initial:null}
   const page=key==='projects'&&slug==='orvyn'?'lab':key==='map'||Object.hasOwn(sections,key)?key:null
   const items=page==='projects'?projects:page==='lab'?experiments:[]
-  // The old Multiverse study is now part of Orbit.
-  const art=key==='projects'&&['memory','hollow'].includes(slug)?'orbit':slug
+  // The old Multiverse study is now part of Hollow.
+  const art=key==='projects'&&['memory','orbit'].includes(slug)?'hollow':slug
   const index=items.findIndex(p=>p.art===art)
   const parent=page&&state?.orbit&&worlds[state.id]?state:null
   return {scene:parent?.scene??(key==='classic'?'classic':'home'),id:parent?.id??2,page,initial:index<0?null:index}

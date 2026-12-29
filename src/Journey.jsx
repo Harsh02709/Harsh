@@ -319,7 +319,7 @@ function Passage({trip,skip,skipRef}){
   return <div className={'transit '+kind+(trip.plane?' gravity-dive':'')} style={{'--duration':duration+'ms'}}>
     <canvas aria-hidden="true" ref={ref} className="tunnel"/>
     {kind!=='approach'&&(kind!=='launch'||trip.plane)&&<div className="travelling"><Moth action="fly"/></div>}
-    <div className="passage" role="status"><span>{land?'Atmospheric entry':trip.plane?'Event horizon':kind==='approach'?'Capturing orbit':kind==='launch'?'Leaving the ridge':'Wormhole transit'}</span>{world.name}</div>
+    <div className="passage" role="status"><span>{land?'Atmospheric entry':trip.plane?'Event horizon':kind==='approach'?'Approaching':kind==='launch'?'Leaving the ridge':'Wormhole transit'}</span>{world.name}</div>
     <button ref={skipRef} className="skip" onClick={skip}><FastForward size={16}/>Skip</button>
   </div>
 }

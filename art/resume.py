@@ -15,9 +15,9 @@ c.setTitle('Harsh Khatri | Resume')
 c.setAuthor('Harsh Khatri')
 c.setCreator('Harsh Khatri')
 c.setSubject('Software development, systems and games')
-L = 29
+L = 34
 R = W - L
-y = H - 40
+y = H - 52
 gh = 'https://github.com/Harsh02709'
 site = 'https://harsh02709.github.io/Harsh/'
 email = 'harshhh027@gmail.com'
@@ -28,7 +28,7 @@ def width(s, f, z):
 def put(s, x=L, f='r', z=9.8, url=None, under=False):
     w = width(s, f, z)
     assert x + w <= R + 0.3, (s, x + w)
-    c.setFillColorRGB(0.055, 0.055, 0.055)
+    c.setFillGray(0)
     c.setFont(f, z)
     c.drawString(x, y, s)
     if url:
@@ -38,71 +38,95 @@ def put(s, x=L, f='r', z=9.8, url=None, under=False):
             c.line(x, y - 1.6, x + w, y - 1.6)
     return x + w
 
-def line(s, x=L + 8, z=10.25, leading=12.8):
+
+def line(s, x=L, z=10.8, leading=14.8):
     global y
     for row in simpleSplit(s, 'r', z, R - x):
         put(row, x, z=z)
         y -= leading
 
+
 def section(s):
     global y
-    y -= 3
-    c.setLineWidth(0.72)
-    c.line(L, y, R, y)
-    y -= 15
-    put(s.upper(), f='b', z=11)
-    y -= 16.4
+    y -= 13
+    end = put(s.upper(), f='b', z=11.3)
+    c.setLineWidth(0.8)
+    c.line(end + 10, y + 3.3, R, y + 3.3)
+    y -= 24
 
-def item(s, desc, link=None, label=''):
+
+def item(name, stack, body, label, link):
     global y
-    x = put(s, L + 8, 'b', 10.9)
-    if link:
-        pos = R - width(label, 'r', 9.45)
-        assert pos > x + 2
-        put(label, pos, 'r', 9.45, link, True)
-    y -= 14
-    line(desc)
-    y -= 6.2
-put('Harsh Khatri', L - 1, 'b', 27)
-y -= 18
-x = put('B.Tech Computer Science & Engineering  |  Jabalpur, India  |  ', z=9.4)
-put(email, x, z=9.4, url='mailto:' + email)
-y -= 14
+    end = put(name, f='b', z=12.25)
+    end = put('   /   ' + stack, end, 'r', 9.6)
+    pos = R - width(label, 'r', 9.65)
+    assert pos > end + 8
+    put(label, pos, 'r', 9.65, link, True)
+    y -= 17.2
+    line(body)
+    y -= 12
+
+
+put('Harsh Khatri', L - 1, 'b', 28)
+put(email, R - width(email, 'r', 10.8), z=10.8, url='mailto:' + email, under=True)
+y -= 20
+put('B.Tech in Computer Science & Engineering     /     Jabalpur, India     /     Expected graduation 2028', z=10.7)
+y -= 17
 x = L
-for name, url in [('linkedin.com/in/harshkhatri27', 'https://www.linkedin.com/in/harshkhatri27/'), ('github.com/Harsh02709', gh), ('harsh02709.github.io/Harsh/', site)]:
+for name, url in [('linkedin.com/in/harshkhatri27', 'https://www.linkedin.com/in/harshkhatri27/'),
+                  ('github.com/Harsh02709', gh), ('harsh02709.github.io/Harsh/', site)]:
     if x > L:
-        x = put('    |    ', x, z=9.4)
-    x = put(name, x, z=9.4, url=url, under=True)
-y -= 10
-section('Profile')
-line('Computer Science undergraduate focused on software development, startups and building products from scratch.')
-y -= 3
-section('Technical Skills')
-for k, v in [('Languages', 'C, C++20, JavaScript (ES6+), TypeScript, SQL, x86-64 assembly'), ('Systems', 'Data structures and algorithms, multithreading, system design, WebAssembly'), ('Frontend', 'HTML5, CSS3, DOM, Bootstrap, React, React Hooks'), ('Backend', 'Node.js, Express.js, Spring Boot, REST APIs, authentication, API integration'), ('Databases', 'PostgreSQL, SQLite'), ('Graphics', 'Three.js, WebGL, GLSL, Unreal Engine, Blender'), ('Tools', 'Git, GitHub, npm, Linux, Bash, QEMU, Playwright, automated testing, CI/CD')]:
-    put(k, L + 8, 'b', 9.85)
-    line(v, L + 119, 10.1, 14.25)
-y -= 2
-section('Signature Projects')
-item('ZERO: The Mystic Town  —  Independent game', 'Previously known as Intergalacto-1. I designed the levels, built the environments and programmed the gameplay in Unreal Engine. I published the game independently on Steam in July 2024.', 'https://store.steampowered.com/app/2990800/', 'Steam')
-item('Emptyness of the Darkness  —  Novel', 'A boy is chosen to become Earth’s prodigy. His guardian is loyal to someone else.', site + '?work=book', 'Novel')
-item('YutiOS  —  Operating system', 'Built an x86-64 operating system that boots from a live ISO into eight native apps. The kernel and drivers use C and assembly. The desktop, graphics renderer and filesystem use C++.', gh + '/YutiOS-v2', 'GitHub')
-item('CheckIT  —  Release validation', 'Built a C++20 controller that runs the same test plan against two releases. The React dashboard shows API, performance, visual, accessibility and reliability findings behind each release decision.', 'https://harsh02709.github.io/CheckIT/', 'Recorded comparisons')
-item('Hollow  —  Interactive portfolio', 'Built a Three.js space explorer with 256 procedural worlds. A worker generates terrain maps in WebAssembly as you fly, keeping only nearby worlds in detail.', site, 'Portfolio')
-item('PlanIT  —  In development', 'A project planning tool.', gh + '/PlanIT', 'GitHub')
-section('Additional work')
-x = put('Browse my ', L + 8)
-x = put('project archive', x, url=site + '?play#lab', under=True)
-x = put(' on Hollow or see ', x)
-x = put('all public repositories on GitHub', x, url=gh + '?tab=repositories', under=True)
-put('.', x)
-y -= 15
-section('Experience & leadership')
-item('Team lead  —  Smart India Hackathon 2026', 'Led work on Orvyn, a document distribution and access history prototype, and CareOBrain (formerly Smriti Saathi), a memory game project for older adults living with dementia.')
-item('Community & client management', 'Managed a Discord community, coordinated moderation and resolved member issues. Worked directly with international clients to clarify requirements and coordinate delivery.')
-section('Education')
-put('B.Tech in Computer Science & Engineering', L + 8, 'b', 10.9)
-s = 'Expected graduation 2028'
-put(s, R - width(s, 'r', 9.8))
+        x = put('      /      ', x, z=10)
+    x = put(name, x, z=10, url=url, under=True)
+y -= 20
+
+section('Selected projects')
+item('ZERO: The Mystic Town', 'Survival horror game · Unreal Engine',
+     'Designed the levels, built the 3D environments and programmed the stealth mechanics. Published the game independently on Steam in July 2024 under its former title, Intergalacto-1.',
+     'Steam', 'https://store.steampowered.com/app/2990800/')
+item('Emptyness of the Darkness', 'Novel in progress',
+     'Writing a novel set in a world where every planet chooses a single prodigy. On Earth, a boy must rely on a guardian whose loyalty belongs to someone else.',
+     'Story', site + '?work=book')
+item('YutiOS', 'Operating system · C, C++, x86-64 assembly',
+     'Built a bootable operating system with eight desktop apps. Wrote the kernel and drivers in C and assembly, then built a C++ window manager, renderer and searchable in-memory filesystem.',
+     'Code and ISO', gh + '/YutiOS-v2')
+item('CheckIT', 'Release validation · C++20, SQLite, React',
+     'Built a controller to compare two builds from ZIP files or GitHub. It checks API compatibility, speed, visual changes, accessibility and reliability. The dashboard shows the evidence behind each release decision.',
+     'Recorded runs', 'https://harsh02709.github.io/CheckIT/')
+item('Hollow', 'Interactive portfolio · Three.js, WebGL, WebAssembly',
+     'Built a space explorer with 16 real destinations and 256 procedural worlds. A worker generates detailed terrain as the player approaches. A six-system cache limits memory use during flight.',
+     'Explore', site)
+item('PlanIT', 'Project planning · In development',
+     'Developing a tool for planning projects and organizing work.',
+     'Project', site + '?work=planit')
+
+section('Technical skills')
+for category, skills in [
+    ('Languages', 'C, C++20, JavaScript (ES6+), TypeScript, SQL, x86-64 assembly'),
+    ('Systems', 'Data structures and algorithms, multithreading, system design, WebAssembly'),
+    ('Frontend', 'HTML5, CSS3, DOM, Bootstrap, React, React Hooks'),
+    ('Backend', 'Node.js, Express, Spring Boot, REST APIs, authentication, PostgreSQL, SQLite'),
+    ('Graphics', 'Three.js, WebGL, GLSL, Unreal Engine, Blender'),
+    ('Tools and testing', 'Git, GitHub, npm, Linux, Bash, QEMU, Playwright, automated testing, CI/CD')
+]:
+    put(category, f='b', z=10.2)
+    line(skills, L + 108, 10.35, 16.5)
+
+y -= 6
+section('Experience and leadership')
+item('Team lead', 'Smart India Hackathon 2026',
+     'Led the teams behind Orvyn, a prototype for tracing document copies to individual recipients, and CareOBrain, a collection of memory games for older adults living with dementia.',
+     'Project archive', site + '?play#lab')
+put('Community and client management', f='b', z=11.9)
+y -= 17.2
+line('Managed a Discord community of over 10,000 members and coordinated moderation and issue resolution. Worked directly with more than 50 international clients to clarify requirements and coordinate delivery.')
+y -= 5
+c.setLineWidth(0.7)
+c.line(L, y, R, y)
+y -= 17
+put('All projects on GitHub', f='b', z=10.5, url=gh + '?tab=repositories', under=True)
+put('github.com/Harsh02709?tab=repositories', R - width('github.com/Harsh02709?tab=repositories', 'r', 10), z=10,
+    url=gh + '?tab=repositories')
 print('bottom clearance', y)
 assert y > 22
 c.showPage()

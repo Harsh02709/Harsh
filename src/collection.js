@@ -2,7 +2,7 @@ import {projects,experiments} from './showcase.js'
 
 function page(item){
   const links=[]
-  if(item.art==='orbit')links.push(['Play Orbit','?play#launch/2'],['Star map','?play#map'])
+  if(item.art==='hollow')links.push(['Play Hollow','?play#launch/2'],['Star map','?play#map'])
   if(item.link)links.push([item.action,item.link])
   if(item.live)links.push([item.liveTitle||'Live demo',item.live])
   if(item.evidence)links.push([item.evidenceTitle,item.evidence])

@@ -53,7 +53,7 @@ export function Classic({open,explore}){
       <div className="direct"><button className="inline" onClick={()=>open('lab')}>Project Archive</button><a className="inline" href={person.repositories}>All projects on GitHub</a></div></section>
       <section><h2>Technical skills</h2><Stack/>
         <h2>Contact</h2><p>{person.contact}</p>
-        <div className="direct"><button className="primary" onClick={()=>open('contact')}>Get in touch</button><button className="ghost" onClick={explore}>Play Orbit</button></div>
+        <div className="direct"><button className="primary" onClick={()=>open('contact')}>Get in touch</button><button className="ghost" onClick={explore}>Play Hollow</button></div>
       </section>
     </div>
   </main>

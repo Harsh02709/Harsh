@@ -17,7 +17,7 @@ The pocket watch, dial, moving hands and particles were drawn in code for
 the portfolio. The engraved dial is baked by tools/watch.mjs with Buenard.
 
 Daybreak, Caldera, Canopy, Tides, Halo, Polar and Crystal in field/ are
-environment plates for Orbit. Ledge, Frost, Moss and
+environment plates for Hollow. Ledge, Frost, Moss and
 Cinder are separate foreground elements made for this project. They are
 artistic depictions. Event Horizon is a procedural C++ render.
 The traveller in expedition.glb and poses/ is authored in art/expedition.py.
@@ -27,7 +27,7 @@ License 1.1 is included in type/buenard-LICENSE.txt.
 Space Grotesk and DM Mono are distributed under the SIL Open Font License.
 See type/space-grotesk-LICENSE.txt and type/dm-mono-LICENSE.txt.
 
-Milky Way sky in orbit, free flight and wormhole travel
+Milky Way sky in space, free flight and wormhole travel
 Deep Star Maps 2020, NASA's Scientific Visualization Studio, Ernie Wright (USRA).
 Data from the Hipparcos, Tycho 2 and UCAC3 catalogues and Gaia DR2 (Gaia team/ESA).
 https://science.nasa.gov/svs/deep-star-maps-2020/

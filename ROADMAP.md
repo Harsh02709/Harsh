@@ -4,7 +4,7 @@
 
 - Check the one-page résumé against any newer CV. Record the source, role and verified outcomes for Smriti-Saathi before writing its case study.
 - Review skills, education, project descriptions and public contact links.
-- Keep the Orbit source link pointed at the branch containing the current build.
+- Keep the Hollow source link pointed at the branch containing the current build.
 - Check WebGL 2 on a laptop GPU and a physical Android phone, including performance during warm and cold launches, while dragging the twin giants, and while landing on a depth-mapped landscape. Verify touch gestures, reduced motion and keyboard use.
 - Use the built static directory for public hosting when ready. A private preview and the public source branch are separate.
 
@@ -26,7 +26,7 @@ The script counts clears of the primary WebGL canvas’s default framebuffer. Th
 | Earth · Watch sky | 3.5 → 9.4 | 1047 → 187 | 835 × 522 → 720 × 450 |
 | Free flight near Earth | 7.2 → 12.1 | 372 → 129 | 835 × 522 → 979 × 612 |
 | Homepage · Event Horizon | 13.6 → 18.2 | 142 → 105 | 864 × 540 → 835 × 522 |
-| Gemini Drift · Orbit | 8.3 → 13.7 | 186 → 106 | 653 × 653 → 673 × 673 |
+| Gemini Drift · Close view | 8.3 → 13.7 | 186 → 106 | 653 × 653 → 673 × 673 |
 | Saturn · Ring flight | 9.3 → 12.3 | 190 → 132 | 763 × 477 → 820 × 513 |
 
 These are short, single runs with adaptive resolution. The observatory trades some resolution for lower render time. Load and shader compilation can change the results between runs. These measurements exclude physical display presentation and input latency. Validate frame pacing, memory and thermals on a phone and laptop GPU before making hardware performance claims.

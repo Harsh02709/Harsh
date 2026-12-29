@@ -20,7 +20,7 @@ export function Exhibition({project,children}){
     }).catch(()=>{if(!cancel)setMode('error')})
     return ()=>{cancel=true;dispose?.()}
   },[active,art])
-  if(!['game','orbit','orvyn','memory'].includes(art))return children
+  if(!['game','hollow','orvyn','memory'].includes(art))return children
   function go(i){controls.current.stage=i;setStep(i)}
   return <div className={'exhibition '+(active?'live':'')}>
     {mode!=='on'&&children}

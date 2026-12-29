@@ -53,6 +53,6 @@ export default function Surface({world,art,view,go,open,visitCount,busy}){
         })}
       </div>
     </div>
-    <button className="ghost return-space" onClick={()=>go('space',world.id)}><Orbit/>Back to orbit</button>
+    <button className="ghost return-space" onClick={()=>go('space',world.id)}><Orbit/>Back to space</button>
   </main>
 }

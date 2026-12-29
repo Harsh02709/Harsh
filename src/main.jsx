@@ -240,7 +240,7 @@ function App(){
      visible={visible} last={visited.length&&last!==id?last:null} toggleMoth={()=>{save('traveller',!visible);setVisible(!visible)}}/>}
    {scene==='classic'&&<Classic open={open} explore={()=>travel('launch',2)}/>}
    <SceneBoundary key={scene+'/'+id} back={()=>go('classic',2)}>
-   <Suspense fallback={trip?.kind==='launch'?<div className="launch-ridge"/>:<div className="loading">Loading orbit…</div>}>
+   <Suspense fallback={trip?.kind==='launch'?<div className="launch-ridge"/>:<div className="loading">Loading space…</div>}>
     {(scene==='space'||scene==='fly'||scene==='rings')&&<Explorer rings={scene==='rings'} flying={scene==='fly'} jump={wormhole} busy={!!trip} key={world.id}
       launch={trip?.kind==='launch'?{started:trip.started,duration:durations.launch}:null}
       world={world} view={view} go={go} approach={(i,p)=>travel(p?.impact?'impact':'approach',i,p)} landing={trip?.kind==='land'} land={(destination=id)=>travel('land',destination)} showMap={()=>open('map')}/>}
