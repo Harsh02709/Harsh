@@ -85,7 +85,9 @@ function assemble(loader,atlas,seed,signal){
   const ready=new Promise(resolve=>{finish=resolve})
   function stopWorker(){
     clearTimeout(timer)
-    worker?.terminate()
+    if(!worker)return
+    worker.onmessage=worker.onerror=worker.onmessageerror=null
+    worker.terminate()
     worker=null
   }
   function release(){
@@ -109,13 +111,13 @@ function assemble(loader,atlas,seed,signal){
     stopWorker()
     if(closed||!decoded||painter)return
     // Once transferred, the original canvas cannot regain a 2D context.
-    if(transferred){
-      const fresh=canvas.cloneNode()
-      canvas.replaceWith(fresh)
-      canvas=fresh
-      transferred=false
-    }
     try{
+      if(transferred){
+        const fresh=canvas.cloneNode()
+        canvas.replaceWith(fresh)
+        canvas=fresh
+        transferred=false
+      }
       painter=paintGrains(canvas,atlas,image,size,seed,sampleDial(image,size))
       if(painter)begin()
       else release()
@@ -128,17 +130,21 @@ function assemble(loader,atlas,seed,signal){
   if(canvas.transferControlToOffscreen&&typeof createImageBitmap==='function'){
     try{
       worker=new Worker(new URL('./watch.worker.js',import.meta.url),{type:'module'})
-      worker.onerror=local
+      worker.onerror=worker.onmessageerror=local
       worker.onmessage=({data})=>{
         if(!worker)return
-        if(data==='received')clearTimeout(timer)
-        else if(data==='ready')begin()
+        // Receipt alone doesn't mean the renderer has a working context.
+        if(data==='ready'&&start===undefined)begin()
         else if(data==='failed')local()
-        else busy=false
+        else if(data==='drawn'&&busy){
+          clearTimeout(timer)
+          busy=false
+        }
       }
     }catch{stopWorker()}
   }
-  image.decode().then(async()=>{
+  async function setup(){
+    await image.decode()
     if(closed)return
     decoded=true
     if(!worker)return local()
@@ -153,17 +159,24 @@ function assemble(loader,atlas,seed,signal){
       transferred=true
       worker.postMessage({surface,dial,type,size,seed,sample},[surface,dial,type,sample.data.buffer])
     }catch{local()}
-  }).catch(release)
+  }
+  setup().catch(release)
 
   function draw(now){
     if(start===undefined||closed)return
     const t=Math.max(0,(now-start)/1000)
     if(t>=3.58)return release()
-    if(painter)return painter(t)
+    if(painter){
+      try{painter(t)}catch{release()}
+      return
+    }
     // Don't let slow devices queue frames and fall behind the CSS movement.
     if(!busy){
       busy=true
-      worker.postMessage(t)
+      // A silent worker can stall on any frame. Keep the original clock
+      // when switching back so the particles stay aligned with the hands.
+      timer=setTimeout(local,350)
+      try{worker.postMessage(t)}catch{local()}
     }
   }
   return {draw,ready}
