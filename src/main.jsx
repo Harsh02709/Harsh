@@ -10,7 +10,7 @@ import {Journey,prepareLens,prepareClouds,durations} from './Journey'
 import {landingImage} from './field'
 import {atlasURL} from './atlas.js'
 import {read,save,worlds,selectWorld,initEngine,randomWorld} from './worlds'
-import {cue,mixPhase,toggle,endPassage} from './audio'
+import {cue,mixPhase,toggle,endPassage,listenForSound} from './audio'
 import "./style.css"
 import "./panels.css"
 import "./cinema.css"
@@ -40,8 +40,8 @@ class SceneBoundary extends React.Component {
 }
 const surfaceStyles=[
  ['vista','Realistic','Saturn at dusk',SunMedium],
- ['moon','Earthrise','From the lunar surface',MoonStar],
- ['eclipse','Eclipse','Anime & dark fantasy',Eclipse]
+ ['moon','Earthrise','Lunar ridges and Earthlight',MoonStar],
+ ['eclipse','Eclipse','Black ice and a moving sun',Eclipse]
 ]
 function Header({go,open,view,changeArt,scene,busy,visible,toggleMoth,last}){
  const [,styleName,,StyleIcon]=surfaceStyles.find(([id])=>id===view)
@@ -79,9 +79,6 @@ function Header({go,open,view,changeArt,scene,busy,visible,toggleMoth,last}){
   </div>
  </header>
 }
-function soundtrack(state){
- toggle(state)
-}
 // Play the ascent only on entry from the film homepage. Bookmarks
 // and the back button should open free flight without replaying it.
 const launching=location.hash==='#launch/2'
@@ -117,7 +114,17 @@ function App(){
  }
  function changeArt(b){save('art',b==='eclipse');save('backdrop',b);setView(b)}
  const art=view==='eclipse'
- const [audio,setAudio]=useState(false)
+ const [audio,setAudio]=useState(()=>read('sound',true)!==false)
+ const audible=scene!=='home'&&scene!=='classic'
+ useEffect(()=>{
+   if(!audible||!audio){toggle(false);return}
+   return listenForSound()
+ },[audio,audible])
+ function soundtrack(on){
+   save('sound',on)
+   setAudio(on)
+   toggle(on)
+ }
  const [visited,setVisited]=useState(()=>{let ids=read('visited',[]);return Array.isArray(ids)?[...new Set(ids.filter(i=>Number.isInteger(i)&&worlds[i]))]:[]})
  const [last,setLast]=useState(selectWorld(read('last',2)).id)
  const clock=useRef([]),modal=useRef()
@@ -232,7 +239,7 @@ function App(){
    {scene==='land'&&<Suspense fallback={<div className="loading">Preparing the surface…</div>}><Surface key={world.id} view={view} busy={!!trip} world={world} art={art} go={go} visitCount={visited.length} open={open}/></Suspense>}
    </SceneBoundary>
    {trip&&<Journey skipRef={skip} trip={trip} skip={()=>go(trip.next,trip.world.id)}/>}
-   {scene!=='home'&&scene!=='classic'&&<button inert={!!trip} aria-pressed={audio} aria-label={audio?'Sound on':'Sound off'} className={'sound '+(audio?'on':'')} onClick={()=>{soundtrack(!audio);setAudio(!audio)}}>
+   {scene!=='home'&&scene!=='classic'&&<button inert={!!trip} aria-pressed={audio} aria-label={audio?'Sound on':'Sound off'} className={'sound '+(audio?'on':'')} onClick={()=>soundtrack(!audio)}>
      <span className="wave">{[7,13,21,11,16,7].map((x,i)=><i key={i} style={{height:x,animationDelay:(i*.17)+'s'}}/>)}</span><span>Sound {audio?'on':'off'}</span>
    </button>}
    <dialog className={page==='projects'||page==='lab'?'work-panel':''} ref={modal} aria-label={page==='map'?'Star map':sections[page]||'Portfolio'} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===modal.current)close()}}>

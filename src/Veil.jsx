@@ -17,8 +17,8 @@ export function Veil({site,world}){
     const parent=el.closest('.surface')
     const shift=e=>{tx=e.clientX/innerWidth-.5}
     const resize=()=>{
-      const scale=Math.min(devicePixelRatio,1.48)
       w=el.clientWidth;h=el.clientHeight
+      const scale=Math.min(devicePixelRatio,1.35,Math.sqrt(1050000/Math.max(1,w*h)))
       el.width=w*scale;el.height=h*scale;c.setTransform(scale,0,0,scale,0,0)
       prev=0
     }

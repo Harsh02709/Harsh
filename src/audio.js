@@ -1,7 +1,7 @@
-// Media and Web Audio nodes are created only in response to the sound button.
+// Create audio only for the explorer. Retry blocked playback on a real gesture.
 const tracks=new Map()
 const volumes={orbit:.32,wind:.5,step:.32,portal:.18,jump:.54,entry:.63,periapsis:.7}
-let enabled=false,scene='home',context,master,passage=false,last=0
+let enabled=false,blocked=false,scene='home',context,master,passage=false,last=0
 function connect(name){
   const audio=new Audio((['jump','entry','periapsis'].includes(name)?'./cinema/':'./')+name+'.mp3')
   audio.loop=['orbit','wind','periapsis'].includes(name)
@@ -32,7 +32,7 @@ function play(name){
     track.pan?.linearRampToValueAtTime(0,context.currentTime+1.6)
     mixPhase(scene)
   }
-  track.audio.play().catch(()=>{})
+  if(!track.audio.loop||track.audio.paused)track.audio.play().catch(()=>{if(track.audio.loop)blocked=true})
 }
 export function toggle(on){
   enabled=on
@@ -47,7 +47,8 @@ export function toggle(on){
       master.connect(context.destination)
     }catch{context=null}
   }
-  context?.resume().catch(()=>{})
+  blocked=false
+  if(context&&context.state!=='running')context.resume().catch(()=>{blocked=true})
   play('orbit');play('periapsis');mixPhase(scene)
 }
 export function mixPhase(next){
@@ -74,7 +75,24 @@ export function motionAudio(bank,thrust){
   ramp(bed?.tone,1300+8400*thrust)
   if(scene==='rings')ramp(tracks.get('wind')?.pan,bank*.65)
 }
-if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>toggle(enabled))
+export function listenForSound(){
+  const gestures=['pointerdown','pointerup','keydown','click']
+  function unlock(e){
+    if(document.hidden||e.target?.closest?.('.sound'))return
+    if(!enabled||blocked||context&&context.state!=='running'||tracks.get('orbit')?.audio.paused)toggle(true)
+    if(!blocked&&(!context||context.state==='running')&&!tracks.get('orbit')?.audio.paused)disarm()
+  }
+  function disarm(){for(const event of gestures)window.removeEventListener(event,unlock,{capture:true})}
+  function arm(){for(const event of gestures)window.addEventListener(event,unlock,{capture:true,passive:true})}
+  function visibility(){
+    if(document.hidden){toggle(false);return}
+    arm();toggle(true)
+  }
+  arm()
+  if(!document.hidden)toggle(true)
+  document.addEventListener('visibilitychange',visibility)
+  return ()=>{disarm();document.removeEventListener('visibilitychange',visibility);toggle(false)}
+}
 export const cue=play
 export function endPassage(){
   for(const name of ['jump','entry','portal'])tracks.get(name)?.audio.pause()

@@ -6,6 +6,7 @@ import './transit.css'
 export function Atmosphere({world,art,site}){
   const ref=useRef()
   useEffect(()=>{
+    if(site.weather==='Vacuum')return
     const still=matchMedia('(prefers-reduced-motion: reduce)')
     const canvas=ref.current,ctx=canvas.getContext('2d')
     const hot=art||world.landing==='lava',snow=site.ice,rain=/rain/i.test(site.weather)
@@ -15,8 +16,8 @@ export function Atmosphere({world,art,site}){
     }))
     let x=0,y=0,tx=0,ty=0,w,h,af,time=0,last=0
     const resize=()=>{
-      const scale=Math.min(devicePixelRatio,1.5)
       w=canvas.clientWidth;h=canvas.clientHeight
+      const scale=Math.min(devicePixelRatio,1.35,Math.sqrt(1250000/Math.max(1,w*h)))
       canvas.width=w*scale;canvas.height=h*scale;ctx.setTransform(scale,0,0,scale,0,0)
     }
     const point=e=>{tx=e.clientX/innerWidth-.5;ty=e.clientY/innerHeight-.5}
@@ -27,7 +28,6 @@ export function Atmosphere({world,art,site}){
       ctx.clearRect(0,0,w,h)
       if(still.matches)return
       x+=(tx-x)*.108;y+=(ty-y)*.108
-      if(site.weather==='Vacuum')return
       ctx.fillStyle=hot?'#ffb270':snow?'#d2eaff':'#ffe3c1'
       for(const p of dust){
         const d=1/p.z,r=p.r*d
