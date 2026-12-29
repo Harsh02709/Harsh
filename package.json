@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
+    "pages": "npm run verify && node tools/pages.mjs",
     "preview": "vite preview",
     "test": "node --experimental-sqlite --test tests/*.test.js",
     "verify": "npm test && npm run build",

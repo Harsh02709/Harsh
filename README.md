@@ -10,6 +10,8 @@ Scroll to unwind the planet’s rings. The threads carry through Work and gather
 
 Drag anywhere from the planet to Contact to draw three colour-changing strands of light. Scroll by touch or wheel to send streaks of starlight along both edges. Taps leave the page clear, including the email address. The H and flight surfaces stay clear.
 
+Hold still on a word to send a ripple through its letters. Dragging and scrolling cancel the effect. Email addresses remain selectable. **Break** next to **Back to top** plays a short horror scene with sound. Escape exits early. Reduced motion uses fades.
+
 **Work** lists ZERO: The Mystic Town (previously known as Intergalacto-1), Emptyness of the Darkness, YutiOS, CheckIT, Hollow and PlanIT. Each opens its own page in a new tab. Use **Expand artwork**, then Escape or **Close** to return.
 
 Engraved covers sit in graphite frames. The animated red eye marks the novel at `?work=book`.
@@ -36,6 +38,12 @@ npm run dev
 ```
 
 Run `npm run verify` for the tests and production build. Serve the contents of `dist/` on a static host. Relative URLs support a repository subdirectory. There is no paid service, API key, database or login in the application.
+
+### GitHub Pages
+
+Run `npm run pages` to test, build and update `docs/`. Commit the updated source and the complete generated directory together. In Settings → Pages choose **Deploy from a branch**, **main**, **/docs** and Save. The site lives at https://harsh02709.github.io/Harsh/ after deployment. The repository root contains the Vite source.
+
+Treat `docs/` as generated output. Edit the source or `public/` and rebuild. The script checks the WebAssembly file, relative imports, assets and copied files. It replaces previous output including obsolete hashed bundles.
 
 ### Private browser checks
 
