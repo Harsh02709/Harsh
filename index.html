@@ -40,6 +40,7 @@
         <div class="chain"></div>
         <div class="case-wall"></div>
         <div class="enamel"></div>
+        <canvas class="watch-grains"></canvas>
         <svg viewBox="0 0 1100 1100" class="movement">
           <defs>
             <linearGradient id="steel"><stop stop-color="#738698"/><stop offset=".42" stop-color="#fff"/><stop offset=".6" stop-color="#fff9ea"/><stop offset="1" stop-color="#7c8897"/></linearGradient>
@@ -106,7 +107,7 @@
         removeEventListener('pagehide',finish)
         if(!root.firstElementChild)root.append(document.getElementById('entry-backup').content.cloneNode(true))
       }
-      const deadline=setTimeout(finish,10000)
+      const deadline=setTimeout(finish,15000)
       loader.addEventListener('reveal',finish,{once:true})
       addEventListener('hashchange',finish)
       addEventListener('pagehide',finish)

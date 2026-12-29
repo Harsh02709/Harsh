@@ -1,9 +1,9 @@
 import {dust} from './clock-dust.js'
 
-// Only home awaits this set. The HTML owns an independent ten-second cutoff
+// Only home awaits this set. The HTML owns an independent fifteen-second cutoff
 // in case even the entry module or animation clock never starts.
 // Leave headroom for frame quantisation before the independent cutoff.
-const minimum=2800,fade=380,deadline=9850
+const minimum=4500,fade=380,deadline=14850
 const unit=x=>Math.max(0,Math.min(1,x))
 export function exposure(ms,ready){
   return {
@@ -79,8 +79,8 @@ export function firstLight(loader,root,ready){
   const number=loader.querySelector('.load-meter span')
   const motion=matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)')
   const controller=new AbortController()
-  let draw
-  try{draw=dust(loader,controller.signal)}catch{/* The clock also runs without canvas. */}
+  let clock
+  try{clock=dust(loader,controller.signal)}catch{/* The clock also runs without canvas. */}
   const total=root.querySelectorAll('img').length+4 // font, guide, first paint, document
   let frame,done=0,loaded=false,progress=0,previous=-1,exitAt=0,last=start
   const finish=()=>loader.dispatchEvent(new Event('reveal'))
@@ -103,7 +103,7 @@ export function firstLight(loader,root,ready){
     const pct=Math.floor(100*progress)
     if(pct!==previous){number.textContent=pct+'%';previous=pct}
     bar.style.transform='scaleX('+progress+')'
-    draw?.(ms,exitAt?unit((now-exitAt)/fade):0)
+    clock?.draw(now,ms,exitAt?unit((now-exitAt)/fade):0)
     frame=requestAnimationFrame(update)
   }
   loader.addEventListener('closed',()=>{
@@ -112,6 +112,6 @@ export function firstLight(loader,root,ready){
   },{once:true})
   motion.addEventListener('change',()=>{if(motion.matches)finish()},{signal:controller.signal})
   const settle=()=>{loaded=true}
-  prepare(root,ready,controller.signal,()=>done++).then(settle,settle)
+  Promise.allSettled([clock?.ready,prepare(root,ready,controller.signal,()=>done++)]).then(settle)
   frame=requestAnimationFrame(update)
 }

@@ -166,7 +166,7 @@ async function run(url,fallback){
     const touch=await create(true,'no-preference')
     await touch.goto(url)
     await touch.locator('#start').waitFor()
-    await touch.locator('#first-light').waitFor({state:'detached',timeout:11000})
+    await touch.locator('#first-light').waitFor({state:'detached',timeout:16000})
     assert.equal(await touch.locator('#root[inert]').count(),0)
     await touch.locator('#root.live .blue-guide.wings').waitFor()
     await capture(touch,'afterglow-home-mobile')

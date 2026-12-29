@@ -1,3 +1,5 @@
+import {assemble} from './watch-grains.js'
+
 // Typeset the fragments once, then project them around the escapement.
 // This canvas never receives input or samples a pixel of the homepage.
 const tau=Math.PI*2
@@ -8,16 +10,16 @@ export function dust(loader,signal){
     link.style.bottom='calc(var(--size)*'+(i*.033-.012)+')'
     chain.append(link)
   }
-  const canvas=loader.querySelector('canvas')
+  const canvas=loader.querySelector('.cinders')
   const ctx=canvas.getContext('2d')
-  if(!ctx)return ()=>{}
+  if(!ctx)return
   const atlas=document.createElement('canvas')
   const glyphs='0:.+1*7:|✧'
   const palette=['#edf4ff','#a2bdce','#ecc78d','#080b10']
   atlas.width=20*glyphs.length
   atlas.height=20*palette.length
   const pen=atlas.getContext('2d')
-  if(!pen)return ()=>{}
+  if(!pen)return
   pen.font='bold 17px monospace'
   pen.textAlign='center'
   palette.forEach((color,row)=>{
@@ -42,9 +44,11 @@ export function dust(loader,signal){
   }
   resize()
   addEventListener('resize',resize,{signal})
-  return (ms,release)=>{
+  const face=assemble(loader,atlas,random,signal)
+  function draw(now,ms,release){
     if(ms-last<30||!r)return
     last=ms
+    face?.draw(now)
     const t=ms*.001
     ctx.clearRect(-w*.5,-h*.49,w,h)
     for(let i=0;i<count;i++){
@@ -66,4 +70,5 @@ export function dust(loader,signal){
       }else ctx.drawImage(atlas,20*p.glyph,20*p.hue,20,20,x,y,s,s)
     }
   }
+  return {draw,ready:face?.ready}
 }

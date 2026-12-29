@@ -93,7 +93,8 @@ export function journey(root,swiping){
         root.classList.toggle('unfolded',pose.orbit[3]>=.74)
         if(!root.classList.contains('live')){
           root.classList.add('live')
-          onSky()
+          // A submitted frame can still be waiting on a mobile GPU.
+          if(!covered)onSky()
         }
       }catch{fallback()}
     }else{
@@ -163,7 +164,7 @@ export function journey(root,swiping){
         settled=!moving
         dirty=false
       }else settled=false
-    }else if(available&&scene&&!busy&&now-lastRender>=(scene.soft?133:(time<.2||time>9.94?49:31))){
+    }else if(!covered&&available&&scene&&!busy&&now-lastRender>=(scene.soft?133:(time<.2||time>9.94?49:31))){
       camera(time,now,false)
       rendered=true
       lastRender=now
@@ -178,7 +179,11 @@ export function journey(root,swiping){
       guideFrame=now
       if(wings)wingFrame=now
     }
-    if(covered&&settled&&!dirty)return
+    if(covered&&settled&&!dirty){
+      if(scene?.ready()===false)request()
+      else if(scene)onSky()
+      return
+    }
     // Keep each border's last bitmap during a swipe. Newly visible links
     // can still get a first paint. Stagger the return to animated borders.
     if(mobile&&frames.length){

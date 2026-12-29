@@ -13,8 +13,22 @@ html.home-loading{overflow:hidden;overscroll-behavior:none}
 }
 .fob{
   position:absolute;inset:0;transform-origin:50% -27%;
-  transform-style:preserve-3d;animation:wind-up 2.8s both;
+  transform-style:preserve-3d;animation:wind-up 2.8s 1.8s both;
 }
+.fob.pending{animation:none;opacity:0}
+.fob.pending *{animation:none}
+.fob.forming,.fob.wound{animation-delay:0s}
+#first-light .watch-grains{
+  position:absolute;left:-40%;top:-65%;width:180%;height:200%;object-fit:fill;
+}
+.forming:not(.wound) :is(.case-wall,.enamel){visibility:hidden}
+.forming .chain{animation:join-dial .75s 1.35s both}
+.forming .movement{animation:join-dial .64s 2.14s both}
+.forming .crystal{animation:join-dial .8s 2.86s both}
+.forming :is(.hour-hand,.minute-hand){animation-delay:2s}
+.forming .needle{animation-delay:2s,4.5s}
+.forming .crystal:before{animation-delay:2s}
+@keyframes join-dial{from{opacity:0}to{opacity:1}}
 .chain{
   position:absolute;left:48%;width:4%;height:55vh;bottom:124.5%;
   transform-origin:50% 100%;transform:rotate(-5deg);

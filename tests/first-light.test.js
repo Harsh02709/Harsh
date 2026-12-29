@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {exposure,pageReady} from '../src/first-light.js'
 
+import {engraving,wind} from '../src/watch-grains.js'
+
 const html=readFileSync('index.html','utf8')
 const script=html.match(/<script>([\s\S]*?)<\/script>/)[1]
 
@@ -42,13 +44,13 @@ test('a normal load has no logo, skip control or secondary action',()=>{
 })
 
 test('the loading window accounts for the fade even when a request hangs',()=>{
-  assert.equal(exposure(2799,true).reveal,false)
-  assert.equal(exposure(2800,true).reveal,true)
-  assert.equal(exposure(4000,false).reveal,false)
-  assert.ok(exposure(9500,false).reveal)
-  assert.ok(exposure(9900,false).finish)
+  assert.equal(exposure(4499,true).reveal,false)
+  assert.equal(exposure(4500,true).reveal,true)
+  assert.equal(exposure(14400,false).reveal,false)
+  assert.ok(exposure(14500,false).reveal)
+  assert.ok(exposure(14900,false).finish)
   const {loader,root,classes,timer}=visit()
-  assert.equal(timer().ms,10000)
+  assert.equal(timer().ms,15000)
   timer().fn()
   assert.equal(root.firstElementChild,'links')
   assert.ok(!root.inert&&loader.gone&&!classes.size&&!timer())
@@ -85,4 +87,24 @@ test('the watch waits for document load and the finished font set',async()=>{
   const stalled=pageReady(page,controller.signal)
   controller.abort()
   await stalled
+})
+
+test('watch grains trace the actual highlights, skipping empty and transparent space',()=>{
+  const pixels=new Uint8ClampedArray(100*130*4)
+  for(const [x,y,color] of [[50,3,[255,255,255,255]],[50,80,[250,200,110,255]],
+    [3,80,[0,0,0,255]],[3,3,[255,255,255,0]]]){
+    pixels.set(color,4*(100*y+x))
+  }
+  const grains=engraving(pixels,100,()=>.24)
+  assert.equal(grains.length,2)
+  const [loop,pin]=grains
+  assert.equal(loop.hue,0)
+  assert.equal(pin.hue,2)
+  assert.ok(Math.abs(loop.y+.765)<.00001&&Math.abs(pin.x-.005)<.00001)
+  assert.ok(loop.arrival<pin.arrival)
+  for(const grain of grains){
+    assert.ok(wind(grain,0)>wind(grain,grain.arrival-.3))
+    assert.equal(wind(grain,grain.arrival),0)
+    assert.equal(wind(grain,3),0)
+  }
 })
