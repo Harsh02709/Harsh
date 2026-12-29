@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#050b13" />
+  <style>
+    :root{-webkit-tap-highlight-color:transparent}
+    button{-webkit-user-select:none;user-select:none}
+    :is(button:enabled,a[href],summary):not(.signet,.logo):active{box-shadow:inset 0 3px 8px #0004,inset 0 -1px 1px #ffdfb947}
+  </style>
+  <title>Hollow · Harsh Khatri</title>
+  <meta name="description" content="Software, games and fiction by Harsh Khatri. Explore the projects or play Hollow." />
+  <link rel="preload" href="./type/buenard.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="icon" href="./signet.svg" />
+  <meta property="og:type" content="website"/>
+  <meta property="og:title" content="Hollow · Harsh Khatri"/>
+  <meta property="og:description" content="Software, games and fiction by Harsh Khatri. Explore the projects or play Hollow."/>
+  <meta property="og:image" content="./folio/thread-wide.webp"/>
+  <meta property="og:image:alt" content="A luminous planet woven from threads of stardust"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="author" content="Harsh Khatri"/>
+  <script type="module" crossorigin src="./assets/index-B97Te5Uk.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-C1J8m9RR.css">
+</head>
+<body style="margin:0;background:#050b13;color:white">
+  <template id="entry-backup">
+    <main style="padding:10vmin;line-height:1.7;color:#fff4e4">
+      <h1>Harsh Khatri</h1>
+      <p>Developer, artist and writer</p>
+      <a style="color:inherit" href="./Harsh-Khatri.pdf">Resume</a> ·
+      <a style="color:inherit" href="mailto:harshhh027@gmail.com">Contact</a> ·
+      <a style="color:inherit" href="./#start">Open portfolio</a>
+    </main>
+  </template>
+  <div id="root"></div>
+  <div id="first-light" hidden>
+    <canvas class="cinders" aria-hidden="true"></canvas>
+    <div class="timepiece" aria-hidden="true">
+      <div class="fob">
+        <div class="chain"></div>
+        <div class="case-wall"></div>
+        <div class="enamel"></div>
+        <canvas class="watch-grains"></canvas>
+        <svg viewBox="0 0 1100 1100" class="movement">
+          <defs>
+            <linearGradient id="steel"><stop stop-color="#738698"/><stop offset=".42" stop-color="#fff"/><stop offset=".6" stop-color="#fff9ea"/><stop offset="1" stop-color="#7c8897"/></linearGradient>
+            <linearGradient id="honey"><stop stop-color="#a96e41"/><stop offset=".4" stop-color="#ffdf9e"/><stop offset=".6" stop-color="#fff4cf"/><stop offset="1" stop-color="#b37d41"/></linearGradient>
+            <path id="balance-arm" d="M-7 0L-11 -75L-5 -92H5L11 -75L7 0Z"/>
+          </defs>
+          <g transform="translate(550 550)">
+          <g transform="translate(0 166)">
+            <circle r="96" fill="none" stroke="#b9ccdc" stroke-width="5" stroke-dasharray="1 7.04"/>
+            <g class="balance" fill="url(#honey)">
+              <circle r="78" fill="none" stroke="url(#honey)" stroke-width="9"/>
+              <circle r="60" fill="none" stroke="#84c9ed" stroke-width="3" stroke-dasharray="48 15"/>
+              <use href="#balance-arm"/><use href="#balance-arm" transform="rotate(120)"/><use href="#balance-arm" transform="rotate(240)"/>
+              <circle r="26"/><circle r="15" fill="#131e2c"/><circle r="8" fill="#a9ecff"/>
+            </g>
+            <path d="M-101 -39Q0 4 101 -39Q0 34 -101 -39" fill="url(#steel)"/>
+          </g>
+          <g stroke="#090e18" stroke-width="4" fill="url(#steel)" fill-rule="evenodd">
+            <path class="hour-hand" d="M0 -275L28 -176L10 -33L12 46L0 61L-12 46L-10 -33L-28 -176ZM0 -233L-14 -174L0 -82L14 -174Z"/>
+            <path class="minute-hand" d="M0 -379L18 -266L7 -32L9 54L0 72L-9 54L-7 -32L-18 -266ZM0 -333L-7 -266L0 -98L7 -266Z"/>
+          </g>
+          <g class="needle" fill="#ffba77">
+            <path d="M0 -420L4 -335L2 112H-2L-4 -335Z"/>
+            <circle cy="123" r="16" fill="none" stroke="#ffba77" stroke-width="6"/>
+            <path d="M0 -400L10 -364L0 -345L-10 -364Z" fill="#fff6e0"/>
+          </g>
+          <circle r="26" fill="url(#honey)" stroke="#080b0e" stroke-width="4"/>
+          <circle r="15" fill="#131f2e"/><circle r="8" fill="#b7eeff"/><circle cx="-5" cy="-5" r="3" fill="white"/>
+          </g>
+        </svg>
+        <div class="crystal"></div>
+      </div>
+    </div>
+    <div class="load-meter" role="status">
+      Loading <span aria-hidden="true">0%</span>
+      <div class="load-track" aria-hidden="true"><i></i></div>
+    </div>
+  </div>
+  <script>
+    // The deadline starts in the HTML, including time spent fetching modules.
+    // Even a stalled entry script must leave a usable page.
+    (function(){
+      const loader=document.getElementById('first-light'), root=document.getElementById('root')
+      const query=new URLSearchParams(location.search)
+      const nav=performance.getEntriesByType?.('navigation')[0]?.type
+      if(location.hash||query.has('work')||query.has('play')||nav==='back_forward'||
+        (nav==='navigate'&&document.referrer.startsWith(location.origin+location.pathname+'?play'))||
+        matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)').matches||navigator.connection?.saveData){
+        loader.remove()
+        return
+      }
+      loader.dataset.start=performance.now()
+      loader.hidden=false
+      root.inert=true
+      document.documentElement.classList.add('home-loading')
+      function finish(){
+        clearTimeout(deadline)
+        document.documentElement.classList.remove('home-loading')
+        root.inert=false
+        loader.removeEventListener('reveal',finish)
+        loader.remove()
+        loader.dispatchEvent(new Event('closed'))
+        removeEventListener('hashchange',finish)
+        removeEventListener('pagehide',finish)
+        if(!root.firstElementChild)root.append(document.getElementById('entry-backup').content.cloneNode(true))
+      }
+      const deadline=setTimeout(finish,15000)
+      loader.addEventListener('reveal',finish,{once:true})
+      addEventListener('hashchange',finish)
+      addEventListener('pagehide',finish)
+    })()
+  </script>
+  <noscript><main style="max-width:650px;padding:8%;font:18px/1.6 Georgia,serif"><h1>Harsh Khatri</h1>
+  <p>I build software, make games and write fiction. I published ZERO: The Mystic Town, previously known as Intergalacto-1, on Steam.</p>
+  <a style="color:white" href="./Harsh-Khatri.pdf">Resume</a> · <a style="color:white" href="https://github.com/Harsh02709">GitHub</a> · <a style="color:white" href="mailto:harshhh027@gmail.com">Email</a> · <a style="color:white" href="https://store.steampowered.com/app/2990800/">Steam</a></main></noscript>
+</body>
+</html>
