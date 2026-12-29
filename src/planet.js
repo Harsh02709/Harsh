@@ -1,4 +1,5 @@
 import {arriving,closeMaps} from './stream.js'
+import {shadeDisc} from './sunward.js'
 import {recordFrame} from './instruments.js'
 import {fertile,gasGiant} from './ecology.js'
 import {bodies,silhouette} from './geometry.js'
@@ -388,11 +389,11 @@ export async function stamp(world,art,size=0){
   projector(cv,map,world,art,size||(world.id<8?320:168))(longitude(world),.16)
   return cv
 }
-function software(node,maps,world,art){
+function software(node,maps,world,art,mode){
   const project=projector(node,maps,world,art,innerWidth<700?720:1064)
-  return {paint:(yaw,tilt)=>project(yaw,tilt),dispose:()=>{},slow:true}
+  return {paint(yaw,tilt,drift){project(yaw,tilt);shadeDisc(node,mode?.current,drift)},dispose:()=>{},slow:true}
 }
-export async function sphere(node,world,art,ready,zoom,stream,forceCanvas=false){
+export async function sphere(node,world,art,ready,zoom,stream,forceCanvas=false,mode){
   const w=world.id<8&&innerWidth>=640?2048:1024
   await initEngine()
   const hardware=!forceCanvas&&!!node.getContext('webgl2',{alpha:true,antialias:true})
@@ -405,9 +406,9 @@ export async function sphere(node,world,art,ready,zoom,stream,forceCanvas=false)
     try{
       const {orbitView}=await import('./system.js')
       if(!node.isConnected){closeMaps(maps);return}
-      view=orbitView(node,maps,world,art,entry?.sun)
+      view=orbitView(node,maps,world,art,entry?.sun,mode)
     }catch(error){closeMaps(maps);throw error}
-  }else view=software(node,maps,world,art)
+  }else view=software(node,maps,world,art,mode)
   if(!view)return
   const refresh=()=>{dirty=true}
   window.addEventListener('orbit-layers',refresh)
@@ -427,10 +428,12 @@ export async function sphere(node,world,art,ready,zoom,stream,forceCanvas=false)
       }
     },innerWidth<700)
   }
+  let lastView
   function frame(now){
     f=requestAnimationFrame(frame)
     if(!document.hidden&&!document.querySelector('dialog[open]')&&width<2048)assets?.load(world.id,420)
     const moving=!still.matches&&!pointers.size
+    if(lastView!==mode?.current){lastView=mode?.current;dirty=true}
     if(view.blending)dirty=true
     if(document.hidden||(!dirty&&document.querySelector('dialog[open], .transit'))||(!moving&&!dirty)||now-last<(view.slow?(dirty?35:86):dirty?15:31))return
     const dt=Math.min(.12,(now-last)/1000);last=now

@@ -133,7 +133,7 @@ function fragments(seed,outer,profile,time,light,soft){
   return ice
 }
 
-export function mountBelt(canvas,world,art,maps,input){
+export function mountBelt(canvas,world,art,maps,input,mode){
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true}),scene=new T.Scene()
   const soft=softwareGL(renderer.getContext())
   const system=buildSystem(world,maps,art,soft),body=system.parts[0],disc=body.disc
@@ -181,12 +181,14 @@ export function mountBelt(canvas,world,art,maps,input){
   }
   canvas.onlostpointercapture=reset
   const key=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
+  let lastView
   const draw=now=>{
     frame=requestAnimationFrame(draw)
     const elapsed=now-(last??now);last=now
     if(document.hidden||document.querySelector('dialog[open]'))return
     if(system.width<2048)materials.load(world.id,420)
     if(system.blending){system.advance(now);lastRadius=null}
+    if(lastView!==mode?.current){lastView=mode?.current;lastRadius=null}
     if(input.paused&&lastRadius===input.radius&&lastLift===input.lift&&lastAngle===input.angle&&!keys.size&&Math.abs(input.lift-height)<.0002&&Math.abs(input.radius-radius)<.0002&&Math.abs(1.82+time*.122+input.angle-angle)<.0002)return
     const q=adapt(elapsed)
     if(q!==quality){quality=q;resize()}
@@ -209,7 +211,7 @@ export function mountBelt(canvas,world,art,maps,input){
     cam.position.copy(eye.applyMatrix4(disc.matrixWorld))
     cam.up.copy(normal);cam.lookAt(look.applyMatrix4(disc.matrixWorld))
     cam.rotateZ(-.095-input.bank*.11);cam.updateMatrixWorld()
-    system.update(time*.004,.16,null,-.00087*time)
+    system.update(time*.004,.16,null,-.00087*time,lastView)
     body.uniforms.keyLight.value.copy(sun.copy(worldSun).transformDirection(cam.matrixWorldInverse))
     ice.material.uniforms.time.value=time
     renderer.render(scene,cam)

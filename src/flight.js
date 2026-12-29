@@ -1,3 +1,4 @@
+import {backlight} from './sunward.js'
 import {exposure,horizon,insertion} from './capture.js'
 import {intercept,tourRoute} from './flyby.js'
 import {attachStick,propulsion,swipePitch,swipeYaw} from './pilot.js'
@@ -100,7 +101,7 @@ function sunlight(){
   glow(.012,[[0,'#fff'],[.14,'#fff4dca1'],[1,'#ffaf4100']])
   return sun
 }
-export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
+export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering,mode){
   const ctx=canvas.getContext('2d',{alpha:false}),keys=new Set()
   const rand=rng(worlds[start].seed),sun=sunlight()
   const dots=Array.from({length:368},()=>[rand()*900-450,rand()*900-450,rand()*900-450,rand()])
@@ -179,7 +180,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
   }
   resize()
   if(gl){
-    import('./system.js').then(m=>{if(!ended)ready(m.flightView(layer,art))}).catch(()=>ready(null))
+    import('./system.js').then(m=>{if(!ended)ready(m.flightView(layer,art,mode))}).catch(()=>ready(null))
   }else ready(null)
   const offset=x=>((x+450)%900+900)%900-450
   // A full key press or pointer tap can fall between two rendered frames.
@@ -310,20 +311,23 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
       if(D<1)return null
       return [w*.5+focus*(cy*x-sy*z)/D,h*.5-focus*(cp*y-sp*d)/D,D]
     }
-    ctx.fillStyle=art?'#10071a':'#02040d';ctx.fillRect(0,0,w,h)
+    const style=mode?.current??(art?'eclipse':'vista')
+    ctx.fillStyle=style==='eclipse'?'#1a080f':style==='moon'?'#051533':'#02040d';ctx.fillRect(0,0,w,h)
     if(sky.naturalWidth){
       const tile=Math.max(w*2.48,h*3.5)
       const bearing=start===2?0:(worlds[start].seed%37)/37
       const left=-(.5+((yaw/tau+bearing)%1+1)%1)*tile+w*.5
       const top=h*.5-tile*.25+pitch*tile*.068
-      ctx.globalAlpha=art?.49:.69
+      ctx.globalAlpha=style==='eclipse'?.34:style==='moon'?.49:.69
       for(let j=0;j<=1;j++)ctx.drawImage(sky,left+j*tile,top,tile,tile*.5)
       ctx.globalAlpha=1
     }
     // A distant reference star follows the sky. The system key remains
     // outside the initial field of view, behind and to the left of the pilot.
     const light=project(-248,w<h?393:277,1000)
-    if(light){
+    if(light&&style!=='vista'){
+      backlight(ctx,style,light[0],light[1],focus*.051,reduced.matches?0:time)
+    }else if(light){
       const s=focus*.135
       ctx.globalCompositeOperation='screen';ctx.drawImage(sun,light[0]-s,light[1]-s,2*s,2*s);ctx.globalCompositeOperation='source-over'
     }
@@ -389,7 +393,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
       ctx.globalAlpha=fade*clamp((3400-d)/1100,0,1)
       if(!gpu&&r>45&&worlds[id].kind!=='lunar'){
         const glow=ctx.createRadialGradient(x,y,r*.986,x,y,r*1.11)
-        glow.addColorStop(0,(id===2?'#469aff':worlds[id].sky)+'40')
+        glow.addColorStop(0,(style==='eclipse'?'#ff6826':style==='moon'?'#85cfff':id===2?'#469aff':worlds[id].sky)+'40')
         glow.addColorStop(1,'#060a1700')
         if(worlds[id].form==='sphere'){
           ctx.fillStyle=glow;ctx.fillRect(x-r*1.14,y-r*1.14,r*2.28,r*2.28)
@@ -430,7 +434,7 @@ export function flight(canvas,stick,navigate,flyHUD,start,art,layer,steering){
         if(!p||p[0]<0||p[0]>w||p[1]<0||p[1]>h||p[2]>400)continue
         const k=1/p[2]
         ctx.globalAlpha=clamp((400-p[2])*.00155*l,0,.48)
-        ctx.strokeStyle=l>.56?'#ffe7ce':'#aad4ff'
+        ctx.strokeStyle=style==='eclipse'?'#ffb679':style==='moon'?'#b0f1ff':l>.56?'#ffe7ce':'#aad4ff'
         ctx.beginPath();ctx.moveTo(p[0],p[1])
         ctx.lineTo(p[0]+dx*k-(p[0]-w*.5)*(.7+.037*vz)*k,p[1]-dy*k-(p[1]-h*.5)*(.7+.037*vz)*k)
         ctx.stroke()

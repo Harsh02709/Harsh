@@ -424,3 +424,5 @@ dialog.work-panel[open]{animation:drawer .34s cubic-bezier(.19,.74,.16,1)}
   75%{transform:perspective(720px) rotateY(2deg) rotateX(-4deg)}
  }
 }
+.view-moon .space .stars{background-color:#102440;filter:none}
+.view-eclipse .space .stars{background-color:#321019;filter:none}

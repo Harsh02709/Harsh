@@ -4,7 +4,7 @@ import {mapsFor} from './planet'
 import {clamp,initEngine} from './worlds'
 import {Moth} from './Moth'
 
-export function RingFlight({world,art,go}){
+export function RingFlight({world,mode,go}){
   const canvas=useRef(),input=useRef({angle:0,lift:.14,radius:.62,boost:false,bank:0,pitch:0,thrust:0})
   const [state,set]=useState('loading'),[paused,pause]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
   input.current.paused=paused
@@ -17,14 +17,14 @@ export function RingFlight({world,art,go}){
       set('static')
     }
     el.addEventListener('webglcontextlost',lost)
-    const preview=initEngine().then(()=>done?null:mapsFor(world,512,art,false,true))
+    const preview=initEngine().then(()=>done?null:mapsFor(world,512,false,false,true))
     Promise.all([import('./belt'),preview]).then(([m,maps])=>{
       if(done)return
-      dispose=m.mountBelt(el,world,art,maps,c)
+      dispose=m.mountBelt(el,world,false,maps,c,mode)
       set('live')
     }).catch(()=>{if(!done)set('static')})
     return ()=>{done=true;el.removeEventListener('webglcontextlost',lost);dispose?.()}
-  },[world,art])
+  },[world,mode])
   const back=()=>go('space',world.id)
   function shift(d){const c=input.current;c.lift=clamp(c.lift+d,-.4,.4)}
   return <main className="scene belt">

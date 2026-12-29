@@ -234,7 +234,7 @@ function App(){
    <Suspense fallback={trip?.kind==='launch'?<div className="launch-ridge"/>:<div className="loading">Loading orbit…</div>}>
     {(scene==='space'||scene==='fly'||scene==='rings')&&<Explorer rings={scene==='rings'} flying={scene==='fly'} jump={wormhole} busy={!!trip} key={world.id}
       launch={trip?.kind==='launch'?{started:trip.started,duration:durations.launch}:null}
-      world={world} art={art} go={go} approach={(i,p)=>travel(p?.impact?'impact':'approach',i,p)} landing={trip?.kind==='land'} land={(destination=id)=>travel('land',destination)} showMap={()=>open('map')}/>}
+      world={world} view={view} go={go} approach={(i,p)=>travel(p?.impact?'impact':'approach',i,p)} landing={trip?.kind==='land'} land={(destination=id)=>travel('land',destination)} showMap={()=>open('map')}/>}
    </Suspense>
    {scene==='land'&&<Suspense fallback={<div className="loading">Preparing the surface…</div>}><Surface key={world.id} view={view} busy={!!trip} world={world} art={art} go={go} visitCount={visited.length} open={open}/></Suspense>}
    </SceneBoundary>

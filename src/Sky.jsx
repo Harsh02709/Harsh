@@ -1,7 +1,8 @@
 import React,{useRef,useEffect} from 'react'
+import {backlight} from './sunward'
 import {rng} from './worlds'
 
-export function Sky({horizon=false}){
+export function Sky({horizon=false,view}){
  const ref=useRef()
  useEffect(()=>{
    const canvas=ref.current,ctx=canvas.getContext('2d'),motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -15,6 +16,8 @@ export function Sky({horizon=false}){
      last=t
      x+=(tx-x)*.1;y+=(ty-y)*.1
      ctx.clearRect(0,0,w,h)
+     ctx.globalAlpha=1
+     backlight(ctx,view,w*(w<h?.22:.41)+x*25,h*(w<h?.23:.25)+y*20,Math.min(w,h)*.049,motion.matches?0:t*.001)
      for(const [u,v,d,phase] of stars){
        if(horizon&&(v>.67||u>.48&&v>.19))continue
        const px=u*w+x*(6+32*d),py=v*h+y*(6+32*d)
@@ -37,6 +40,6 @@ export function Sky({horizon=false}){
    motion.addEventListener('change',start);window.addEventListener('pointermove',track)
    document.addEventListener('visibilitychange',start)
    return()=>{cancelAnimationFrame(frame);watch.disconnect();size.disconnect();window.removeEventListener('pointermove',track);motion.removeEventListener('change',start);document.removeEventListener('visibilitychange',start)}
- },[horizon])
+ },[horizon,view])
  return <canvas ref={ref} aria-hidden="true" className="parallax"/>
 }

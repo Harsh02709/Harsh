@@ -72,7 +72,7 @@ export function Catalog({world,jump,select,close,visited}){
    </div>
  </div>
 }
-export function Globe({world,jump,busy,art,go,land,landing,showMap}){
+export function Globe({world,jump,busy,mode,view,go,land,landing,showMap}){
  const [software,fallBack]=useState(false)
  const canvas=useRef(),[zoom,setZoom]=useState(1),[ready,setReady]=useState(false)
  useEffect(()=>{
@@ -84,18 +84,18 @@ export function Globe({world,jump,busy,art,go,land,landing,showMap}){
    const node=canvas.current
    const lost=()=>{if(!done){setReady(false);fallBack(true)}}
    node.addEventListener('webglcontextlost',lost)
-   sphere(node,world,art,()=>!done&&setReady(true),setZoom,flightAssets,software)
+   sphere(node,world,false,()=>!done&&setReady(true),setZoom,flightAssets,software,mode)
     .then(f=>{cleanup=f;if(done)f?.()}).catch(lost)
    return()=>{done=true;node.removeEventListener('webglcontextlost',lost);cleanup?.()}
- },[world,art,software])
+ },[world,mode,software])
  const body=bodies(world)[0]
  const multi=world.id>=firstFiction
  return <main inert={busy} className={'space scene '+(landing?'landing':'')} style={{'--air':world.id===2?'#589ffd':world.sky,'--planet':world.mid}}>
-   <div className="stars" aria-hidden="true"><Sky/></div>
+   <div className="stars" aria-hidden="true"><Sky view={view}/></div>
    <div className={'planet-wrap form-'+world.form} style={{'--zoom':zoom,'--body-size':body.size,'--path':walkerPath(world)}}>
     {world.form==='sphere'&&<div className="planet-shadow"/>}
     {!ready&&<div className="planet-preview" style={position(world.id,worlds.length)}/>}
-    <canvas key={world.id+String(art)+software} ref={canvas} aria-label={world.name+' · Drag to rotate'} className="sphere"/>
+    <canvas key={world.id+String(software)} ref={canvas} aria-label={world.name+' · Drag to rotate'} className="sphere"/>
     <div className={world.form==='sphere'?'walker':'walker shape-walk'}><Moth key={world.id} air={world.id===2?'#71afff':world.sky} action={landing?'jump':'walk'}/></div>
    </div>
    <section className="globe-details">
@@ -165,7 +165,7 @@ function FlightOptions({showMap,jump,reset}){
  </div>
 }
 
-export function Flight({world,jump,busy,approach,showMap,art,land,steering,launch}){
+export function Flight({world,jump,busy,approach,showMap,mode,land,steering,launch}){
  const canvas=useRef(),stick=useRef(),layer=useRef(),pilot=useRef(),ridge=useRef()
  // The renderer survives the launch. Its original callback still sees
  // the launch trip and would silently reject later taps and collisions.
@@ -177,8 +177,8 @@ export function Flight({world,jump,busy,approach,showMap,art,land,steering,launc
    track(false);setOrbit(null)
    steering.current={track,setOrbit,launch,ridge:ridge.current,pilot:pilot.current,bank:0,pitch:0,boost:false}
    return flight(canvas.current,stick.current,navigate,
-     (id,d)=>setInfo(prev=>prev[0]===id&&prev[1]===d?prev:[id,d]),world.id,art,layer.current,steering)
- },[world.id,reset,art])
+     (id,d)=>setInfo(prev=>prev[0]===id&&prev[1]===d?prev:[id,d]),world.id,false,layer.current,steering,mode)
+ },[world.id,reset,mode])
  const boost=(on,id='key')=>{
    const control=steering.current
    if(id!=null&&control.boostId!=null&&control.boostId!==id)return
@@ -229,7 +229,10 @@ export function Flight({world,jump,busy,approach,showMap,art,land,steering,launc
 
 // Keep one lazy boundary so flight to orbit doesn't flash a loading screen.
 export function Explorer({flying,rings,...props}){
-  const steering=useRef({})
+  // Style changes update the existing renderers. Retain the active planet,
+  // the camera transform, the loaded atlas and the autopilot's current leg.
+  const steering=useRef({}),mode=useRef(props.view)
+  mode.current=props.view
   useEffect(()=>{
     if(props.busy||(!flying&&!rings))return
     const shell=document.querySelector('.shell'),held=new Set()
@@ -262,6 +265,6 @@ export function Explorer({flying,rings,...props}){
       motion.removeEventListener('change',preference)
     }
   },[flying,rings,props.busy])
-  if(rings)return <RingFlight {...props}/>
-  return flying?<Flight {...props} steering={steering}/>:<Globe {...props}/>
+  if(rings)return <RingFlight {...props} mode={mode}/>
+  return flying?<Flight {...props} mode={mode} steering={steering}/>:<Globe {...props} mode={mode}/>
 }

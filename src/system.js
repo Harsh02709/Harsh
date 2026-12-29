@@ -46,6 +46,8 @@ export function buildSystem(world,maps,art,compact=false){
   const rings=profile?new T.DataTexture(new Uint8Array(profile.buffer,profile.byteOffset,profile.length),1024,1):null
   if(rings){rings.magFilter=T.LinearFilter;rings.minFilter=T.LinearMipmapLinearFilter;rings.generateMipmaps=true;rings.needsUpdate=true}
   const tint=new T.Color(art?'#ff8956':world.id===2?'#62acff':fertile(world)?'#6ce0ff':world.sky).convertLinearToSRGB()
+  const styleLight={value:new T.Vector3(1,1,1)}
+  const lunar={value:false},ink={value:art}
   const ringAngle=.275+.094*Math.sin(world.seed)
   const parts=[]
   const keyLight={value:new T.Vector3(-.87,.47,.29).normalize()}
@@ -77,7 +79,7 @@ export function buildSystem(world,maps,art,compact=false){
       keyLight,localSun:{value:localSun},flatness:{value:b.flat},outer:{value:b.ring},bands:{value:rings??tex},
       previousDay:{value:i?other:tex},previousNight:{value:lights},previousDetail:{value:detail??tex},mixLevel:{value:1},
       dayMap:{value:i?other:tex},lightMap:{value:lights},night:{value:!!night},tint:{value:tint},
-      ink:{value:art},sea:{value:world.id===2||fertile(world)},ringed:{value:!!b.ring&&!!rings},
+      ink,lunar,sea:{value:world.id===2||fertile(world)},ringed:{value:!!b.ring&&!!rings},
       moon:{value:i===1&&world.form==='moon'},twin:{value:world.form==='twins'},
       sibling:{value:new T.Vector3(sibling.x-b.x,sibling.y-b.y,sibling.size).divideScalar(b.size)},
       spin:{value:b.offset},pitch:{value:.16},ringAngle:{value:ringAngle}
@@ -95,7 +97,7 @@ export function buildSystem(world,maps,art,compact=false){
     if(b.ring&&rings){
       const disc=new T.Mesh(new T.RingGeometry(1.08,b.ring,compact?128:256,1),new T.ShaderMaterial({
         vertexShader,fragmentShader:ringShader,side:T.DoubleSide,transparent:true,depthWrite:false,
-        uniforms:{bands:{value:rings},outer:uniforms.outer,ringAngle:uniforms.ringAngle,localSun:uniforms.localSun,flatness:uniforms.flatness,tint:{value:new T.Vector3(...(i?[.88,.96,1.08]:[1.09,1.035,.94]))}}
+        uniforms:{styleLight,bands:{value:rings},outer:uniforms.outer,ringAngle:uniforms.ringAngle,localSun:uniforms.localSun,flatness:uniforms.flatness,tint:{value:new T.Vector3(...(i?[.88,.96,1.08]:[1.09,1.035,.94]))}}
       }))
       // A single, flat annulus has no overlapping front/back surfaces.
       disc.material.forceSinglePass=true
@@ -105,8 +107,8 @@ export function buildSystem(world,maps,art,compact=false){
     if(!b.rough&&world.kind!=='lunar'){
       const atmosphere=new T.Mesh(new T.SphereGeometry(1.047,compact?64:108,compact?32:48),new T.ShaderMaterial({
         side:T.BackSide,depthWrite:false,transparent:true,blending:T.AdditiveBlending,
-        vertexShader,uniforms:{keyLight,tint:{value:tint}},
-        fragmentShader:`uniform vec3 tint,keyLight;varying vec3 axis,toEye;
+        vertexShader,uniforms:{keyLight,styleLight,tint:{value:tint}},
+        fragmentShader:`uniform vec3 tint,keyLight,styleLight;varying vec3 axis,toEye;
         void main(){
           vec3 n=normalize(axis);
           float mu=dot(n,keyLight);
@@ -115,7 +117,7 @@ export function buildSystem(world,maps,art,compact=false){
           float lit=.025+.9*smoothstep(-.15,.66,mu);
           vec3 color=mix(tint,vec3(1.,.47,.2),.77*exp(-abs(mu)*14.));
           float glow=.66*exp(-height*153.)+.28*exp(-height*54.);
-          gl_FragColor=vec4(color,lit*glow*smoothstep(0.,.12,column));
+          gl_FragColor=vec4(color*styleLight,lit*glow*smoothstep(0.,.12,column));
         }`
       }))
       atmosphere.scale.y=b.flat;group.add(atmosphere);part.air=atmosphere
@@ -143,7 +145,12 @@ export function buildSystem(world,maps,art,compact=false){
       blend=previous=null
     }
   },
-  update(yaw,tilt,sun,drift=0){
+  update(yaw,tilt,sun,drift=0,style){
+    ink.value=style?style==='eclipse':art
+    lunar.value=style==='moon'
+    if(ink.value)styleLight.value.set(1.56,.56,.29)
+    else if(lunar.value)styleLight.value.set(.68,1.03,1.37)
+    else styleLight.value.set(1,1,1)
     if(sun)keyLight.value.fromArray(sun).normalize()
     for(const {uniforms,b,density,air,disc,clouds,body,hasRing} of parts){
       body.material.wireframe=layers.wire
@@ -165,7 +172,7 @@ export function buildSystem(world,maps,art,compact=false){
   }}
 }
 
-export function orbitView(canvas,maps,world,art,sun){
+export function orbitView(canvas,maps,world,art,sun,mode){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
   const soft=softwareGL(renderer.getContext()),budget=governor(.68,soft?.8:1)
   let last=0,pixels=0
@@ -184,12 +191,12 @@ export function orbitView(canvas,maps,world,art,sun){
   return {
     sharpen(maps,still){system.sharpen(maps,performance.now(),still)},
     get blending(){return system.blending},
-    paint(yaw,tilt,drift){resolution();system.advance(last);system.update(yaw,tilt,sun,drift);renderer.render(scene,cam);recordFrame(canvas,renderer.info.render,performance.now(),system.width)},
+    paint(yaw,tilt,drift){resolution();system.advance(last);system.update(yaw,tilt,sun,drift,mode?.current);renderer.render(scene,cam);recordFrame(canvas,renderer.info.render,performance.now(),system.width)},
     dispose(){system.dispose();renderer.dispose();if(!canvas.isConnected)renderer.forceContextLoss()}
   }
 }
 
-export function flightView(canvas,art){
+export function flightView(canvas,art,mode){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.2,30000)
   const models=new Map(),reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -235,7 +242,7 @@ export function flightView(canvas,art){
         // orthographic camera per frame to avoid applying perspective twice.
         model.root.position.set(p.x-w*.5,h*.5-p.y,-10000-p.d)
         model.root.scale.setScalar(p.r)
-        model.update((p.id===2?.13:.02)-p.phase-seconds*.007,.16-p.elevation,sun,-seconds*.00062)
+        model.update((p.id===2?.13:.02)-p.phase-seconds*.007,.16-p.elevation,sun,-seconds*.00062,mode?.current)
       }
       trimMaps(models,(soft||w<760?112:192)*1024**2)
       renderer.render(scene,cam);recordFrame(canvas,renderer.info.render,performance.now(),largest)

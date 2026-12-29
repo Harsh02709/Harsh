@@ -25,7 +25,7 @@ export const surface=`
 uniform sampler2D dayMap,lightMap,materialMap,bands;
 ${samples}
 uniform bool gas;
-uniform bool cloudsOn,reliefOn,lightsOn,night,ink,sea,ringed,moon,twin,detailed;
+uniform bool cloudsOn,reliefOn,lightsOn,night,ink,lunar,sea,ringed,moon,twin,detailed;
 uniform vec3 tint,sibling,localSun,keyLight;
 uniform float spin,pitch,ringAngle,outer,flatness,weather,density;
 varying vec3 point,axis,toEye,pole;
@@ -93,14 +93,17 @@ void main(){
       if(dist>0.&&u>0.&&u<1.)shadow*=1.-.88*gaps*texture2D(bands,vec2(u,.5)).a;
     }
   }
+  // The projected umbra crosses terrain, city lights and the cloud deck.
+  float penumbra=ink?smoothstep(.46,.91,length(n.xy-vec2(.72*sin(307.*weather),.18))):1.;
+  shadow*=.055+.945*penumbra;
   float daylight=smoothstep(-.043,.054,mu);
   float irradiance=daylight*max(0.,dot(n,sun))*shadow;
-  if(ink)irradiance=floor(irradiance*5.)/5.;
+  if(ink)irradiance=mix(irradiance,floor(irradiance*7.)/7.,.38);
   vec3 radiance=pow(base,vec3(2.2))*(.009+1.18*irradiance);
   if(lightsOn&&night&&!moon){
     vec3 emission=sampleMap(lightMap,st).rgb;
     if(mixLevel<1.)emission=mix(sampleMap(previousNight,st).rgb,emission,mixLevel);
-    radiance+=pow(emission,vec3(1.55))*(1.-smoothstep(-.16,.08,mu))*.87*(1.-cloud*.81);
+    radiance+=pow(emission,vec3(1.55))*(1.-smoothstep(-.16,.08,mu)*penumbra)*.87*(1.-cloud*.81);
   }
   if(sea&&!moon){
     // GGX sea glint, with Fresnel reflectance for an air-water boundary.
@@ -133,13 +136,22 @@ void main(){
   radiance*=vec3(1.,1.-.32*dusk,1.-.58*dusk);
   radiance+=vec3(.38,.083,.012)*dusk*edge*edge*edge;
   radiance+=density*visibility*pow(edge,9.)*mix(.36*tint,vec3(.38,.78,1.55),sea?.83:.12);
-  if(ink)radiance+=tint*pow(edge,7.);
+  if(ink){
+    vec3 fire=vec3(1.2,.215,.038);
+    radiance*=vec3(1.14,.48,.37);
+    radiance+=fire*(.5+visibility)*pow(edge,7.);
+    radiance+=fire*base.r*.058*exp(-abs(mu)*9.);
+  }else if(lunar){
+    float bounce=pow(max(dot(n,normalize(vec3(.63,-.61,.5))),0.),2.);
+    radiance=radiance*vec3(.62,.92,1.33)+vec3(.066,.185,.42)*bounce*(.09+base);
+    radiance+=vec3(.35,.86,1.55)*pow(edge,6.)*(.28+.73*visibility);
+  }
   gl_FragColor=vec4(film(radiance+vec3(.0009,.0012,.0025)),1.);
 }`
 
 export const ringShader=`
 uniform sampler2D bands;
-uniform vec3 tint,localSun;
+uniform vec3 tint,localSun,styleLight;
 uniform float outer,ringAngle,flatness;
 varying vec3 point,axis;
 void main(){
@@ -154,7 +166,7 @@ void main(){
   float gap=smoothstep(.001,.007+width,abs(u-.634))*smoothstep(.0005,.004+width,abs(u-.845));
   float ripple=sin(980.*u+1.7*sin(u*76.))*(1.-smoothstep(.001,.006,width));
   float alpha=(1.-pow(max(0.,1.-ring.a),.49/max(.18,ringAngle)))*gap;
-  gl_FragColor=vec4(ring.rgb*tint*shade*(1.19-.35*u+.09*ripple),alpha);
+  gl_FragColor=vec4(ring.rgb*tint*styleLight*shade*(1.19-.35*u+.09*ripple),alpha);
 }`
 // An independent shell permits real parallax at the limb. Its density map
 // moves in lockstep with the projected cloud shadows on the lower surface.
@@ -162,6 +174,7 @@ export const cloudShader=`
 uniform sampler2D materialMap;
 ${samples}
 uniform float weather,spin,pitch;
+uniform bool ink,lunar;
 uniform vec3 keyLight;
 varying vec3 point,axis;
 void main(){
@@ -178,5 +191,7 @@ void main(){
   vec3 white=vec3(.032,.05,.086)+warmth*pow(clamp((mu+.085)*1.65,0.,1.),.53)*.91;
   white*=1.+.54*slope;
   white=mix(white,vec3(.48,.76,1.),.4*pow(1.-max(0.,n.z),3.)*smoothstep(-.14,.26,mu));
+  if(ink)white*=vec3(1.,.57,.39)*(.12+.88*smoothstep(.46,.91,length(n.xy-vec2(.72*sin(307.*weather),.18))));
+  if(lunar)white*=vec3(.74,.95,1.1);
   gl_FragColor=vec4(white,alpha);
 }`
