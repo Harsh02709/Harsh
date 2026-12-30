@@ -1,0 +1,26 @@
+/* One local Latin file covers both the editorial headings and the small HUD. */
+@font-face{
+  font-family:Buenard;
+  src:url('/type/buenard.woff2') format('woff2');
+  font-weight:400 700;
+  font-display:swap;
+}
+:root{--type:Buenard,Georgia,serif;font-family:var(--type)}
+
+/* Preserve desktop selection, editing, and a copy fallback for email links. */
+#root ::selection{background:#94dfdf;color:#05171e}
+@media(any-pointer:coarse){
+  #root{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #root :is(input,textarea,[contenteditable],pre,code,a[href^="mailto:"]){
+    -webkit-user-select:text;user-select:text;-webkit-touch-callout:default
+  }
+}
+.word-wave{
+  display:block;position:fixed;pointer-events:none;z-index:1100;
+  white-space:pre;user-select:none;-webkit-user-select:none;
+  color:transparent;background-image:radial-gradient(ellipse closest-side,
+    #79bbbb20 25%,#42bfc68c 42%,#faffff 49%,#78e5f7 55%,#397aaabd 61%,transparent 74%,
+    #b1f5ffab 81%,transparent 88%);
+  background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;
+}
+@media(forced-colors:active){#root ::selection{background:Highlight;color:HighlightText}}
