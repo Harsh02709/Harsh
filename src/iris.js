@@ -157,31 +157,34 @@ function draw(ctx,shape,dust,t,heat,point){
 
 // Shares the homepage clock and motion preferences. The canvas backing
 // store is only allocated when a work actually comes into view.
-export function inkFrame(link,index=0){
-  if (!link || !window.IntersectionObserver) return
+export function inkFrame(link,index=0,still=false){
+  if (!link || (!still&&!window.IntersectionObserver)) return
   const novel=link.classList.contains('novel')
   const ink=novel?vermilion:graphite
   const offset=novel?0:index+1
   const canvas=link.querySelector('canvas')
   const image=link.querySelector('.ink')
-  let ctx,shape,dust,visible=false,dirty=true,failed=false
+  let ctx,shape,dust,visible=still,dirty=true,failed=false
   let heat=0,focus=false,hover=false,point=.18,previous=-1
-  new window.IntersectionObserver(([entry])=>{
-    visible=entry.isIntersecting
-    if(visible&&!ctx)dirty=true
-  }).observe(link)
-  const resize=()=>{dirty=true}
-  if(window.ResizeObserver)new window.ResizeObserver(resize).observe(link)
-  else window.addEventListener('resize',resize)
-  const aim=e=>{
-    const rect=link.getBoundingClientRect()
-    point=min(1,max(0,(e.clientX-rect.left)/rect.width))
+  // A one-shot copy for the Break title never retains observers or handlers.
+  if(!still){
+    new window.IntersectionObserver(([entry])=>{
+      visible=entry.isIntersecting
+      if(visible&&!ctx)dirty=true
+    }).observe(link)
+    const resize=()=>{dirty=true}
+    if(window.ResizeObserver)new window.ResizeObserver(resize).observe(link)
+    else window.addEventListener('resize',resize)
+    const aim=e=>{
+      const rect=link.getBoundingClientRect()
+      point=min(1,max(0,(e.clientX-rect.left)/rect.width))
+    }
+    link.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'){hover=true;aim(e)}})
+    link.addEventListener('pointerdown',e=>{aim(e);heat=1})
+    link.addEventListener('pointerleave',()=>{hover=false})
+    link.addEventListener('focus',()=>{focus=true;point=.18})
+    link.addEventListener('blur',()=>{focus=false})
   }
-  link.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'){hover=true;aim(e)}})
-  link.addEventListener('pointerdown',e=>{aim(e);heat=1})
-  link.addEventListener('pointerleave',()=>{hover=false})
-  link.addEventListener('focus',()=>{focus=true;point=.18})
-  link.addEventListener('blur',()=>{focus=false})
   return (time,coasting=false)=>{
     // Stagger the quieter frames and reserve the original cadence for
     // the eye and active links. No extra animation loops or timers.

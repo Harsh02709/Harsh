@@ -10,7 +10,7 @@ Scroll to unwind the planet’s rings. The threads carry through Work and gather
 
 Drag anywhere from the planet to Contact to draw three colour-changing strands of light. Scroll by touch or wheel to send streaks of starlight along both edges. Taps leave the page clear, including the email address. The H and flight surfaces stay clear.
 
-Hold still on a word to send a ripple through its letters. Dragging and scrolling cancel the effect. Email addresses remain selectable. **Break** next to **Back to top** plays a short horror scene with sound. Escape exits early. Reduced motion uses fades.
+Hold still on a word to send a ripple through its letters. Dragging and scrolling cancel the effect. Email addresses remain selectable. **Break** sits below the copyright line. It scrolls to the top, shatters the page, shows the novel cover and plays a short horror scene at the left edge. Escape exits early. Reduced motion uses fades.
 
 **Work** lists ZERO: The Mystic Town (previously known as Intergalacto-1), Emptyness of the Darkness, YutiOS, CheckIT, Hollow and PlanIT. Each opens its own page in a new tab. Use **Expand artwork**, then Escape or **Close** to return.
 

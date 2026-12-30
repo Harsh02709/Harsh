@@ -105,9 +105,13 @@ function render(prepare){
           <button class="copy">Copy email</button><span role="status"></span>
           ${outside(person.github,'GitHub')}${outside(person.linkedin,'LinkedIn')}
           <a href="#start">Back to top</a>
-          <button type="button" class="break" title="Play a ten-second horror scene" aria-label="Break the page · 10-second horror scene">${icon('M11 2 4 6v12l7 4m3-20 6 4v12l-7 4m0-19L9 11l5 1-4 9')}Break</button>
         </div>
         <a class="copyright" href="./NOTICE.txt" aria-label="Copyright and licences">© ${new Date().getFullYear()} Harsh Khatri. All rights reserved.</a>
+        <button type="button" class="break" title="Play the horror scene" aria-label="Break the page · 11-second horror scene">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M18 2 4 10v15l8 4 5-11-6-3 7-13ZM22 4l6 4v14l-13 8 7-14-6-3 6-9Z"/>
+          </svg>Break
+        </button>
       </div>
     </footer>`
   const copy=root.querySelector('.copy')
@@ -131,7 +135,12 @@ function armBreak(root){
   const trigger=root.querySelector('.break')
   let chunk,audio,playing=false
   const warm=()=>chunk??=Promise.all([import('./fracture.js'),import('./fracture.css')])
-    .then(([scene])=>scene).catch(()=>{chunk=null;return null})
+    .then(([scene])=>{
+      scene.prepareVisitor()
+      root.querySelector('.work-link.novel img').loading='eager'
+      return scene
+    })
+    .catch(()=>{chunk=null;return null})
   const muted=()=>{
     try{return localStorage.getItem('orbit:sound')==='false'}catch{return false}
   }
@@ -140,7 +149,7 @@ function armBreak(root){
       if(!entry.isIntersecting)return
       observer.disconnect()
       warm()
-      if(!muted()&&!playing)audio=new Audio('./fracture.mp3')
+      if(!muted()&&!playing)audio??=new Audio('./fracture.mp3')
     },{rootMargin:'350px'})
     observer.observe(trigger)
   }
@@ -158,6 +167,7 @@ function armBreak(root){
       const scene=await Promise.race([warm(),timeout])
       if(document.hidden||location.href!==url||!root.contains(trigger))return reset()
       if(scene){
+        scene.prepareVisitor()
         if(!muted()){
           try{
             audio??=new Audio('./fracture.mp3')

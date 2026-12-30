@@ -10,7 +10,7 @@ const dist=join(root,'dist')
 const docs=join(root,'docs')
 const built=readFileSync(join(dist,'index.html'),'utf8')
 assert.ok(built.includes('Hollow') && built.includes('./assets/') && !built.includes('/src/'))
-const required=['Harsh-Khatri.pdf','sky.wasm','fracture.mp3','signet.svg','type/buenard.woff2','folio/iris.webp']
+const required=['Harsh-Khatri.pdf','sky.wasm','fracture.mp3','folio/seam.mp4','folio/seam.webm','folio/seam.webp','signet.svg','type/buenard.woff2','folio/iris.webp']
 const files=readdirSync(dist,{recursive:true,withFileTypes:true}).filter(f=>f.isFile())
 for(const file of required)assert.ok(existsSync(join(dist,file)),file)
 assert.ok(WebAssembly.validate(readFileSync(join(dist,'sky.wasm'))))

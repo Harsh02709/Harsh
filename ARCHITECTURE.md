@@ -107,3 +107,11 @@ When a flight ends in orbital capture, the outgoing renderer releases its GPU re
 ## Atmospheric and ring motion
 
 The shader computes periodic longitude derivatives before sampling the texture pyramid. Slopes follow the tilted geographic axis. On gas giants a latitude-dependent velocity field advects the bands, and the inspector can disable that pass. The ring camera uses the same material promotion as orbital capture. The distant panorama rotates with the camera without translating. The oblate planet’s shadow is evaluated in the ring plane for both the dust and the tumbling fragments. The annulus is a single two-sided draw.
+
+## Break
+
+The separate footer button in `src/folio.js` warms the optional module near Contact. The click starts the local `fracture.mp3` cue if sound is enabled. The `score` object in `src/fracture.js` schedules the collapse at 600 ms, black at 1,780 ms, the novel card at 1,930 ms, the left-edge shot at 4,930 ms and the return between 10,270 and 10,800 ms.
+
+The `break-freeze` event requests one bounded sky capture from `passage.js`. Adjacent glass panes share vertices. Temporary letter spans and clipped copies of the two actions move independently. The original anchors, text nodes and sky are restored on exit. The page remains inert until the overlay is gone. Escape, backgrounding, navigation and a safety timeout use the same cleanup.
+
+The visitor is precomposited at 540 × 800, 160 frames at 30 fps. The first and last frames are black. Replace the silent MP4 and WebM in `public/folio/seam.*` together, plus the WebP still. `src/visitor.js` chooses one video and handles playback failure. Reduced motion uses the still. The corner position and width are in `src/fracture.css`. Test two consecutive plays and an interrupted play before release.

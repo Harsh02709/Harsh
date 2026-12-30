@@ -1,63 +1,148 @@
-import {visitor,animateVisitor} from './visitor.js'
+import {inkFrame} from './iris.js'
+import {quietScene,animateVisitor} from './visitor.js'
+export {prepareVisitor} from './visitor.js'
 
 // Milliseconds from the start of playback. Each phase has a single
 // owner. The visitor cannot appear while the book or header is visible.
-export const score={top:510,black:1780,book:1900,visitor:4900,restore:9940,done:10350}
-export function fallFrames(dx,dy,spin){
-  return Array.from({length:13},(_,i)=>{
-    const t=i/12
-    const y=dy*t*t-36*t*(1-t)
+export const score={top:600,black:1780,book:1930,visitor:4930,restore:10270,done:10800}
+
+// One gravity curve for controls, lettering and ice. A radial impulse first
+// kicks a piece free. The surface then tips and accelerates out of view.
+export function fallFrames(dx,dy,spin,lift=160,depth=0){
+  return Array.from({length:15},(_,i)=>{
+    const t=i/14,throwTime=t*(1-t)
+    const x=dx*(t+.56*throwTime)
+    const y=dy*t*t-lift*throwTime
+    const angle=spin*(t*.6+t*t*.4)
     return {
-      transform:'perspective(850px) translate3d('+dx*t+'px,'+y+'px,0) rotate('+spin*t+'deg) rotateX('+spin*.63*t+'deg)',
-      opacity:t>.82?(1-t)/.18:1
+      transform:`perspective(920px) translate3d(${x}px,${y}px,${depth*throwTime}px) rotateZ(${angle}deg) rotateX(${angle*.9}deg) rotateY(${-spin*throwTime}deg)`,
+      opacity:t>.78?(1-t)/.22:1
     }
   })
 }
 
-// Cut a single, bounded snapshot into separate tiles. Each tile allocates
-// only its bounding rectangle. After this step the compositor moves them.
+// Each adjoining pair shares its cut points. The cracks meet at the lit
+// edge of the planet in the wide and portrait compositions.
+export function panes(w,h){
+  const portrait=w/h<=1.2
+  const cx=w*(portrait?.43:.68),cy=h*(portrait?.29:.42)
+  const rim=[[0,0],[.24,0],[.61,0],[.81,0],[1,0],[1,.26],[1,.62],[1,1],
+    [.77,1],[.35,1],[0,1],[0,.68],[0,.45],[0,.16]]
+  const rays=rim.map(([u,v],i)=>{
+    const x=u*w-cx,y=v*h-cy
+    const at=t=>[cx+x*t,cy+y*t]
+    return [at(.18+.10*Math.sin(3.7*i)),at(.55+.16*Math.cos(2.6*i)),[u*w,v*h]]
+  })
+  const cells=[]
+  rays.forEach(([a,b,c],i)=>{
+    const [d,e,f]=rays[(i+1)%rays.length]
+    cells.push([[cx,cy],a,d])
+    if(i%3===0)cells.push([a,b,c,f,e,d])
+    else cells.push([a,b,e,d],[b,c,f,e])
+  })
+  return {cx,cy,cells}
+}
+
+// Crop one bounded sky capture into irregular pieces. The canvas textures
+// are static. While falling the browser only composites transforms and alpha.
 export function splitSky(surface,source,w,h,run){
-  const ratio=Math.min(1,Math.sqrt(460000/(w*h)))
-  const portrait=w<h
-  const cx=w*(portrait?.51:.71),cy=h*(portrait?.3:.46)
-  const rim=[[0,0],[w*.45,0],[w*.73,0],[w,0],[w,h*.43],[w,h*.68],[w,h],
-    [w*.58,h],[w*.29,h],[0,h],[0,h*.45],[0,h*.15],[0,0]]
-  for(let i=0;i<rim.length-1;i++){
-    const [ax,ay]=rim[i],[bx,by]=rim[i+1]
-    const x=Math.min(ax,bx,cx),y=Math.min(ay,by,cy)
-    const width=Math.max(ax,bx,cx)-x,height=Math.max(ay,by,cy)-y
+  const {cx,cy,cells}=panes(w,h)
+  const ratio=source.width/w
+  const fragments=document.createDocumentFragment()
+  for(const [i,points] of cells.entries()){
+    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
+    const x=Math.min(...xs),y=Math.min(...ys)
+    const width=Math.max(...xs)-x,height=Math.max(...ys)-y
+    const u=x+width*.5-cx,v=y+height*.5-cy
     const tile=document.createElement('canvas')
     tile.width=Math.ceil(width*ratio)
     tile.height=Math.ceil(height*ratio)
     const ctx=tile.getContext('2d')
     if(!ctx)break
     ctx.setTransform(ratio,0,0,ratio,-x*ratio,-y*ratio)
-    ctx.moveTo(cx,cy)
-    ctx.lineTo(ax,ay)
-    ctx.lineTo(bx,by)
+    ctx.moveTo(...points[0])
+    for(let j=1;j<points.length;j++)ctx.lineTo(...points[j])
     ctx.closePath()
     ctx.clip()
     ctx.drawImage(source,0,0,w,h)
-    ctx.strokeStyle=i%3?'#8dd9ff52':'#fcfbddaa'
-    ctx.lineWidth=1.7
+    const line=ctx.createLinearGradient(x,y,x+width,y+height)
+    line.addColorStop(0,'#d6f7ff90')
+    line.addColorStop(.38,'#95cde63b')
+    line.addColorStop(.63,i%3?'#e1f2ffa3':'#81b0ff47')
+    line.addColorStop(1,'#67839919')
+    ctx.strokeStyle=line
+    ctx.lineWidth=2/ratio
     ctx.stroke()
     Object.assign(tile.style,{left:x+'px',top:y+'px',width:width+'px',height:height+'px'})
-    surface.append(tile)
-    run(tile,fallFrames((ax+bx-2*cx)*.19,h-y+width+170,Math.sin(i*19+2)*52),
-      {duration:780+i%3*58,delay:i%4*49,fill:'both'})
+    fragments.append(tile)
+    const z=Math.sin(i*71+1),distance=Math.hypot(u/w,v/h)
+    const impulse=u*.4+z*68
+    const travel=h-y+Math.min(350,width*.68)+80
+    const frames=fallFrames(impulse,travel,22*Math.cos(23*i)+70*z,190-v*.81,860*z)
+    run(tile,frames,{duration:620+i%5*56,delay:36+distance*240+i%4*16,fill:'both'})
   }
-  for(let j=0;j<22;j++){
+  for(let j=0;j<18;j++){
     const chip=document.createElement('i')
-    chip.style.left=(cx+Math.sin(j*12)*w*.2)+'px'
-    chip.style.top=(cy+Math.cos(j*14)*h*.2)+'px'
-    surface.append(chip)
-    run(chip,fallFrames(Math.sin(j*39)*w*.6,h*1.44,240+Math.cos(j*5)*250),{
-      duration:540+(j%6)*74,delay:(j%5)*28,fill:'forwards'
+    const dx=Math.sin(j*2.4),dy=Math.cos(j*2.4)
+    chip.style.left=(cx+dx*w*.085)+'px'
+    chip.style.top=(cy+dy*h*.062)+'px'
+    fragments.append(chip)
+    run(chip,fallFrames(dx*w*.54,h*1.3,240+dy*160,420-dy*h,590),{
+      duration:530+(j%6)*71,delay:16+j%5*21,fill:'both'
     })
   }
+  surface.append(fragments)
 }
 
-function cut(root,run,quiet){
+function dropType(root,h,run,undo){
+  const rows=root.querySelectorAll('h1>span')
+  rows.forEach((row,r)=>{
+    const original=[...row.childNodes]
+    const characters=Array.from(row.textContent+(r===rows.length-1?'.':''))
+    const letters=characters.map((letter,i)=>{
+      const glyph=document.createElement('i')
+      glyph.textContent=letter
+      const side=i-(characters.length-1)/2
+      const frames=fallFrames(37*side+19*Math.cos(i*32),h*1.12,side*44+(r?21:-21),246+(i%3)*90,300*Math.sin(i*6.6))
+      run(glyph,frames,{duration:635+i%3*46,delay:110+r*85+Math.abs(side)*42,fill:'both'})
+      return glyph
+    })
+    undo.push(()=>row.replaceChildren(...original))
+    row.replaceChildren(...letters)
+  })
+  // The two CTAs crack along different fault lines. Their original links
+  // remain mounted for restoration, including focus and event listeners.
+  for(const link of root.querySelectorAll('.actions a')){
+    const launch=link.classList.contains('launch')
+    const cuts=launch?[0,34,72,100]:[0,25,54,81,100]
+    const pieces=[]
+    for(let i=1;i<cuts.length;i++){
+      const part=link.cloneNode(true)
+      part.removeAttribute('href')
+      part.setAttribute('aria-hidden','true')
+      part.classList.add('piece-of-link')
+      const coord=(j,k)=>cuts[j]+(j>0&&j<cuts.length-1?(j%2?1:-1)*k:0)+'%'
+      part.style.clipPath=`polygon(${coord(i-1,6)} 0,${coord(i,6)} 0,${coord(i,-7)} 100%,${coord(i-1,-7)} 100%)`
+      const side=i-cuts.length/2
+      part.style.transformOrigin=(cuts[i]+cuts[i-1])/2+'% 50%'
+      run(part,fallFrames(side*61+(launch?46:-46),h*.85+135,side*86,265+i%2*145,side*180),
+        {duration:570+i*45,delay:185+i*34+(launch?54:0),fill:'both'})
+      pieces.push(part)
+    }
+    const shell=document.createElement('div')
+    shell.className='fractured-link'
+    undo.push(()=>{if(shell.isConnected)shell.replaceWith(link)})
+    link.replaceWith(shell)
+    shell.append(link,...pieces)
+  }
+  root.querySelectorAll('header a,.roles,.descend,.blue-guide').forEach((node,i)=>{
+    const dir=i%2?1:-1
+    run(node,fallFrames(dir*(48+i*7),h*1.25+100,dir*(33+i*13),220+i*19,dir*300),
+      {duration:725+i%3*61,delay:140+(i*53)%165,fill:'forwards',composite:'add'})
+  })
+}
+
+function cut(root,run,quiet,undo){
   const sky=root.querySelector('.universe')
   const sheet=document.createElement('div')
   sheet.className='shards'
@@ -81,12 +166,9 @@ function cut(root,run,quiet){
       }
     }
     if(ctx)splitSky(sheet,snapshot,w,h,run)
-    const parts=root.querySelectorAll('header a,.roles,h1>span,.actions a,.descend,.blue-guide')
-    parts.forEach((node,i)=>{
-      const dir=i%2?1:-1
-      const toss=fallFrames(dir*(18+i*5),h*1.38+160,dir*(17+i*3))
-      run(node,toss,{duration:720+i%3*84,delay:(i*73)%264,fill:'forwards',composite:'add'})
-    })
+    dropType(root,h,run,undo)
+    run(sheet,[{translate:'0 0'},{translate:'-4px 6px'},{translate:'3px -2px'},{translate:'-1px 1px'},{translate:'0 0'}],
+      {duration:155})
   }else{
     sky.dispatchEvent(new CustomEvent('break-freeze'))
     run(root,[{opacity:1},{opacity:0}],{duration:460,fill:'forwards'})
@@ -95,10 +177,20 @@ function cut(root,run,quiet){
 }
 
 export function fracture(root,audio,finish){
-  const quiet=matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)').matches
+  const quiet=quietScene()
   const stage=document.createElement('div')
   const html=document.documentElement
-  const animations=[]
+  const animations=[],undo=[]
+  // Start decoding the artwork before the climb, including on a direct #write visit.
+  const row=document.createElement('div')
+  row.className='index'
+  const book=root.querySelector('.work-link.novel').cloneNode(true)
+  book.removeAttribute('href')
+  book.removeAttribute('target')
+  const cover=book.querySelector('img')
+  cover.loading='eager'
+  cover.decode?.().catch(()=>{})
+  row.append(book)
   const life=new AbortController()
   const events={signal:life.signal}
   const clock=performance.now()
@@ -110,6 +202,8 @@ export function fracture(root,audio,finish){
     root.querySelector('.shards')?.remove()
     for(const effect of animations)effect.cancel()
     animations.length=0
+    for(const reset of undo)reset()
+    undo.length=0
     root.querySelector('.universe').dispatchEvent(new Event('break-release'))
     root.style.visibility=''
   }
@@ -135,7 +229,7 @@ export function fracture(root,audio,finish){
       scrollTo({top:Math.round(start*(1-t)**3),behavior:'instant'})
       if(t===1&&ms>=score.top){
         broken=true
-        cut(root,run,quiet)
+        cut(root,run,quiet,undo)
       }
     }
     if(!black&&ms>=score.black){
@@ -146,22 +240,14 @@ export function fracture(root,audio,finish){
     }
     if(!revealed&&ms>=score.book){
       revealed=true
-      const row=document.createElement('div')
-      row.className='index'
-      const book=root.querySelector('.work-link.novel').cloneNode(true)
-      book.removeAttribute('href')
-      book.removeAttribute('target')
-      book.querySelector('canvas')?.remove()
-      book.querySelector('img').loading='eager'
-      row.append(book)
       stage.append(row)
-      run(row,[{opacity:0},{opacity:1,offset:.09},{opacity:1,offset:.68},{opacity:0}],
+      inkFrame(book,0,true)?.(1.6)
+      run(row,[{opacity:0},{opacity:1,offset:.065},{opacity:1,offset:.72},{opacity:0}],
         {duration:score.visitor-score.book,fill:'forwards',delay:score.book-ms})
     }
     if(!arrived&&ms>=score.visitor){
       arrived=true
-      stage.innerHTML=visitor()
-      animateVisitor(stage,run,quiet)
+      animateVisitor(stage,quiet,life.signal,run,ms-score.visitor)
     }
     if(!restored&&ms>=score.restore){
       restore()
@@ -175,7 +261,7 @@ export function fracture(root,audio,finish){
     try{tick(now)}catch{end()}
   }
   try{
-    alarm=setTimeout(end,11500)
+    alarm=setTimeout(end,score.done+1000)
     addEventListener('pagehide',end,events)
     addEventListener('hashchange',end,events)
     addEventListener('keydown',e=>{if(e.key==='Escape')end()},events)

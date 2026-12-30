@@ -55,7 +55,14 @@ The artists and data providers do not endorse this portfolio.
 
 AUDIO
 
-Fracture is an original ten-second cue for the optional Break scene.
+Fracture is an original cue for the optional Break scene.
+
+MOVING IMAGE
+
+The brief left-edge sequence in Break adapts the supplied animation excerpt
+with new timing, framing, colour and compositing. The original soundtrack
+is excluded. The underlying animation belongs to its respective owners.
+Reference: https://www.instagram.com/reel/Dg7gpEmt-68/
 
 Periapsis is an original ambient cue created for this project. The local
 40-second edit crossfades the end into the opening.

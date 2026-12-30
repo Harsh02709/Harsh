@@ -109,3 +109,12 @@ test('a visible border keeps painting at bounded cadence during a continuous swi
   f.tick(2,true)
   assert.equal(f.frames(),before)
 })
+
+test('The novel plate can paint once without registering observers on the temporary card',t=>{
+  const f=fixture(t)
+  globalThis.window.IntersectionObserver=undefined
+  globalThis.window.ResizeObserver=undefined
+  inkFrame(f.link,0,true)(1.6)
+  assert.equal(f.frames(),1)
+  assert.equal(f.flares(),1)
+})
